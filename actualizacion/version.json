@@ -1,11 +1,11 @@
 {
-    "version":  "1.4.57",
-    "url":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.57/PescaFacil-Actualizacion-1.4.57.exe",
-    "sha256":  "b6b617f4b4485bf47d36befe42487fd61136d70e00596a27237c2469eadef799",
-    "url_carni":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.57/CarniFacil-Actualizacion-1.4.57.exe",
-    "sha256_carni":  "6be21bf5ae24a6f7608dbe4a7fa8f878694a8f6bb6bb98507d84b7abc3be45eb",
-    "url_pollo":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.57/PolloFacil-Actualizacion-1.4.57.exe",
-    "sha256_pollo":  "c487e70a8a0dccccd68a1d9e5dfa25f7263c6fa2f1b2179723d534aaa50a2805",
-    "notas":  "Autoguardado de la venta con lo escrito en KILOS; ingreso rápido sin precio y lo que se le debe al proveedor; unidad (kg/cj/und) en Transacciones; devoluciones y proveedores con búsqueda por código o nombre como en la venta; datos de la empresa editables desde soporte; balances y corrección de ingresos en el celular.",
+    "version":  "1.4.58",
+    "url":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.58/PescaFacil-Actualizacion-1.4.58.exe",
+    "sha256":  "eb16927b2d3c6dc67c641c726a2af43f1ae8521f947614860de52d36fe4ca598",
+    "url_carni":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.58/CarniFacil-Actualizacion-1.4.58.exe",
+    "sha256_carni":  "45e215a5c91ee332929f5cda0656bf7e36db02e7a220eaeb253f8f2b0ac29f91",
+    "url_pollo":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.58/PolloFacil-Actualizacion-1.4.58.exe",
+    "sha256_pollo":  "f6f6035873d9104bc126ed478670a8a23a522949ec419277b629a90f43f3eb57",
+    "notas":  "Código del viaje en todas las listas; proveedor por código; Enter de casilla en casilla (para en la unidad); devolución \u0027se botó\u0027 y columna BOTADO en inventario; cierre de mes: hacer paso a viaje nuevo con rinde y merma; las pantallas recuerdan filtros y día al cambiar de sección; filtros guardados en Transacciones; venta diaria por producto y día con varios productos; detalle en la venta rápida.",
     "fecha":  "2026-11-29"
 }
