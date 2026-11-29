@@ -1,11 +1,11 @@
 {
-    "version":  "1.4.59",
-    "url":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.59/PescaFacil-Actualizacion-1.4.59.exe",
-    "sha256":  "de1ea23024b4fe3ef21c1f79c414a9ebaa060c47f620fc492818d67c8e591092",
-    "url_carni":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.59/CarniFacil-Actualizacion-1.4.59.exe",
-    "sha256_carni":  "97dae7def99e5b7ef7e2792cc2df9d16a130637ed7c83a5927f2cfbce48803fc",
-    "url_pollo":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.59/PolloFacil-Actualizacion-1.4.59.exe",
-    "sha256_pollo":  "7138ffb98999308b05a8f67fefbf5d8841fdd2d3938562cd1faec64e00aa9191",
-    "notas":  "Recibo de viaje por canastillas en el ingreso (kilos y cajas por producto, peso de canastilla, factura de la finca repartida por kilos). Enter pasa por el VIAJE. Casillas de código mixtas: escribe código o nombre y salen sugerencias. Facturado electrónico por cliente (mes/año). Detalle de la venta en Transacciones: solo tu mensaje.",
+    "version":  "1.4.60",
+    "url":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.60/PescaFacil-Actualizacion-1.4.60.exe",
+    "sha256":  "fbc3d45bab8c48d9bacf95b0698bffbfe865fac45009b75a57b1b9e1bbe5ad11",
+    "url_carni":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.60/CarniFacil-Actualizacion-1.4.60.exe",
+    "sha256_carni":  "e915531e61d02d406c85d4957e7a2255f968a95e1929a8b2789afc3b50994961",
+    "url_pollo":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.60/PolloFacil-Actualizacion-1.4.60.exe",
+    "sha256_pollo":  "8f14b8c93238902603c8f9bc9586333d6d046ed56546052b861393cea5992c7e",
+    "notas":  "Recibo por canastillas: un solo peso por canastilla (junto al conductor), placa del camión y GASTOS DEL VIAJE (hielo, flete, descargue): se ve a cómo sale cada producto PUESTO AQUÍ y los gastos quedan en el balance del viaje con el camión. Ventana del recibo más amplia. Ingreso rápido sin controles encimados. Arreglo de un error al entrar.",
     "fecha":  "2026-11-29"
 }
