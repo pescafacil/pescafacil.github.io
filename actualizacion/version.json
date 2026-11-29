@@ -1,11 +1,11 @@
 {
-    "version": "1.4.58",
-    "url": "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.58/PescaFacil-Actualizacion-1.4.58.exe",
-    "sha256": "eb16927b2d3c6dc67c641c726a2af43f1ae8521f947614860de52d36fe4ca598",
-    "url_carni": "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.58/CarniFacil-Actualizacion-1.4.58.exe",
-    "sha256_carni": "45e215a5c91ee332929f5cda0656bf7e36db02e7a220eaeb253f8f2b0ac29f91",
-    "url_pollo": "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.58/PolloFacil-Actualizacion-1.4.58.exe",
-    "sha256_pollo": "f6f6035873d9104bc126ed478670a8a23a522949ec419277b629a90f43f3eb57",
-    "notas": "Código del viaje en todas las listas y Enter de casilla en casilla (para en la unidad). Detalle en la venta rápida y se recuperan los kilos que se estaban escribiendo. Devolución \"se botó\" (columna BOTADO). Cierre de mes: paso a viaje nuevo con rinde y merma. Las pantallas recuerdan filtros y día; filtros guardados en Transacciones; venta diaria por producto y día. Ingresos sin precio. Celular más rápido (hasta 60% menos datos), con balances y corregir ingresos.",
-    "fecha": "2026-11-29"
+    "version":  "1.4.59",
+    "url":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.59/PescaFacil-Actualizacion-1.4.59.exe",
+    "sha256":  "de1ea23024b4fe3ef21c1f79c414a9ebaa060c47f620fc492818d67c8e591092",
+    "url_carni":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.59/CarniFacil-Actualizacion-1.4.59.exe",
+    "sha256_carni":  "97dae7def99e5b7ef7e2792cc2df9d16a130637ed7c83a5927f2cfbce48803fc",
+    "url_pollo":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.59/PolloFacil-Actualizacion-1.4.59.exe",
+    "sha256_pollo":  "7138ffb98999308b05a8f67fefbf5d8841fdd2d3938562cd1faec64e00aa9191",
+    "notas":  "Recibo de viaje por canastillas en el ingreso (kilos y cajas por producto, peso de canastilla, factura de la finca repartida por kilos). Enter pasa por el VIAJE. Casillas de código mixtas: escribe código o nombre y salen sugerencias. Facturado electrónico por cliente (mes/año). Detalle de la venta en Transacciones: solo tu mensaje.",
+    "fecha":  "2026-11-29"
 }
