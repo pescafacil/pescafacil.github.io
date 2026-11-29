@@ -1,11 +1,11 @@
 {
-    "version":  "1.4.56",
-    "url":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.56/PescaFacil-Actualizacion-1.4.56.exe",
-    "sha256":  "131e36b333ede06a7331eb4bf2df8112c996cea71e7f1df4b9d6834eb2e58001",
-    "url_carni":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.56/CarniFacil-Actualizacion-1.4.56.exe",
-    "sha256_carni":  "5d658659941cc724f85ada976995184ca5b304bcfe713c358be1fe8c0ed47df7",
-    "url_pollo":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.56/PolloFacil-Actualizacion-1.4.56.exe",
-    "sha256_pollo":  "d43b40e7d2e933d54fac7601f81e44c62257ac7766a014752526ded0f9b53e30",
-    "notas":  "Seguridad de la licencia: la suspensión queda firmada (no se levanta editando la base, restaurando un respaldo ni desconectando el internet), plazo máximo sin conectarse para verificar la licencia y bloqueo a los 5 minutos si se suspende con el programa abierto.",
-    "fecha":  "2026-11-27"
+    "version":  "1.4.57",
+    "url":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.57/PescaFacil-Actualizacion-1.4.57.exe",
+    "sha256":  "b6b617f4b4485bf47d36befe42487fd61136d70e00596a27237c2469eadef799",
+    "url_carni":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.57/CarniFacil-Actualizacion-1.4.57.exe",
+    "sha256_carni":  "6be21bf5ae24a6f7608dbe4a7fa8f878694a8f6bb6bb98507d84b7abc3be45eb",
+    "url_pollo":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.57/PolloFacil-Actualizacion-1.4.57.exe",
+    "sha256_pollo":  "c487e70a8a0dccccd68a1d9e5dfa25f7263c6fa2f1b2179723d534aaa50a2805",
+    "notas":  "Autoguardado de la venta con lo escrito en KILOS; ingreso rápido sin precio y lo que se le debe al proveedor; unidad (kg/cj/und) en Transacciones; devoluciones y proveedores con búsqueda por código o nombre como en la venta; datos de la empresa editables desde soporte; balances y corrección de ingresos en el celular.",
+    "fecha":  "2026-11-29"
 }
