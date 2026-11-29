@@ -2544,6 +2544,7 @@
         +'<div><label class="hoja-lab" for="dPre">Precio</label><input id="dPre" class="hoja-in" type="text" inputmode="decimal" autocomplete="off" placeholder="0"></div>'
         +'<div><label class="hoja-lab" for="dTipo">Por</label><select id="dTipo" class="hoja-in">'+tiposPrecio().map(function(t){ return '<option value="'+t[0]+'">'+t[1]+'</option>'; }).join("")+'</select></div></div>'
         +'<div id="dValor" class="queda"></div>'
+        +'<label class="chk-linea" style="display:flex;gap:8px;align-items:center;margin:8px 0;font-weight:600"><input type="checkbox" id="dBotado"> 🗑️ Se botó (no vuelve al inventario)</label>'
         +'<button type="button" class="nota-link" id="dNotaBtn">+ Agregar nota</button>'
         +'<input id="dNota" class="hoja-in" maxlength="60" placeholder="Nota (opcional): ej. llegó dañado" autocomplete="off" hidden>'
         +fechaHTML("dFecha", true)
@@ -2591,9 +2592,10 @@
         if(!c || !nom || !(k>0) || !(pr>0)) return;
         var nombreProd = p ? p.nombre : nom.toUpperCase();
         var unidadNueva = unidadDeTipo(tp);
-        var datos = { cliente_id:Number(c.id), kilos:k, precio:pr, tipo_precio:tp, viaje_id:0, nota:nota, fecha:fecha };
+        var botado = !!(el("dBotado") && el("dBotado").checked);
+        var datos = { cliente_id:Number(c.id), kilos:k, precio:pr, tipo_precio:tp, viaje_id:0, nota:nota, fecha:fecha, botado:botado };
         if(p) datos.producto_id=Number(p.id); else { datos.producto_id=0; datos.producto_nuevo={ nombre:nombreProd, unidad:unidadNueva }; }
-        var resumen="Devolución de "+c.nombre+": "+kilos(k)+" "+(tp==="x Caja"?"cj":tp==="x Unidad"?"und":"kg")+" de "+nombreProd+(p?"":" (nuevo)")+" = "+money(v)+(nota?" · "+nota:"")+textoFecha(fecha);
+        var resumen="Devolución de "+c.nombre+": "+kilos(k)+" "+(tp==="x Caja"?"cj":tp==="x Unidad"?"und":"kg")+" de "+nombreProd+(p?"":" (nuevo)")+" = "+money(v)+(botado?" · 🗑️ se botó":"")+(nota?" · "+nota:"")+textoFecha(fecha);
         var btn=this; btn.disabled=true; btn.textContent="Enviando…";
         enviarSolicitud("devolucion", resumen, datos).then(function(){
           var queda=saldo()-v;
