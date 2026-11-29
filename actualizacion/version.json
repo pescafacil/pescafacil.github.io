@@ -1,11 +1,11 @@
 {
-    "version":  "1.4.60",
-    "url":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.60/PescaFacil-Actualizacion-1.4.60.exe",
-    "sha256":  "fbc3d45bab8c48d9bacf95b0698bffbfe865fac45009b75a57b1b9e1bbe5ad11",
-    "url_carni":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.60/CarniFacil-Actualizacion-1.4.60.exe",
-    "sha256_carni":  "e915531e61d02d406c85d4957e7a2255f968a95e1929a8b2789afc3b50994961",
-    "url_pollo":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.60/PolloFacil-Actualizacion-1.4.60.exe",
-    "sha256_pollo":  "8f14b8c93238902603c8f9bc9586333d6d046ed56546052b861393cea5992c7e",
-    "notas":  "Recibo por canastillas: un solo peso por canastilla (junto al conductor), placa del camión y GASTOS DEL VIAJE (hielo, flete, descargue): se ve a cómo sale cada producto PUESTO AQUÍ y los gastos quedan en el balance del viaje con el camión. Ventana del recibo más amplia. Ingreso rápido sin controles encimados. Arreglo de un error al entrar.",
+    "version":  "1.4.61",
+    "url":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.61/PescaFacil-Actualizacion-1.4.61.exe",
+    "sha256":  "a9f2cf3bb7f1de0912d7201205fd2be71174d9efcf64751cafbda5d224b073d4",
+    "url_carni":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.61/CarniFacil-Actualizacion-1.4.61.exe",
+    "sha256_carni":  "48ea6dc285237b5773742014ebc9b3ab7ab9081f2c8e3b4a4a489d7be219b95b",
+    "url_pollo":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.61/PolloFacil-Actualizacion-1.4.61.exe",
+    "sha256_pollo":  "a86a3033a889062fb2865c188f4649fa884cc0e99ec00af5d98cce533374731d",
+    "notas":  "Ingreso por camión: cada camión (ej. ARNULFO 29-11) con su factura y gastos; en el gasto (F9) se escoge el camión y le suma al costo de esa mercancía; lista de Camiones con el precio puesto aquí por kilo y atajo para agregarle gastos. En la venta y la venta rápida el Enter ya no para en el viaje (opción en Configuración).",
     "fecha":  "2026-11-29"
 }
