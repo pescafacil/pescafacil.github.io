@@ -519,6 +519,34 @@
     #s-ingreso > .card, #s-vext > .card, #s-ingreso > .btn, #s-vext > .btn{max-width:760px}
   }
   @media (min-width: 1400px){ .tiles{grid-template-columns:repeat(6, minmax(0,1fr))} }
+
+  /* ===== Balances (1.4.57) ===== */
+  .bal-tabs{display:flex; gap:8px; margin:0 0 10px}
+  .bal-tabs button{flex:1; appearance:none; border:1px solid var(--line); background:var(--surface); color:var(--muted); border-radius:12px; padding:9px 6px; font:800 .82rem var(--f-ui, inherit); cursor:pointer}
+  .bal-tabs button[aria-pressed="true"]{background:var(--ocean, #0f172a); border-color:var(--ocean, #0f172a); color:#fff}
+  .bal-viaje{display:flex; justify-content:space-between; gap:10px; padding:13px 14px; border-top:1px solid var(--line); cursor:pointer}
+  .bal-viaje:first-child{border-top:none}
+  .bal-viaje > div:first-child{flex:1; min-width:0}
+  .bal-util{text-align:right; white-space:nowrap; flex-shrink:0} .bal-util small{display:block; font-size:.68rem; color:var(--muted)}
+  .bal-util.ok b,.bal-fila.ok b{color:var(--good)} .bal-util.mal b,.bal-fila.mal b{color:var(--bad)}
+  .bal-volver{appearance:none; border:1px solid var(--line); background:var(--surface); color:var(--ink); border-radius:10px; padding:7px 12px; font-weight:700; cursor:pointer; margin-bottom:6px}
+  .bal-cab{padding:13px 14px}
+  .bal-fila{display:flex; justify-content:space-between; align-items:baseline; gap:10px; padding:6px 0; border-top:1px dashed var(--line); font-size:.86rem}
+  .bal-fila.det{font-size:.78rem; color:var(--muted); border-top:none; padding:2px 0}
+  .bal-fila.sub{font-weight:800}
+  .bal-fila.total{font-weight:800; font-size:1rem; border-top:2px solid var(--line); padding-top:9px}
+  .bal-sub{font-size:.95rem; margin:16px 2px 4px}
+  .bal-dhead,.bal-dia{display:grid; grid-template-columns:.9fr 1fr 1.3fr .9fr; gap:6px; padding:8px 12px; font-size:.8rem; align-items:start}
+  .bal-dhead{font-weight:800; color:var(--muted); font-size:.7rem; text-transform:uppercase}
+  .bal-dia{border-top:1px solid var(--line); cursor:pointer}
+  .bal-dia small{display:block; color:var(--muted); font-size:.7rem}
+  .bal-lista{max-height:none}
+
+  /* ===== Corregir ingreso (1.4.57) ===== */
+  .ing-lin{border:1px solid var(--line); border-radius:12px; padding:10px; margin:8px 0}
+  .ing-prod{font-weight:800; font-size:.9rem} .ing-prod small{display:block; font-weight:600; color:var(--muted); font-size:.72rem}
+  .ing-cas{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:6px}
+  .ing-cas label{font-size:.68rem; font-weight:800; color:var(--muted)} .ing-cas .hoja-in{margin-top:3px}
 </style>
 </head>
 <body>
@@ -603,6 +631,7 @@
     <button class="chip" role="tab" aria-selected="false" data-s="cartera">👥 Cartera</button>
     <button class="chip" role="tab" aria-selected="false" data-s="caja">🧮 Cierre de caja</button>
     <button class="chip" role="tab" aria-selected="false" data-s="arqueo">🛵 Arqueo</button>
+    <button class="chip solo-dueno" role="tab" aria-selected="false" data-s="balances">⚖️ Balances</button>
     <button class="chip" role="tab" aria-selected="false" data-s="prestamos">🤝 Préstamos</button>
     <button class="chip" role="tab" aria-selected="false" data-s="ingreso">📥 Ingreso</button>
     <button class="chip" role="tab" aria-selected="false" data-s="resumen">📊 Resumen</button>
@@ -621,6 +650,7 @@
     <section id="s-trans" hidden></section>
     <section id="s-caja" hidden></section>
     <section id="s-arqueo" hidden></section>
+    <section id="s-balances" hidden></section>
     <section id="s-bancos" hidden></section>
     <section id="s-cartera" hidden></section>
     <section id="s-cliente" hidden></section>
@@ -927,15 +957,19 @@
   // ----- Render por sección -----
   function sec(id){ return el("s-"+id); }
   function showSection(id){
-    ["resumen","trans","caja","arqueo","bancos","cartera","cliente","inv","prov","venta","prestamos","vext","ingreso","cambios","usuarios"].forEach(function(x){ sec(x).hidden=(x!==id); });
+    ["resumen","trans","caja","arqueo","balances","bancos","cartera","cliente","inv","prov","venta","prestamos","vext","ingreso","cambios","usuarios"].forEach(function(x){ sec(x).hidden=(x!==id); });
   }
   function render(forceDateOnly){
     if(!state.negocioId) return;
+    // 1.4.57: las pestañas solo del dueño (Balances) no se ven para los demás perfiles.
+    Array.prototype.forEach.call(document.querySelectorAll(".chip.solo-dueno"), function(b){ b.hidden=!esDueno(); });
+    if(!esDueno() && state.section==="balances") state.section="trans";
     var s=state.section;
     showSection(s);
     if(s==="resumen") loadResumen();
     else if(s==="caja") loadCaja();
     else if(s==="arqueo") loadArqueo();
+    else if(s==="balances") loadBalances();
     else if(s==="trans") loadTrans();
     else if(s==="bancos") loadBancos();
     else if(s==="cartera") loadCartera();
@@ -1292,14 +1326,16 @@
         var pid = (r.tipo==="Pago Proveedor" && r.estado!=="Anulada" && !r.pend && esDueno()) ? pagoDeRef(r.ref) : null;   // el dueño lo corrige o anula
         var psol = (r.pend && r.sol && !r.pendCorr && !r.pendAnular && r.tipo==="Venta") ? r.sol.id : null;   // venta del celular aún sin registrar: su comprobante
         // 1.4.52: abono (registrado o todavía en camino): el dueño lo corrige o lo anula
+        // 1.4.57: ingreso de mercancía: el dueño lo corrige o lo anula
+        var iid = (r.tipo==="Ingreso" && r.estado!=="Anulada" && !r.pend && esDueno()) ? ingresoDeRef(r.ref) : null;
         var aid = (r.tipo==="Abono" && r.estado!=="Anulada" && esDueno()) ? (abonoDeRef(r.ref) || (r.sol && r.sol.tipo==="abono" ? "s"+r.sol.id : null)) : null;
-        h+='<tr class="'+cls+(vid?' vta" data-v="'+vid:'')+(pid?' vpp" data-p="'+pid:'')+(aid?' vab" data-a="'+aid:'')+(psol?' vps" data-s="'+psol:'')+'"><td>'+(r.pend?'⏳ ':'')+esc(r.hora)+'</td><td class="tp">'+(r.marcada?'🚩 ':'')+(delCel?'📱 ':'')+esc(prod)+(r.pendAnular?' <span class="pend-tag">se anula</span>':r.pendCorr?' <span class="pend-tag">corregida</span>':'')+((vid||psol)?' <span class="fbtn" aria-label="Ver factura">🧾</span>':'')+(pid?' <span class="fbtn" aria-label="Corregir pago">✏️</span>':'')+(aid?' <span class="fbtn" aria-label="Corregir abono">✏️</span>':'')+(r.abCorr?' <span class="pend-tag">corregido</span>':'')+'</td>'
+        h+='<tr class="'+cls+(vid?' vta" data-v="'+vid:'')+(pid?' vpp" data-p="'+pid:'')+(aid?' vab" data-a="'+aid:'')+(iid?' ving" data-i="'+iid:'')+(psol?' vps" data-s="'+psol:'')+'"><td>'+(r.pend?'⏳ ':'')+esc(r.hora)+'</td><td class="tp">'+(r.marcada?'🚩 ':'')+(delCel?'📱 ':'')+esc(prod)+(r.pendAnular?' <span class="pend-tag">se anula</span>':r.pendCorr?' <span class="pend-tag">corregida</span>':'')+((vid||psol)?' <span class="fbtn" aria-label="Ver factura">🧾</span>':'')+(pid?' <span class="fbtn" aria-label="Corregir pago">✏️</span>':'')+(aid?' <span class="fbtn" aria-label="Corregir abono">✏️</span>':'')+(iid?' <span class="fbtn" aria-label="Corregir ingreso">✏️</span>':'')+(r.abCorr?' <span class="pend-tag">corregido</span>':'')+'</td>'
           +'<td>'+(Number(r.kilos)?kilos(r.kilos):'')+'</td><td>'+esc(r.precio||'')+'</td>'
           +'<td class="tv">'+(Number(r.valor)?money(r.valor):'')+'</td><td class="tc">'+esc(r.cliente)+'</td>'
           +'<td>'+esc(r.pago)+'</td><td>'+(r.pend ? "⏳ Sin sincronizar" : String(r.detalle||"").indexOf("📱 celular")>=0 ? "📱 Celular" : "💻 PC")+'</td><td class="tt">'+(delCel?'📱 ':'')+esc(r.tipo)+'</td><td>'+esc(r.viaje)+'</td></tr>';
       });
       h+='</tbody></table></div></div>';
-      h+='<p class="updated">'+filas.length+' de '+todas.length+' movimientos · desliza la tabla hacia los lados para ver todo · toca una venta (🧾) para su factura'+(esDueno()?' · toca un abono o un pago a proveedor (✏️) para corregirlo':'')+'</p>';
+      h+='<p class="updated">'+filas.length+' de '+todas.length+' movimientos · desliza la tabla hacia los lados para ver todo · toca una venta (🧾) para su factura'+(esDueno()?' · toca un abono, un pago a proveedor o un ingreso (✏️) para corregirlo':'')+'</p>';
     }
     host.innerHTML=h;
     Array.prototype.forEach.call(host.querySelectorAll("tr.vta"), function(tr){
@@ -1310,6 +1346,9 @@
     });
     Array.prototype.forEach.call(host.querySelectorAll("tr.vpp"), function(tr){
       tr.onclick=function(){ var p=Number(tr.dataset.p); var r=todas.filter(function(x){ return x.tipo==="Pago Proveedor" && pagoDeRef(x.ref)===p; })[0]; if(r) abrirEditarPago(p, r); };
+    });
+    Array.prototype.forEach.call(host.querySelectorAll("tr.ving"), function(tr){
+      tr.onclick=function(){ var i=Number(tr.dataset.i); abrirEditarIngreso(i, todas.filter(function(x){ return x.tipo==="Ingreso" && !x.pend && ingresoDeRef(x.ref)===i; })); };
     });
     Array.prototype.forEach.call(host.querySelectorAll("tr.vab"), function(tr){
       tr.onclick=function(){
@@ -2667,8 +2706,8 @@
   // usuario del PC. El dueño ve a todos; los demás solo lo suyo.
   function loadArqueo(){
     var host=sec("arqueo"); host.innerHTML='<div class="loading">Cargando…</div>';
-    delete state.cache["cat_"+state.negocioId]; olvidarPendientes();
-    Promise.all([cargarCatalogo(), sb.auth.getSession()]).then(function(res){
+    olvidarPendientes();
+    Promise.all([cargarCatalogoTipos(["arqueo"], true), sb.auth.getSession()]).then(function(res){
       if(state.section!=="arqueo") return;
       var cat=res[0], ss=res[1];
       var yo=String((ss.data&&ss.data.session&&ss.data.session.user&&ss.data.session.user.email)||"").toLowerCase();
@@ -3264,14 +3303,33 @@
   // (≤ 3 min, si está prendido) igual que el Ingreso rápido: inventario + cuenta del proveedor o caja.
   // El catálogo se vuelve a pedir si tiene más de 45 s (antes se guardaba para siempre: un proveedor
   // o producto creado en el PC no aparecía hasta recargar la página).
+  // 1.4.57 (la app se sentía lenta): el catálogo general YA NO trae las partes pesadas (arqueo con cada movimiento,
+  // stock por viaje, balances, patrimonio): esas las baja solo la sección que las usa (cargarCatalogoTipos).
+  var CAT_PESADOS=["arqueo","stock","balance_viaje","patrimonio"];
+  function cargarCatalogoTipos(tipos, forzar){
+    var k="catT_"+state.negocioId+"_"+tipos.join(","), c0=state.cache[k];
+    if(!forzar && c0 && Date.now()-c0._t < 45000) return Promise.resolve(c0);
+    return base("catalogo_movil").in("tipo", tipos).limit(10000).then(function(r){
+      var c={_t:Date.now()};
+      tipos.forEach(function(t){ c[t]=[]; });
+      ((r&&!r.error&&r.data)||[]).forEach(function(x){ (c[x.tipo]||(c[x.tipo]=[])).push(x); });
+      state.cache[k]=c; return c;
+    });
+  }
+  // El catálogo general + unos tipos pesados, en un solo objeto (secciones que necesitan los dos).
+  function cargarCatalogoCon(tipos, forzar){
+    return Promise.all([cargarCatalogo(), cargarCatalogoTipos(tipos, forzar)]).then(function(r){
+      var c={}; Object.keys(r[0]).forEach(function(k){ c[k]=r[0][k]; }); tipos.forEach(function(t){ c[t]=r[1][t]||[]; }); return c;
+    });
+  }
   function cargarCatalogo(){
     var k="cat_"+state.negocioId, c0=state.cache[k];
     if(c0 && Date.now()-c0._t < 45000) return Promise.resolve(c0);
     var claveLocal="pf_cat_"+state.negocioId;
-    return base("catalogo_movil").limit(10000).then(function(r){
+    return base("catalogo_movil").not("tipo", "in", "("+CAT_PESADOS.join(",")+")").limit(10000).then(function(r){
       var filas=(r&&!r.error&&r.data)||[];
       // 1.4.31: se guarda una copia en el celular; si la nube falla (sin señal), se usa la última.
-      if(filas.length){ try{ localStorage.setItem(claveLocal, JSON.stringify({t:Date.now(), f:filas.filter(function(x){ return x.tipo!=="stock" && x.tipo!=="arqueo"; })})); }catch(e){} }
+      if(filas.length){ try{ localStorage.setItem(claveLocal, JSON.stringify({t:Date.now(), f:filas.filter(function(x){ return x.tipo!=="stock" && x.tipo!=="arqueo" && x.tipo!=="balance_viaje"; })})); }catch(e){} }
       else if(r && r.error){ try{ var g=JSON.parse(localStorage.getItem(claveLocal)||"null"); if(g && g.f) filas=g.f; }catch(e){} }
       var c={producto:[],proveedor:[],viaje:[],cliente:[],config:[], _t:Date.now()};
       filas.forEach(function(x){ (c[x.tipo]||(c[x.tipo]=[])).push(x); });
@@ -3996,7 +4054,7 @@
 
   // ===== 🛡️ CAMBIOS: solicitudes del cajero (aprobar/rechazar) + registro de cambios del programa =====
   state.audFiltro="Todo";
-  function tipoSolicitud(t){ return t==="anular_venta"?"🚫 Anular venta": t==="editar_venta"?"✏️ Corregir venta": t==="ingreso"?"📥 Ingreso de mercancía": t==="usuario"?"👤 Usuario": t==="venta"?"🛒 Venta externa": t==="prestamo"?"🤝 Préstamo": t==="abono"?"💰 Abono": t==="cliente"?"👤 Cliente nuevo": t==="producto"?"🐟 Producto nuevo": t==="gasto"?"📤 Gasto": t==="devolucion"?"↩️ Devolución": t==="pago_proveedor"?"🚛 Pago a proveedor": t==="pago_comision"?"💼 Pago a comisionista": t==="corregir_venta"?"✏️ Corregir venta (celular)": t==="editar_pago_proveedor"?"✏️ Corregir pago a proveedor": t==="anular_pago_proveedor"?"🚫 Anular pago a proveedor": t==="editar_abono"?"✏️ Corregir abono": t==="anular_abono"?"🚫 Anular abono": t; }
+  function tipoSolicitud(t){ return t==="anular_venta"?"🚫 Anular venta": t==="editar_venta"?"✏️ Corregir venta": t==="ingreso"?"📥 Ingreso de mercancía": t==="usuario"?"👤 Usuario": t==="venta"?"🛒 Venta externa": t==="prestamo"?"🤝 Préstamo": t==="abono"?"💰 Abono": t==="cliente"?"👤 Cliente nuevo": t==="producto"?"🐟 Producto nuevo": t==="gasto"?"📤 Gasto": t==="devolucion"?"↩️ Devolución": t==="pago_proveedor"?"🚛 Pago a proveedor": t==="pago_comision"?"💼 Pago a comisionista": t==="corregir_venta"?"✏️ Corregir venta (celular)": t==="editar_pago_proveedor"?"✏️ Corregir pago a proveedor": t==="anular_pago_proveedor"?"🚫 Anular pago a proveedor": t==="editar_abono"?"✏️ Corregir abono": t==="anular_abono"?"🚫 Anular abono": t==="editar_ingreso"?"✏️ Corregir ingreso": t==="anular_ingreso"?"🚫 Anular ingreso": t; }
   var CLASE_COLOR={ Anulaciones:"k-anul", Ediciones:"k-edic", Ingresos:"k-ing", Solicitudes:"k-sol", Otros:"k-otro" };
   function colorTipoSolicitud(t){ return t==="anular_venta"||t==="anular_pago_proveedor"?"k-anul": t==="editar_venta"||t==="editar_pago_proveedor"?"k-edic": t==="ingreso"?"k-ing": t==="venta"?"k-vta": t==="abono"?"k-vta": t==="prestamo"?"k-sol":"k-otro"; }
   function claseAccion(a){ a=String(a||"");
@@ -4135,7 +4193,7 @@
   // (catalogo_movil tipo "stock", que el PC sube desde 1.4.31; un PC anterior no lo manda y el filtro no sale).
   function loadInventario(){
     var host=sec("inv"); host.innerHTML='<div class="loading">Cargando…</div>';
-    Promise.all([base("inventario"), cargarCatalogo().catch(function(){ return {}; })]).then(function(rs){
+    Promise.all([base("inventario"), cargarCatalogoCon(["stock"]).catch(function(){ return {}; })]).then(function(rs){
       if(state.section!=="inv") return;
       var res=rs[0], cat=rs[1]||{}, stock=cat.stock||[], viajes=cat.viaje||[];
       var conStock={}; stock.forEach(function(x){ conStock[(x.extra||{}).viaje_id]=1; });
@@ -4391,6 +4449,198 @@
 
   // refresco periódico del "en vivo"
   setInterval(function(){ if(state.negocioId) refreshSync(); }, 30000);
+  // ===================================================================================================
+  // ⚖️ BALANCES (1.4.57, pedido del dueño): el balance de cada viaje activo — con TODOS sus ingresos de
+  // mercancía, sus gastos y un resumen DÍA POR DÍA (lo que entró, lo que se vendió y lo que se gastó) — y el
+  // patrimonio del negocio. Lo arma el PC (Sync.ConstruirBalances → catalogo_movil tipos "balance_viaje" y
+  // "patrimonio"); un PC de antes no lo manda y aquí se avisa. Solo el dueño.
+  // ===================================================================================================
+  function loadBalances(){
+    var host=sec("balances"); host.innerHTML='<div class="loading">Cargando…</div>';
+    if(!esDueno()){ host.innerHTML='<div class="empty">Los balances solo los ve el dueño.</div>'; return; }
+    cargarCatalogoTipos(["balance_viaje","patrimonio"], !state.balViaje).then(function(cat){
+      if(state.section!=="balances") return;
+      var viajes=(cat.balance_viaje||[]).slice().sort(function(a,b){ return String((b.extra||{}).fecha||"").localeCompare(String((a.extra||{}).fecha||"")); });
+      var pat=((cat.patrimonio||[])[0]||{}).extra||null;
+      if(!state.balTab) state.balTab="viajes";
+      var h='<div class="sechead"><h2 class="sec">⚖️ Balances</h2></div>'
+        +'<div class="bal-tabs"><button type="button" data-t="viajes" aria-pressed="'+(state.balTab==="viajes")+'">🚚 Viajes ('+viajes.length+')</button>'
+        +'<button type="button" data-t="patrimonio" aria-pressed="'+(state.balTab==="patrimonio")+'">💎 Patrimonio</button></div>';
+      if(!viajes.length && !pat){
+        host.innerHTML=h+'<div class="empty">Todavía no hay balances. El computador necesita la versión 1.4.57 y sincronizar.</div>';
+        conectarTabs(); return;
+      }
+      if(state.balTab==="patrimonio") h+=htmlPatrimonio(pat);
+      else if(state.balViaje){
+        var v=viajes.filter(function(x){ return x.id===state.balViaje; })[0];
+        if(v) h+=htmlBalanceViaje(v); else { state.balViaje=null; h+=htmlListaViajes(viajes); }
+      }
+      else h+=htmlListaViajes(viajes);
+      host.innerHTML=h;
+      conectarTabs();
+      Array.prototype.forEach.call(host.querySelectorAll(".bal-viaje[data-id]"), function(c){ c.onclick=function(){ state.balViaje=Number(c.dataset.id); loadBalances(); window.scrollTo(0,0); }; });
+      var vol=host.querySelector(".bal-volver"); if(vol) vol.onclick=function(){ state.balViaje=null; loadBalances(); };
+      Array.prototype.forEach.call(host.querySelectorAll(".bal-dia[data-f]"), function(fila){
+        fila.onclick=function(){ var box=el("balDia_"+fila.dataset.f); if(box) box.hidden=!box.hidden; };
+      });
+      function conectarTabs(){
+        Array.prototype.forEach.call(host.querySelectorAll(".bal-tabs button"), function(b){ b.onclick=function(){ state.balTab=b.dataset.t; state.balViaje=null; loadBalances(); }; });
+      }
+    }).catch(function(e){ host.innerHTML='<div class="empty">No se pudo cargar: '+esc(e&&e.message||e)+'</div>'; });
+  }
+
+  function htmlListaViajes(viajes){
+    if(!viajes.length) return '<div class="empty">No hay viajes activos.</div>';
+    var h='<div class="card">';
+    viajes.forEach(function(v){
+      var x=v.extra||{}, com=x.comision, cp=x.compra||{};
+      var linea = com
+        ? 'Vendido '+money(com.vendido)+' · Comisión '+money(com.comision)+'<br><b>A pagar al comisionista '+money(com.a_pagar)+'</b>'
+        : 'Invertido '+money(cp.invertido)+' · Vendido '+money(cp.vendido)+'<br>Quedan '+kilos(cp.kilos_disp)+' kg (al costo '+money(cp.inventario_costo)+')';
+      var util = com ? '' : '<div class="bal-util '+(Number(cp.utilidad)<0?'mal':'ok')+'"><small>Utilidad</small><b class="num">'+money(cp.utilidad)+'</b></div>';
+      h+='<div class="bal-viaje" data-id="'+v.id+'"><div><div class="name">'+(com?'💼 ':'🚚 ')+esc(v.nombre)+'</div>'
+        +'<div class="arq-det">'+(com?'Comisión '+Number(com.porcentaje||0)+'%':'Compra')+(x.proveedor?' · '+esc(x.proveedor):'')+' · '+fechaCorta(x.fecha)+'<br>'+linea+'</div></div>'+util+'</div>';
+    });
+    return h+'</div><p class="updated">Toca un viaje para ver todos sus ingresos y el día a día. Se actualiza con cada sincronización del computador.</p>';
+  }
+
+  function filaBal(etq, val, clase){ return '<div class="bal-fila'+(clase?' '+clase:'')+'"><span>'+etq+'</span><b class="num">'+val+'</b></div>'; }
+
+  function htmlBalanceViaje(v){
+    var x=v.extra||{}, com=x.comision, cp=x.compra||{};
+    var h='<button type="button" class="bal-volver">← Todos los viajes</button>'
+      +'<div class="card bal-cab"><div class="name">'+(com?'💼 ':'🚚 ')+esc(v.nombre)+'</div><div class="arq-det">'+(com?'Viaje en comisión ('+Number(com.porcentaje||0)+'%)':'Viaje de compra')
+      +(x.proveedor?' · '+esc(x.proveedor):'')+' · desde '+fechaCorta(x.fecha)+'</div>';
+    if(com){
+      h+=filaBal('Mercancía recibida', kilos(com.recibido)+' kg')+filaBal('Vendido ('+kilos(com.kilos_vendidos)+' kg)', money(com.vendido))
+        +filaBal('− Gastos (fletes…)', money(com.gastos))+filaBal('− Comisión '+Number(com.porcentaje||0)+'%', money(com.comision))
+        +filaBal('− Abonos ya entregados', money(com.abonos))+filaBal('Valor a pagar al comisionista', money(com.a_pagar), 'total')
+        +filaBal('Le queda en stock', kilos(com.stock)+' kg');
+    } else {
+      h+=filaBal('Compra de mercancía ('+kilos(cp.kilos_in)+' kg)', money(cp.costo_compra))
+        +(Number(cp.costo_prestamos)?filaBal('Préstamos comprados', money(cp.costo_prestamos)):'')
+        +filaBal('Gastos (hielo, transporte…)', money(cp.gastos))+filaBal('Total invertido', money(cp.invertido), 'sub')
+        +filaBal('Vendido ('+kilos(cp.kilos_vendidos)+' kg)', money(cp.vendido))
+        +filaBal('Queda en inventario ('+kilos(cp.kilos_disp)+' kg, al costo)', money(cp.inventario_costo))
+        +filaBal('Utilidad a la fecha', money(cp.utilidad), 'total '+(Number(cp.utilidad)<0?'mal':'ok'))
+        +filaBal('Si se cerrara hoy (sin contar lo que queda)', money(cp.utilidad_si_cierra));
+    }
+    h+='</div>';
+    // Día por día
+    var dias=(x.dias||[]).slice().reverse();
+    h+='<h3 class="bal-sub">📅 Día por día</h3>';
+    if(!dias.length) h+='<div class="empty">Sin movimientos todavía.</div>';
+    else {
+      var ingresos=x.ingresos||[], gastos=x.gastos_det||[];
+      h+='<div class="card bal-dias"><div class="bal-dhead"><span>Día</span><span>Entró</span><span>Vendido</span><span>Gastos</span></div>';
+      dias.forEach(function(d){
+        var ingD=ingresos.filter(function(i){ return String(i.f).slice(0,10)===d.f; }), gasD=gastos.filter(function(g){ return String(g.f).slice(0,10)===d.f; });
+        h+='<div class="bal-dia" data-f="'+esc(d.f)+'"><span>'+fechaCorta(d.f)+'</span>'
+          +'<span>'+(Number(d.ing_k)?kilos(d.ing_k)+' kg'+(Number(d.ing_v)?'<small>'+money(d.ing_v)+'</small>':''):'—')+'</span>'
+          +'<span>'+(Number(d.ven_v)?money(d.ven_v)+'<small>'+kilos(d.ven_k)+' kg · '+Number(d.ven_n||0)+' venta'+(Number(d.ven_n)===1?'':'s')+'</small>':'—')+'</span>'
+          +'<span>'+(Number(d.gas)?money(d.gas):'—')+'</span></div>'
+          +'<div class="arq-movs" id="balDia_'+esc(d.f)+'" hidden>'
+          +ingD.map(function(i){ return '<div><span>📥 '+esc(String(i.f).slice(11))+' · '+esc(i.p)+' · '+kilos(i.k)+' kg'+(i.pv?' · '+esc(i.pv):'')+'</span><span class="num">'+(Number(i.v)?money(i.v):'sin precio')+'</span></div>'; }).join("")
+          +gasD.map(function(g){ return '<div class="s"><span>📤 '+esc(g.c)+'</span><span class="num">−'+money(g.v)+'</span></div>'; }).join("")
+          +(Number(d.ven_v)?'<div><span>🧾 Ventas del día ('+Number(d.ven_n||0)+')</span><span class="num">'+money(d.ven_v)+'</span></div>':'')
+          +'</div>';
+      });
+      h+='</div><p class="updated">Toca un día para ver qué entró, qué se gastó y cuánto se vendió.</p>';
+    }
+    // Todos los ingresos
+    var ing=(x.ingresos||[]).slice().reverse();
+    var totK=ing.reduce(function(s,i){ return s+Number(i.k||0); },0), totV=ing.reduce(function(s,i){ return s+Number(i.v||0); },0);
+    h+='<h3 class="bal-sub">📥 Todos los ingresos ('+ing.length+') · '+kilos(totK)+' kg'+(totV?' · '+money(totV):'')+'</h3>';
+    if(!ing.length) h+='<div class="empty">Este viaje no tiene ingresos.</div>';
+    else h+='<div class="card arq-movs bal-lista">'+ing.map(function(i){
+      return '<div><span>'+fechaCorta(String(i.f).slice(0,10))+' '+esc(String(i.f).slice(11))+' · <b>'+esc(i.p)+'</b> · '+kilos(i.k)+' kg'+(i.pv?'<br><small>'+esc(i.pv)+'</small>':'')+'</span><span class="num">'+(Number(i.v)?money(i.v):'sin precio')+'</span></div>';
+    }).join("")+'</div>';
+    // Gastos
+    var gas=(x.gastos_det||[]).slice().reverse();
+    if(gas.length){
+      h+='<h3 class="bal-sub">📤 Gastos del viaje ('+gas.length+') · '+money(gas.reduce(function(s,g){ return s+Number(g.v||0); },0))+'</h3>'
+        +'<div class="card arq-movs bal-lista">'+gas.map(function(g){ return '<div class="s"><span>'+fechaCorta(String(g.f).slice(0,10))+' · '+esc(g.c)+'</span><span class="num">−'+money(g.v)+'</span></div>'; }).join("")+'</div>';
+    }
+    return h;
+  }
+
+  function htmlPatrimonio(p){
+    if(!p) return '<div class="empty">El computador necesita la versión 1.4.57 y sincronizar.</div>';
+    var cajas=p.cajas||{};
+    var h='<div class="tiles"><div class="tile span accent"><div class="lab">💎 Patrimonio neto</div><div class="val num">'+money(p.patrimonio)+'</div></div></div>'
+      +'<div class="card bal-cab"><div class="name">🟢 Lo que tiene el negocio</div>'
+      +filaBal('💵 Efectivo y cuentas', money(p.efectivo))
+      +Object.keys(cajas).map(function(k){ return filaBal('&nbsp;&nbsp;&nbsp;'+esc(k), money(cajas[k]), 'det'); }).join("")
+      +filaBal('📦 Inventario al costo', money(p.inventario))
+      +filaBal('👥 Le deben los clientes', money(p.cartera))
+      +filaBal('🤝 Préstamos de patio (neto)', money(p.prestamos))
+      +filaBal('Total activos', money(p.activos), 'sub')
+      +'<div class="name" style="margin-top:12px">🔴 Lo que debe</div>'
+      +filaBal('🚛 A proveedores', money(p.por_pagar))
+      +filaBal('Total pasivos', money(p.pasivos), 'sub')
+      +filaBal('Patrimonio neto', money(p.patrimonio), 'total '+(Number(p.patrimonio)<0?'mal':'ok'))
+      +'</div><p class="updated">Calculado en el computador el '+esc(String(p.al||"").replace("T"," "))+'. Igual que Reportes → Patrimonio.</p>';
+    return h;
+  }
+  // ===================================================================================================
+  // ✏️ CORREGIR / ANULAR UN INGRESO DE MERCANCÍA desde el celular (1.4.57, pedido del dueño). En Transacciones cada
+  // producto de un ingreso es una fila ("Ingreso-<id>-n"); al tocar una se juntan todas las de ese ingreso y se
+  // corrigen kilos y precio de cada producto (kilos 0 = quitarlo) y la fecha. Va como solicitud "editar_ingreso" /
+  // "anular_ingreso" y el PC la aplica con la misma corrección de Viajes (stock, cuenta del proveedor y caja).
+  // ===================================================================================================
+  function ingresoDeRef(ref){ var m=/^Ingreso-(\d+)-/.exec(String(ref||"")); return m?Number(m[1]):null; }
+
+  function abrirEditarIngreso(ingresoId, filas){
+    if(!esDueno()){ say("Solo la cuenta del dueño puede corregir ingresos."); return; }
+    if(!filas.length) return;
+    var r0=filas[0], o=abrirHoja("Corregir ingreso");
+    var lineas=filas.map(function(r){ var p=precioDeTexto(r.precio); return { producto:r.producto, kilos:Number(r.kilos)||0, precio:p.precio, tipo:p.tipo, valor:Number(r.valor)||0 }; });
+    var total=lineas.reduce(function(s,l){ return s+l.valor; },0);
+    var h=cabHoja("✏️ Corregir ingreso de mercancía", "iX")
+      +'<div class="cli-tarjeta"><div class="ct-nom">'+esc(r0.cliente)+'</div>'
+      +'<div class="ct-saldo"><span>Ingreso #'+ingresoId+' · '+esc(fechaCorta(r0.fecha))+(r0.viaje?' · '+esc(r0.viaje):'')+' · '+esc(r0.pago||'')+'</span><b>'+money(total)+'</b></div></div>';
+    lineas.forEach(function(l, i){
+      var uni = /Caja/.test(l.tipo) ? "cajas" : /Unidad/.test(l.tipo) ? "unidades" : "kilos";
+      h+='<div class="ing-lin"><div class="ing-prod">'+esc(l.producto)+' <small>antes '+kilos(l.kilos)+' '+(uni==="kilos"?"kg":uni)+(l.precio?' · '+esc(precioTexto(l.precio, l.tipo))+' '+esc(l.tipo.replace("x ","por ").toLowerCase()):' · sin precio')+'</small></div>'
+        +'<div class="ing-cas"><label>'+uni.toUpperCase()+'<input class="hoja-in" id="iK'+i+'" type="text" inputmode="decimal" autocomplete="off"></label>'
+        +'<label>PRECIO '+esc(l.tipo.replace("x ","por ").toLowerCase())+'<input class="hoja-in" id="iP'+i+'" type="text" inputmode="decimal" autocomplete="off"></label></div></div>';
+    });
+    h+='<p class="hoja-pie" style="margin-top:4px">Para quitar un producto del ingreso, ponle 0. El proveedor, crédito o contado y la caja quedan como estaban.</p>'
+      +'<label class="hoja-lab" for="iFecha">Fecha del ingreso</label><input id="iFecha" class="hoja-in" type="date" value="'+esc(r0.fecha)+'" max="'+isoToday()+'">'
+      +'<button class="hoja-ok" id="iGuardar">💾 Guardar corrección</button>'
+      +'<button class="hoja-sec e-anular" id="iAnular">🚫 Anular este ingreso</button>'
+      +'<p class="hoja-pie">El computador lo corrige en unos minutos: el inventario del viaje, la cuenta del proveedor y la caja (si fue de contado) se ajustan solos.</p>';
+    o.hoja().innerHTML=h;
+    el("iX").onclick=o.cerrar;
+    lineas.forEach(function(l, i){
+      el("iK"+i).value=String(l.kilos).replace(".",",");
+      var inp=el("iP"+i); precioCasilla(inp, function(){ return l.tipo; }); ponerPrecio(inp, l.precio);
+    });
+    el("iGuardar").onclick=function(){
+      var cambios=[], resumen=[];
+      for(var i=0;i<lineas.length;i++){
+        var k=leerNum(el("iK"+i).value), p=leerPrecio(el("iP"+i));
+        if(!(k>=0)){ say("Revisa los kilos de "+lineas[i].producto+"."); return; }
+        cambios.push({ producto:lineas[i].producto, kilos_antes:lineas[i].kilos, kilos:Math.round((k||0)*100)/100, precio:p||0 });
+        if(k!==lineas[i].kilos || Math.abs((p||0)-lineas[i].precio)>0.0005) resumen.push(lineas[i].producto+" "+kilos(lineas[i].kilos)+"→"+kilos(k||0));
+      }
+      if(!cambios.some(function(c){ return c.kilos>0; })){ say("Si quitas todos los productos, mejor anula el ingreso."); return; }
+      var f=el("iFecha").value||r0.fecha;
+      if(!resumen.length && f===r0.fecha){ say("No cambiaste nada."); return; }
+      var btn=this; btn.disabled=true; btn.textContent="Enviando…";
+      enviarSolicitud("editar_ingreso", "Corregir ingreso #"+ingresoId+" de "+r0.cliente+(resumen.length?": "+resumen.join(", "):"")+(f!==r0.fecha?" · fecha "+fechaCorta(f):""),
+        { ingreso_id:ingresoId, fecha:f, lineas:cambios }).then(function(){
+        hojaHecha(o, "Corrección enviada", "Ingreso #"+ingresoId, [esc(r0.cliente), resumen.length?esc(resumen.join(" · ")):"Fecha: "+esc(fechaCorta(f))], null, null);
+      }, function(e){ btn.disabled=false; btn.textContent="💾 Guardar corrección"; say(e.message); });
+    };
+    el("iAnular").onclick=function(){
+      if(!confirm("¿Anular el ingreso #"+ingresoId+" de "+r0.cliente+" ("+money(total)+")?\n\nSale esa mercancía del inventario del viaje y se le quita a la cuenta del proveedor (o la plata vuelve a la caja si fue de contado).")) return;
+      var btn=this; btn.disabled=true; btn.textContent="Enviando…";
+      enviarSolicitud("anular_ingreso", "Anular ingreso #"+ingresoId+" de "+r0.cliente+" ("+money(total)+")", { ingreso_id:ingresoId }).then(function(){
+        hojaHecha(o, "Anulación enviada", "Ingreso #"+ingresoId, [esc(r0.cliente)+": sale la mercancía y se ajusta su cuenta"], null, null);
+      }, function(e){ btn.disabled=false; btn.textContent="🚫 Anular este ingreso"; say(e.message); });
+    };
+  }
 })();
 </script>
 </body>
