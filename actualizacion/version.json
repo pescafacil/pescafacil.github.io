@@ -1,11 +1,11 @@
 {
-    "version":  "1.4.61",
-    "url":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.61/PescaFacil-Actualizacion-1.4.61.exe",
-    "sha256":  "a9f2cf3bb7f1de0912d7201205fd2be71174d9efcf64751cafbda5d224b073d4",
-    "url_carni":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.61/CarniFacil-Actualizacion-1.4.61.exe",
-    "sha256_carni":  "48ea6dc285237b5773742014ebc9b3ab7ab9081f2c8e3b4a4a489d7be219b95b",
-    "url_pollo":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.61/PolloFacil-Actualizacion-1.4.61.exe",
-    "sha256_pollo":  "a86a3033a889062fb2865c188f4649fa884cc0e99ec00af5d98cce533374731d",
-    "notas":  "Ingreso por camión: cada camión (ej. ARNULFO 29-11) con su factura y gastos; en el gasto (F9) se escoge el camión y le suma al costo de esa mercancía; lista de Camiones con el precio puesto aquí por kilo y atajo para agregarle gastos. En la venta y la venta rápida el Enter ya no para en el viaje (opción en Configuración).",
+    "version":  "1.4.62",
+    "url":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.62/PescaFacil-Actualizacion-1.4.62.exe",
+    "sha256":  "d8e5689894f4cfb63c43705e869ed5f444de444be9eb60431b6eece956e759c7",
+    "url_carni":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.62/CarniFacil-Actualizacion-1.4.62.exe",
+    "sha256_carni":  "1b71632ac36098bbfbc0cf7668de8d66c6394a5deb050a1217024089aeda5963",
+    "url_pollo":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.62/PolloFacil-Actualizacion-1.4.62.exe",
+    "sha256_pollo":  "52356b7e45a70319dc501beb7438db6a62f047c4b2a6ed191e2829539506bf73",
+    "notas":  "Factura electrónica más clara y profesional: número grande, adquirente con NIT o consumidor final, subtotal e IVA, CUFE y QR más grande. Sale con el QR de una vez (espera unos segundos el CUFE de Siigo). Venta de CONTADO a nombre del cliente con la electrónica activa (clic en CRÉDITO ⇄). Transacciones con columnas ELECTRÓNICA y ESTADO DIAN. La actualización espera a que el programa se cierre para no echarse atrás.",
     "fecha":  "2026-11-29"
 }
