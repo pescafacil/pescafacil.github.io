@@ -607,6 +607,11 @@
 /* 1.4.67 · Avisos con la página cerrada */
 .av-push{ border-top:1px solid var(--line); margin-top:8px; padding-top:6px }
 .av-push small{ color:var(--muted); font-weight:400 }
+/* 1.4.68 · Inventario bajo el mínimo y detalle por día */
+.inv-b .name, .inv-b .meta b{ color:var(--bad) }
+.inv-bajo{ border-color:var(--bad); background:var(--bad-bg); color:var(--bad) }
+.vp-tabla tr.vp-dia{ cursor:pointer }
+.vp-tabla .chev{ color:var(--muted); text-align:right }
 </style>
 </head>
 <body>
@@ -1339,7 +1344,7 @@
 
   // ----- Filtros por COLUMNA en Transacciones (como el ▾ del programa): se guardan en el celular por negocio y se quedan
   // puestos al cambiar de día o de sección hasta que se borren. -----
-  var COLS_FILTRO=["Producto","Cliente","Pago","Desde","Tipo","Viaje"];
+  var COLS_FILTRO=["Producto","Cliente","Pago","Desde","Quién","Tipo","Viaje"];
   function claveFiltrosTrans(){ return "pf_trans_fil_"+(state.negocioId||""); }
   function filtrosTrans(){
     if(state.transFil && state.transFilDe===state.negocioId) return state.transFil;
@@ -1356,9 +1361,15 @@
     if(col==="Cliente") return String(r.cliente || "") || "(sin cliente)";
     if(col==="Pago") return String(r.pago || "");
     if(col==="Desde") return r.pend ? "⏳ Sin sincronizar" : String(r.detalle||"").indexOf("📱 celular")>=0 ? "📱 Celular" : "💻 PC";
+    if(col==="Quién") return quienTrans(r);
     if(col==="Tipo") return String(r.tipo || "");
     if(col==="Viaje") return String(r.viaje || "") || "(sin viaje)";
     return "";
+  }
+  // 1.4.67: QUIÉN lo hizo (usuario del PC o celular; lo sube el PC desde 1.4.68). Lo que va en camino: quien lo mandó.
+  function quienTrans(r){
+    if(r.pend && r.sol && r.sol.creado_por){ var c=String(r.sol.creado_por); return "📱 "+(c.indexOf("@")>0?c.slice(0,c.indexOf("@")):c); }
+    return String(r.quien||"") || "—";
   }
   function pasaFiltrosTrans(r){
     var f=filtrosTrans();
@@ -1458,7 +1469,7 @@
     if(!todas.length){ h+='<div class="empty">No hay transacciones este día.</div>'; }
     else if(!filas.length){ h+='<div class="empty">Nada con ese filtro.</div>'; }
     else {
-      h+='<div class="card"><div class="tblwrap"><table class="ttx"><thead><tr><th>Hora</th>'+thF("Producto")+'<th>Kilos</th><th>Precio</th><th>Valor</th>'+thF("Cliente")+thF("Pago")+thF("Desde")+thF("Tipo")+thF("Viaje")+'</tr></thead><tbody>';
+      h+='<div class="card"><div class="tblwrap"><table class="ttx"><thead><tr><th>Hora</th>'+thF("Producto")+'<th>Kilos</th><th>Precio</th><th>Valor</th>'+thF("Cliente")+thF("Pago")+thF("Desde")+thF("Quién")+thF("Tipo")+thF("Viaje")+'</tr></thead><tbody>';
       filas.forEach(function(r){
         var delCel = r.tipo==="Venta" && String(r.detalle||"").indexOf("📱 celular")>=0;   // venta externa del celular
         var cls = (r.pend ? "pend " : "")+(r.estado==="Anulada" ? "anul" : r.marcada ? "marc" : delCel ? "cel" : r.tipo==="Abono" ? "abo" : r.tipo==="Préstamo" ? "pre"
@@ -1474,7 +1485,7 @@
         h+='<tr class="'+cls+(vid?' vta" data-v="'+vid:'')+(pid?' vpp" data-p="'+pid:'')+(aid?' vab" data-a="'+aid:'')+(iid?' ving" data-i="'+iid:'')+(psol?' vps" data-s="'+psol:'')+'"><td>'+(r.pend?'⏳ ':'')+esc(r.hora)+'</td><td class="tp">'+(r.marcada?'🚩 ':'')+(delCel?'📱 ':'')+esc(prod)+(r.pendAnular?' <span class="pend-tag">se anula</span>':r.pendCorr?' <span class="pend-tag">corregida</span>':'')+((vid||psol)?' <span class="fbtn" aria-label="Ver factura">🧾</span>':'')+(pid?' <span class="fbtn" aria-label="Corregir pago">✏️</span>':'')+(aid?' <span class="fbtn" aria-label="Corregir abono">✏️</span>':'')+(iid?' <span class="fbtn" aria-label="Corregir ingreso">✏️</span>':'')+(r.abCorr?' <span class="pend-tag">corregido</span>':'')+'</td>'
           +'<td>'+(Number(r.kilos)?kilos(r.kilos):'')+'</td><td>'+esc(r.precio||'')+'</td>'
           +'<td class="tv">'+(Number(r.valor)?money(r.valor):'')+'</td><td class="tc">'+esc(r.cliente)+'</td>'
-          +'<td>'+esc(r.pago)+'</td><td>'+(r.pend ? "⏳ Sin sincronizar" : String(r.detalle||"").indexOf("📱 celular")>=0 ? "📱 Celular" : "💻 PC")+'</td><td class="tt">'+(delCel?'📱 ':'')+esc(r.tipo)+'</td><td>'+esc(r.viaje)+'</td></tr>';
+          +'<td>'+esc(r.pago)+'</td><td>'+(r.pend ? "⏳ Sin sincronizar" : String(r.detalle||"").indexOf("📱 celular")>=0 ? "📱 Celular" : "💻 PC")+'</td><td>'+esc(quienTrans(r))+'</td><td class="tt">'+(delCel?'📱 ':'')+esc(r.tipo)+'</td><td>'+esc(r.viaje)+'</td></tr>';
       });
       h+='</tbody></table></div></div>';
       h+='<p class="updated">'+filas.length+' de '+todas.length+' movimientos · desliza la tabla hacia los lados para ver todo · toca una venta (🧾) para su factura'+(esDueno()?' · toca un abono, un pago a proveedor o un ingreso (✏️) para corregirlo':'')+'</p>';
@@ -1574,7 +1585,7 @@
                    ["Devolución","↩️","Devoluciones"],["Pago Comisión","💵","Pagos de comisión"],["Pago Proveedor","🚛","Pagos a proveedores"],
                    // Avisos de CAMBIOS (no salen de "transacciones"): ver revisarAvisosCambios
                    ["__sol","🛡️","Solicitudes por aprobar (cajero)"],["__cambio","✏️","Anulaciones y ediciones hechas"],
-                   ["__ing","📥","Ingresos y usuarios del celular ya registrados"],["__cierre","🧮","Cierre de caja hecho (cuadre)"]];
+                   ["__ing","📥","Ingresos y usuarios del celular ya registrados"],["__cierre","🧮","Cierre de caja hecho (cuadre)"],["__bajo","⚠️","Inventario bajo el mínimo"]];
   // hora LOCAL "yyyy-MM-ddTHH:mm:ss" (el PC guarda "momento" en hora de Colombia, sin zona)
   function ahoraLocal(){ var d=new Date(); return iso(d)+"T"+pad(d.getHours())+":"+pad(d.getMinutes())+":"+pad(d.getSeconds()); }
   function claveAvisos(){ return "pf_avisos_"+state.negocioId; }
@@ -4406,6 +4417,10 @@
         });
       } else rows=(res.data||[]).slice();
       rows.sort(function(a,b){ return Number(b.valor_costo)-Number(a.valor_costo) || Number(b.kilos)-Number(a.kilos); });
+      // 1.4.68: bajo el MÍNIMO (lo pone el PC en Inventario): arriba y en rojo.
+      function bajo(r){ return !vid && Number(r.minimo||0)>0 && Number(r.fisico||0)<Number(r.minimo); }
+      var nBajos=rows.filter(bajo).length;
+      rows.sort(function(a,b){ return (bajo(b)?1:0)-(bajo(a)?1:0); });
       var totalV=rows.reduce(function(s,r){return s+Number(r.valor_costo||0);},0);
       var totalK=rows.reduce(function(s,r){return s+Number(r.kilos||0);},0);
       var v=vid ? lista.filter(function(x){ return x.id===vid; })[0] : null, ve=(v&&v.extra)||{};
@@ -4421,11 +4436,13 @@
       }
       h+='<div class="tiles"><div class="tile"><div class="lab">📦 Valor al costo</div><div class="val num">'+money(totalV)+'</div></div>'
         +'<div class="tile"><div class="lab">⚖️ Kilos '+(v?'en el viaje':'en patio')+'</div><div class="val num">'+kilos(totalK)+' <small>kg</small></div></div></div>';
+      if(nBajos) h+='<div class="pend-aviso inv-bajo">⚠️ <b>'+nBajos+'</b> producto'+(nBajos===1?'':'s')+' por debajo del mínimo (arriba, en rojo).</div>';
       if(!rows.length){ h+='<div class="empty">'+(v?'Este viaje no tiene mercancía.':'No hay inventario sincronizado.')+'</div>'; host.innerHTML=h; enlazar(); state.cache.inv=rows; return; }
       h+='<div class="card">';
       rows.forEach(function(r, iR){
         var extra = v && (r.nos_deben || r.debemos) ? ' · '+kilos(r.fisico)+' físicos'+(r.nos_deben?' + '+kilos(r.nos_deben)+' prestados':'')+(r.debemos?' − '+kilos(r.debemos)+' que me prestaron':'') : '';
-        h+='<div class="row inv-p" data-n="'+esc(r.nombre)+'" style="cursor:pointer"><div class="main"><div class="name">'+esc(r.nombre)+' <span class="fbtn" aria-label="Ver lo vendido">📊</span></div><div class="meta">'+kilos(r.kilos)+' kg disponibles'+extra+'</div></div><div class="amt num">'+money(r.valor_costo)+'</div></div>';
+        var b=bajo(r);
+        h+='<div class="row inv-p'+(b?' inv-b':'')+'" data-n="'+esc(r.nombre)+'" style="cursor:pointer"><div class="main"><div class="name">'+(b?'⚠️ ':'')+esc(r.nombre)+' <span class="fbtn" aria-label="Ver movimientos">📊</span></div><div class="meta">'+kilos(r.kilos)+' kg disponibles'+extra+(b?' · <b>quedan '+kilos(r.fisico)+' kg (mínimo '+kilos(r.minimo)+')</b>':'')+'</div></div><div class="amt num">'+money(r.valor_costo)+'</div></div>';
       });
       h+='</div><div class="card"><div class="total-row"><span>Total al costo'+(v?' del viaje':'')+'</span><span class="big num">'+money(totalV)+'</span></div></div>';
       host.innerHTML=h; state.cache.inv=rows; state.cache.invNombre = v ? "inventario-"+String(v.nombre).replace(/[^\w-]+/g,"_") : "inventario";
@@ -4474,38 +4491,78 @@
     }, function(e){ say("No se pudo cargar la lista de productos."); o.cerrar(); });
   }
 
-  // 📊 Lo vendido de un producto, día por día (toca un producto en Inventario). Sale de venta_producto_dia, que el PC
-  // sube con los últimos 35 días en su envío completo (cada 30 min); hoy se actualiza en cada sincronización.
+  // 📊 Un producto día por día (toca un producto en Inventario): lo que ENTRÓ (ingresos) y lo que SE VENDIÓ, con totales.
+  // Sale de venta_producto_dia e ingreso_producto_dia (1.4.68), que el PC sube con los últimos 35 días en su envío completo
+  // (cada 30 min); hoy se actualiza en cada sincronización. Tocar un día abre sus movimientos (de Transacciones: 7 días).
   function abrirVendidoProducto(nombre){
-    var o=abrirHoja("Lo vendido de "+nombre), dias=Number(state.invDias||15);
+    var o=abrirHoja("Movimientos de "+nombre), dias=Number(state.invDias||15);
     function cargar(){
       var desde=new Date(); desde.setDate(desde.getDate()-(dias-1));
-      var d0=desde.getFullYear()+"-"+String(desde.getMonth()+1).padStart(2,"0")+"-"+String(desde.getDate()).padStart(2,"0");
+      var d0=iso(desde);
       o.hoja().innerHTML=cabHoja("📊 "+esc(nombre), "vpX")+'<div class="loading">Cargando…</div>';
       el("vpX").onclick=o.cerrar;
-      base("venta_producto_dia").eq("producto", nombre).gte("fecha", d0).order("fecha",{ascending:false}).then(function(res){
-        var filas=(res&&res.data)||[], tk=0, tv=0;
-        filas.forEach(function(r){ tk+=Number(r.kilos||0); tv+=Number(r.venta||0); });
+      Promise.all([
+        base("venta_producto_dia").eq("producto", nombre).gte("fecha", d0),
+        base("ingreso_producto_dia").eq("producto", nombre).gte("fecha", d0).then(function(r){ return r; }, function(){ return { data: [] }; })
+      ]).then(function(rs){
+        var porDia={}, tk=0, tv=0, ti=0, tiv=0;
+        function dia(f){ f=String(f||"").slice(0,10); return porDia[f] || (porDia[f]={ fecha:f, vk:0, vv:0, ik:0, iv:0, ni:0 }); }
+        ((rs[0]&&rs[0].data)||[]).forEach(function(r){ var d=dia(r.fecha); d.vk+=Number(r.kilos||0); d.vv+=Number(r.venta||0); tk+=Number(r.kilos||0); tv+=Number(r.venta||0); });
+        ((rs[1]&&rs[1].data)||[]).forEach(function(r){ var d=dia(r.fecha); d.ik+=Number(r.kilos||0); d.iv+=Number(r.valor||0); d.ni+=Number(r.ingresos||0); ti+=Number(r.kilos||0); tiv+=Number(r.valor||0); });
+        var filas=Object.keys(porDia).sort().reverse().map(function(k){ return porDia[k]; });
         var h=cabHoja("📊 "+esc(nombre), "vpX")
           +'<div class="tfil" style="margin-top:0">'+[7,15,30].map(function(n){ return '<button class="tchip'+(n===dias?' on':'')+'" data-vd="'+n+'">Últimos '+n+' días</button>'; }).join("")+'</div>'
-          +'<div class="tiles mini" style="grid-template-columns:1fr 1fr 1fr"><div class="tile"><div class="lab">⚖️ Kilos</div><div class="val num">'+kilos(tk)+'</div></div>'
-          +'<div class="tile"><div class="lab">💵 Vendido</div><div class="val num">'+money(tv)+'</div></div>'
-          +'<div class="tile"><div class="lab">📅 Días con venta</div><div class="val num">'+filas.length+'</div></div></div>';
-        if(!filas.length) h+='<div class="empty">No hay ventas de este producto en esos días.</div>';
+          +'<div class="tiles mini" style="grid-template-columns:1fr 1fr 1fr"><div class="tile"><div class="lab">📥 Entró</div><div class="val num">'+kilos(ti)+' <small>kg</small></div></div>'
+          +'<div class="tile"><div class="lab">⚖️ Vendido</div><div class="val num">'+kilos(tk)+' <small>kg</small></div></div>'
+          +'<div class="tile"><div class="lab">💵 Vendido</div><div class="val num">'+money(tv)+'</div></div></div>';
+        if(!filas.length) h+='<div class="empty">No hay ingresos ni ventas de este producto en esos días.</div>';
         else {
-          h+='<div class="tblwrap"><table class="ttx"><thead><tr><th>Día</th><th style="text-align:right">Kilos</th><th style="text-align:right">Vendido</th><th style="text-align:right">$/kg prom.</th></tr></thead><tbody>';
-          filas.forEach(function(r){
-            var f=String(r.fecha||""), dt=new Date(f+"T12:00:00"), k=Number(r.kilos||0), v=Number(r.venta||0);
-            var dn=["dom","lun","mar","mié","jue","vie","sáb"][dt.getDay()];
-            h+='<tr><td>'+dn+' '+f.slice(8,10)+'/'+f.slice(5,7)+'</td><td style="text-align:right">'+kilos(k)+'</td><td class="tv">'+money(v)+'</td><td style="text-align:right">'+(k?money(v/k):'')+'</td></tr>';
+          h+='<div class="tblwrap"><table class="ttx vp-tabla"><thead><tr><th>Día</th><th style="text-align:right">📥 Entró</th><th style="text-align:right">⚖️ Vendió</th><th style="text-align:right">💵 Vendido</th><th style="text-align:right">$/kg</th><th></th></tr></thead><tbody>';
+          filas.forEach(function(d){
+            var dt=new Date(d.fecha+"T12:00:00"), dn=["dom","lun","mar","mié","jue","vie","sáb"][dt.getDay()];
+            h+='<tr class="vp-dia" data-f="'+d.fecha+'"><td>'+dn+' '+d.fecha.slice(8,10)+'/'+d.fecha.slice(5,7)+'</td>'
+              +'<td style="text-align:right;color:#475569">'+(d.ik?kilos(d.ik):'')+'</td>'
+              +'<td style="text-align:right">'+(d.vk?kilos(d.vk):'')+'</td><td class="tv">'+(d.vv?money(d.vv):'')+'</td>'
+              +'<td style="text-align:right">'+(d.vk?money(d.vv/d.vk):'')+'</td><td class="chev">›</td></tr>';
           });
-          h+='<tr style="background:#e2e8f0;font-weight:800"><td>TOTAL</td><td style="text-align:right">'+kilos(tk)+'</td><td class="tv">'+money(tv)+'</td><td style="text-align:right">'+(tk?money(tv/tk):'')+'</td></tr>';
+          h+='<tr style="background:#e2e8f0;font-weight:800"><td>TOTAL</td><td style="text-align:right">'+kilos(ti)+'</td><td style="text-align:right">'+kilos(tk)+'</td><td class="tv">'+money(tv)+'</td><td style="text-align:right">'+(tk?money(tv/tk):'')+'</td><td></td></tr>';
           h+='</tbody></table></div>';
         }
-        h+='<p class="hoja-pie">Lo de hoy se actualiza cada vez que el computador sincroniza; los días anteriores, cada 30 minutos.</p>';
+        h+='<p class="hoja-pie">Toca un día para ver sus movimientos (ingresos, ventas, devoluciones…). Lo de hoy se actualiza cada vez que el computador sincroniza; los días anteriores, cada 30 minutos.</p>';
         o.hoja().innerHTML=h;
         el("vpX").onclick=o.cerrar;
         Array.prototype.forEach.call(o.hoja().querySelectorAll("[data-vd]"), function(b){ b.onclick=function(){ dias=Number(b.dataset.vd); state.invDias=dias; cargar(); }; });
+        Array.prototype.forEach.call(o.hoja().querySelectorAll("tr.vp-dia"), function(tr){ tr.onclick=function(){ movimientosDia(tr.dataset.f); }; });
+      });
+    }
+    // Los movimientos de ESE día de este producto (de Transacciones: el PC sube los últimos 7 días).
+    function movimientosDia(fecha){
+      o.hoja().innerHTML=cabHoja("📊 "+esc(nombre), "vpX")+'<div class="loading">Cargando…</div>';
+      el("vpX").onclick=o.cerrar;
+      base("transacciones").eq("fecha", fecha).order("momento",{ascending:true}).then(function(r){
+        var movs=((r&&r.data)||[]).filter(function(m){ return String(m.producto||"").toUpperCase()===String(nombre).toUpperCase(); });
+        var dt=new Date(fecha+"T12:00:00"), titulo=["domingo","lunes","martes","miércoles","jueves","viernes","sábado"][dt.getDay()]+" "+fecha.slice(8,10)+"/"+fecha.slice(5,7);
+        var entra=0, sale=0;
+        movs.forEach(function(m){ if(m.estado==="Anulada") return; var k=Number(m.kilos||0); if(m.tipo==="Ingreso" || m.tipo==="Devolución") entra+=k; else if(m.tipo==="Venta") sale+=k; });
+        var h=cabHoja("📊 "+esc(nombre), "vpX")
+          +'<button class="hoja-sec" id="vpVolver" style="margin:0 0 10px">‹ Volver a los días</button>'
+          +'<div class="sechead" style="margin:0 0 8px"><h2 class="sec" style="font-size:16px">'+esc(titulo)+'</h2></div>';
+        if(!movs.length){
+          var hace=Math.round((new Date().setHours(12,0,0,0)-dt.getTime())/864e5);
+          h+='<div class="empty">'+(hace>6 ? "El detalle de cada movimiento está para los últimos 7 días." : "No hay movimientos de este producto ese día.")+'</div>';
+        } else {
+          h+='<div class="tiles mini" style="grid-template-columns:1fr 1fr"><div class="tile"><div class="lab">📥 Entró (ingresos + devoluciones)</div><div class="val num">'+kilos(entra)+' <small>kg</small></div></div>'
+            +'<div class="tile"><div class="lab">⚖️ Salió en ventas</div><div class="val num">'+kilos(sale)+' <small>kg</small></div></div></div>';
+          h+='<div class="tblwrap"><table class="ttx"><thead><tr><th>Hora</th><th>Tipo</th><th>Cliente / proveedor</th><th style="text-align:right">Kilos</th><th>Precio</th><th style="text-align:right">Valor</th><th>Quién</th></tr></thead><tbody>';
+          movs.forEach(function(m){
+            var cls=m.estado==="Anulada"?"anul":m.tipo==="Ingreso"?"ing":m.tipo==="Devolución"?"":m.tipo==="Préstamo"?"pre":m.pago==="Crédito"?"cre":"con";
+            h+='<tr class="'+cls+'"><td>'+esc(m.hora)+'</td><td>'+esc(m.tipo)+(m.estado==="Anulada"?' (anulada)':'')+'</td><td class="tc">'+esc(m.cliente)+'</td>'
+              +'<td style="text-align:right">'+(Number(m.kilos)?kilos(m.kilos):'')+'</td><td>'+esc(m.precio||'')+'</td><td class="tv">'+(Number(m.valor)?money(m.valor):'')+'</td><td>'+esc(m.quien||'')+'</td></tr>';
+          });
+          h+='</tbody></table></div>';
+        }
+        o.hoja().innerHTML=h;
+        el("vpX").onclick=o.cerrar; el("vpVolver").onclick=cargar;
       });
     }
     cargar();
@@ -4532,7 +4589,7 @@
       h+='<div class="tile span" style="margin-bottom:0"><div class="lab">🚛 Les debo en total</div><div class="val num">'+money(total)+'</div></div>';
       if(!rows.length){ h+='<div class="empty">No le debes a ningún proveedor.</div>'; host.innerHTML=h; if(el("provPagar")) el("provPagar").onclick=function(){ abrirPagoProveedor(); }; return; }
       h+='<div class="card">';
-      rows.forEach(function(r){ h+='<div class="row"><div class="main"><div class="name">'+esc(r.nombre)+'</div>'
+      rows.forEach(function(r, i){ h+='<div class="row"><div class="main"><div class="name prov-n" data-i="'+i+'" style="cursor:pointer">'+esc(r.nombre)+' <span class="fbtn" aria-label="Ver movimientos">📋</span></div>'
         +'<div class="prov-acc">'+(esDueno()?'<button class="pacc pg" data-n="'+esc(r.nombre)+'">💵 Pagar</button>':'')+'<button class="pacc in" data-n="'+esc(r.nombre)+'">📥 Ingreso</button></div>'
         +'</div><div class="amt num">'+money(r.saldo)+'</div></div>'; });
       h+='</div>';
@@ -4540,6 +4597,8 @@
       if(el("provPagar")) el("provPagar").onclick=function(){ abrirPagoProveedor(); };
       Array.prototype.forEach.call(host.querySelectorAll(".pacc.pg"), function(d){ d.onclick=function(){ abrirPagoProveedor(d.dataset.n); }; });
       Array.prototype.forEach.call(host.querySelectorAll(".pacc.in"), function(d){ d.onclick=function(){ state.ingresoProv=d.dataset.n; irA("ingreso"); }; });
+      // 1.4.68: tocar el nombre = su estado de cuenta (compras, pagos y saldo)
+      Array.prototype.forEach.call(host.querySelectorAll(".prov-n"), function(d){ d.onclick=function(){ abrirMovsProveedor(rows[Number(d.dataset.i)]); }; });
     });
   }
 
@@ -5453,7 +5512,7 @@
   // En iPhone solo funciona con la página INSTALADA (Compartir → Agregar a inicio), iOS 16.4 o más.
   // ===================================================================================================
   var VAPID_PUBLICA="BJ7OYHvon71iQW_W1voMwY7MKVNB3suPHKmCIQ5pg3OOWTQ26fMm8D4DCHpp9MUd-CAuYfM-HV051gfQkikn0ks";
-  var TIPOS_PUSH=["Abono","__cierre","__sol"];
+  var TIPOS_PUSH=["Abono","__cierre","__sol","__bajo"];
   function pushSoportado(){ return "serviceWorker" in navigator && "PushManager" in window && "Notification" in window; }
   function esIOS(){ return /iPhone|iPad|iPod/.test(navigator.userAgent); }
   function instalada(){ return (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone===true; }
@@ -5492,7 +5551,7 @@
     host.appendChild(caja);
     function pintar(){
       suscripcionActual().then(function(s){
-        caja.innerHTML='<label class="av-op"><span>📲 <b>Recibir los avisos aunque la página esté cerrada</b><br><small>Abonos, cierre de caja y solicitudes por aprobar (los que marques arriba)</small></span><input type="checkbox" id="avPush"'+(s?' checked':'')+'></label>'
+        caja.innerHTML='<label class="av-op"><span>📲 <b>Recibir los avisos aunque la página esté cerrada</b><br><small>Abonos, cierre de caja, solicitudes por aprobar e inventario bajo (los que marques arriba)</small></span><input type="checkbox" id="avPush"'+(s?' checked':'')+'></label>'
           +(esIOS() && !instalada() ? '<p class="av-nota">En iPhone: Compartir → <b>Agregar a inicio</b> y abre PescaFácil desde ese ícono para poder recibirlos.</p>' : '');
         el("avPush").onchange=function(){
           var c=this; c.disabled=true;
@@ -5504,6 +5563,54 @@
       });
     }
     pintar();
+  }
+  // ===================================================================================================
+  // 🚛 ESTADO DE CUENTA DEL PROVEEDOR (1.4.68, pedido de un cliente): tocar un proveedor en Proveedores muestra sus
+  // compras, pagos (abonos), gastos descontados y el saldo después de cada uno, del más reciente al más viejo. Sale de
+  // proveedor_movimiento (el PC sube los últimos 150 de cada proveedor con saldo); el saldo se cuenta HACIA ATRÁS desde el
+  // saldo actual, como el estado de cuenta del cliente.
+  // ===================================================================================================
+  function abrirMovsProveedor(prov){
+    var o=abrirHoja("Estado de cuenta de "+prov.nombre), filtro="todo";
+    o.hoja().innerHTML=cabHoja("🚛 "+esc(prov.nombre), "mpX")+'<div class="loading">Cargando…</div>';
+    el("mpX").onclick=o.cerrar;
+    base("proveedor_movimiento").eq("proveedor_id", prov.proveedor_id).order("n",{ascending:true}).limit(200).then(function(r){
+      var movs=((r&&!r.error&&r.data)||[]);
+      // Saldo después de cada movimiento: el más reciente deja el saldo de hoy.
+      var saldo=Number(prov.saldo||0);
+      movs.forEach(function(m){ m._saldo=saldo; saldo=saldo-Number(m.cargo||0)+Number(m.abono||0); });
+      var saldoAntes=saldo;
+      function pintar(){
+        var vis=movs.filter(function(m){ return filtro==="todo" || (filtro==="compras" ? m.tipo==="Compra" : m.tipo==="Pago"); });
+        var tc=movs.reduce(function(a,m){ return a+(m.tipo==="Compra"?Number(m.cargo||0):0); },0);
+        var tp=movs.reduce(function(a,m){ return a+(m.tipo==="Pago"?Number(m.abono||0):0); },0);
+        var h=cabHoja("🚛 "+esc(prov.nombre), "mpX")
+          +'<div class="tiles mini" style="grid-template-columns:1fr 1fr 1fr"><div class="tile accent"><div class="lab">Le debo hoy</div><div class="val num">'+money(prov.saldo)+'</div></div>'
+          +'<div class="tile"><div class="lab">🧾 Compras</div><div class="val num">'+money(tc)+'</div></div>'
+          +'<div class="tile"><div class="lab">💵 Pagos</div><div class="val num">'+money(tp)+'</div></div></div>'
+          +'<div class="tfil">'+[["todo","Todo"],["compras","🧾 Compras"],["pagos","💵 Pagos"]].map(function(f){ return '<button class="tchip'+(f[0]===filtro?' on':'')+'" data-mf="'+f[0]+'">'+f[1]+'</button>'; }).join("")+'</div>';
+        if(!movs.length) h+='<div class="empty">Todavía no hay movimientos de este proveedor en la nube (el computador los sube al sincronizar).</div>';
+        else {
+          h+='<div class="card">';
+          vis.forEach(function(m){
+            var f=String(m.fecha||""), dt=new Date(f), fechaTxt=isNaN(dt) ? f.slice(0,10) : dt.toLocaleDateString("es-CO",{day:"2-digit",month:"short"})+" "+dt.toLocaleTimeString("es-CO",{hour:"numeric",minute:"2-digit"});
+            var esCompra=m.tipo==="Compra", esPago=m.tipo==="Pago";
+            var det=esCompra ? (Number(m.kilos)?kilos(m.kilos)+" kg · ":"")+esc(m.detalle)+(m.viaje?' · 🚢 '+esc(m.viaje):'') : esc(m.detalle);
+            var monto = esCompra && Number(m.abono)>0 ? '<div class="amt num">'+money(m.cargo)+'</div><div class="meta">de contado</div>'
+                      : Number(m.cargo)>0 ? '<div class="amt num" style="color:#c2410c">+'+money(m.cargo)+'</div>' : '<div class="amt num fav">−'+money(m.abono)+'</div>';
+            h+='<div class="row"><div class="main"><div class="name">'+(esCompra?'🧾 ':esPago?'💵 ':'◂ ')+det+'</div>'
+              +'<div class="meta">'+fechaTxt+' · queda '+money(m._saldo)+'</div></div><div class="stk">'+monto+'</div></div>';
+          });
+          if(filtro==="todo" && movs.length>=150) h+='<div class="row"><div class="main"><div class="name">◂ Saldo anterior</div><div class="meta">Lo de antes de estos movimientos</div></div><div class="amt num">'+money(saldoAntes)+'</div></div>';
+          h+='</div>';
+        }
+        h+='<p class="hoja-pie">🧾 compra (le quedo debiendo más) · 💵 pago o gasto descontado (le debo menos). "Queda" = lo que le debía después de ese movimiento.</p>';
+        o.hoja().innerHTML=h;
+        el("mpX").onclick=o.cerrar;
+        Array.prototype.forEach.call(o.hoja().querySelectorAll("[data-mf]"), function(b){ b.onclick=function(){ filtro=b.dataset.mf; pintar(); }; });
+      }
+      pintar();
+    });
   }
 })();
 </script>
