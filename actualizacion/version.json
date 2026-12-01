@@ -1,11 +1,11 @@
 {
-    "version":  "1.4.65",
-    "url":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.65/PescaFacil-Actualizacion-1.4.65.exe",
-    "sha256":  "9a39f18beac05633e682266253d241bef129f7a8ed27657f1a50f445cdf20114",
-    "url_carni":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.65/CarniFacil-Actualizacion-1.4.65.exe",
-    "sha256_carni":  "7335bf002bf100895fcd541b372d73d4aadf92824ebe8ea35d578118ea9bdb44",
-    "url_pollo":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.65/PolloFacil-Actualizacion-1.4.65.exe",
-    "sha256_pollo":  "a8fb74d2af35ffd6972a1cebdc05b1a28183ad36c8950191743bf9119dc5db88",
-    "notas":  "Más liviano y estable: las pantallas ya no se quedan en memoria al cambiar de una a otra (causa de cierres y pantalla negra en equipos con poca memoria), consultas a la base mucho más rápidas, Viajes e Informes del contador abren al instante, y la subida al celular no trabaja si no hay cambios. Unificar productos repetidos. Equipos viejos: el programa queda precompilado al instalar. Celular: filtros guardados en Transacciones, lo vendido por día de cada producto, corregir un ingreso pesada por pesada.",
+    "version":  "1.4.66",
+    "url":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.66/PescaFacil-Actualizacion-1.4.66.exe",
+    "sha256":  "c69d4f40809890a02c59b628e0bfd15a2ab6492e0fef3e3718b51ddfd225d80a",
+    "url_carni":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.66/CarniFacil-Actualizacion-1.4.66.exe",
+    "sha256_carni":  "40b28a04279884ac5319e62d3b29df21250d7e1f63c9cfddf6db72a6c74baf7c",
+    "url_pollo":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.66/PolloFacil-Actualizacion-1.4.66.exe",
+    "sha256_pollo":  "7306f6f0cb71df8862c7db7ac02d55c66091d41f9ec37838805b7000851dab55",
+    "notas":  "Protección de datos: copia de seguridad diaria CIFRADA en la nube y copias a Drive/USB cifradas (nadie puede abrirlas sin PescaFácil). Restaurar desde un archivo acepta las copias cifradas. Excel en Cierre mensual, Pedidos, Gastos y Patrimonio. El programa avisa a soporte de los errores para atenderlos antes.",
     "fecha":  "2026-12-01"
 }
