@@ -1439,7 +1439,7 @@
     var h='<div class="sechead"><h2 class="sec">Transacciones del día</h2><button class="xls" data-xls="trans">⬇️ Excel</button></div>';
     h+='<div class="atajos"><button class="av" id="atVender">🛒 Vender</button><button class="aa" id="atAbonar">💰 Abonar</button>'
       +'<button class="ag" id="atGasto">📤 Gasto</button><button class="ad" id="atDevol">↩️ Devolución</button>'
-      +'<button class="ap" id="atPagoProv">🚛 Pagar prov.</button><button class="ac" id="atComis">💼 Comisionistas</button></div>';
+      +'<button class="ap" id="atPagoProv">🚛 Pagar prov.</button><button class="ac" id="atCompra">📥 Compra</button></div>';
     h+='<div class="tiles mini">'
       +'<div class="tile"><div class="lab">💵 Contado</div><div class="val num" style="color:#047857">'+money(k.contado)+'</div></div>'
       +'<div class="tile"><div class="lab">💳 Crédito</div><div class="val num" style="color:#c2410c">'+money(k.credito)+'</div></div>'
@@ -1517,13 +1517,13 @@
     // 1.4.66: un acceso con permisos solo ve los atajos de lo que puede hacer
     [["atVender","venta"],["atAbonar","abono"],["atGasto","gasto"],["atDevol","devolucion"]].forEach(function(x){ if(el(x[0])) el(x[0]).hidden=!puede(x[1]); });
     if(el("atPagoProv")) el("atPagoProv").hidden=!esDueno() && conPermisos();
-    if(el("atComis")) el("atComis").hidden=!puedeVerPestana("prov");
+    if(el("atCompra")) el("atCompra").hidden=!puede("ingreso") || !puedeVerPestana("ingreso");   // 1.4.68: Compra (= ingreso de mercancía) en vez de Comisionistas
     el("atVender").onclick=function(){ irA("vext"); };
     el("atAbonar").onclick=function(){ abrirAbono(); };
     el("atGasto").onclick=function(){ abrirGasto(); };
     el("atDevol").onclick=function(){ abrirDevolucion(); };
     el("atPagoProv").onclick=function(){ abrirPagoProveedor(); };
-    el("atComis").onclick=function(){ state.provTab="comis"; irA("prov"); };
+    el("atCompra").onclick=function(){ irA("ingreso"); };
     var bus=el("tBus"); if(bus){ bus.oninput=function(){ state.transBuscar=this.value; var p=this.selectionStart; pintarTrans(); var nb=el("tBus"); nb.focus(); try{ nb.setSelectionRange(p,p); }catch(e){} }; }
   }
 
@@ -1799,12 +1799,16 @@
     var volver=function(){ state.section="cartera"; render(); };
     var fav=Number(c.saldo)<0;
     var cab='<button class="back" id="volver2">‹ Volver a cartera</button>'
-      +'<div class="sechead" style="margin-top:6px"><h2 class="sec">'+esc(c.nombre)+'</h2><span>'+(Number(c.saldo)>0?'<button class="xls" id="ecCobrar">💬 Cobrar</button> ':'')+'<button class="xls" id="ecImp">🖨️ Estado de cuenta</button> <button class="xls" data-xls="cliente">⬇️ Excel</button></span></div>'
+      +'<div class="sechead" style="margin-top:6px"><h2 class="sec">'+esc(c.nombre)+'</h2><span><span id="ecFactSpot"></span>'+(Number(c.saldo)>0?'<button class="xls" id="ecCobrar">💬 Cobrar</button> ':'')+'<button class="xls" id="ecImp">🖨️ Estado de cuenta</button> <button class="xls" data-xls="cliente">⬇️ Excel</button></span></div>'
       +'<div class="tiles"><div class="tile span"><div class="lab">'+(fav?"Saldo a favor":"Debe actualmente")+'</div><div class="val num" style="'+(fav?'color:var(--good)':'')+'">'+(fav?"−":"")+money(Math.abs(c.saldo))+'</div></div></div>';
     host.innerHTML=cab+'<div class="loading">Cargando movimientos…</div>';
-    el("volver2").onclick=volver;
+    el("volver2").onclick=volver; ponerBtnFact();
     // El botón se vuelve a dibujar con cada carga: se escucha en el contenedor.
-    host.onclick=function(e){ if(e.target && e.target.id==="ecImp") abrirEstadoCuenta(c); if(e.target && e.target.id==="ecCobrar") cobrarCliente(c); };
+    host.onclick=function(e){ if(e.target && e.target.id==="ecImp") abrirEstadoCuenta(c); if(e.target && e.target.id==="ecCobrar") cobrarCliente(c); if(e.target && e.target.id==="ecFact") abrirFacturasCliente(c); };
+    // 1.4.68: cliente POR FACTURAS (⚙️ en el PC): botón con sus facturas
+    var tieneFact=false;
+    function ponerBtnFact(){ var sp=el("ecFactSpot"); if(sp && tieneFact) sp.innerHTML='<button class="xls" id="ecFact">🧾 Facturas</button> '; }
+    cargarFacturasCuenta("C", c.cliente_id).then(function(fs){ tieneFact=fs.length>0; ponerBtnFact(); });
     function consulta(cols){
       var qy=sb.from("cliente_movimiento").select(cols)
         .eq("negocio_id", state.negocioId).eq("cliente_id", c.cliente_id).order("fecha",{ascending:false});
@@ -1820,7 +1824,7 @@
       return Promise.all([cargarPendientes(), cargarCatalogo().catch(function(){ return {}; })]).then(function(pc){ pendCli=pc[0]||[]; catCli=pc[1]||{}; return res; });
     }).then(function(res){
       if(state.section!=="cliente") return;
-      if(res.error){ host.innerHTML=cab+'<div class="empty">No se pudo cargar: '+esc(res.error.message)+'</div>'; el("volver2").onclick=volver; return; }
+      if(res.error){ host.innerHTML=cab+'<div class="empty">No se pudo cargar: '+esc(res.error.message)+'</div>'; el("volver2").onclick=volver; ponerBtnFact(); return; }
       var desc=res.data||[];
       var hayMas=!todo && desc.length>MOVS_RAPIDO; if(hayMas) desc=desc.slice(0,MOVS_RAPIDO);
       // Con el límite, la factura más vieja puede quedar cortada a la mitad: se deja por fuera entera
@@ -1851,7 +1855,7 @@
       if(efC.movs.length || nCamino) cab+='<div class="pend-aviso">⏳ "Debe actualmente" ya incluye lo hecho desde el celular que el computador todavía no registra.</div>';
       var saldoAnterior=s, movs=desc.slice().reverse();
       var h=cab;
-      if(!movs.length && !pendHtml){ h+='<div class="empty">Sin movimientos registrados.</div>'; host.innerHTML=h; el("volver2").onclick=volver; return; }
+      if(!movs.length && !pendHtml){ h+='<div class="empty">Sin movimientos registrados.</div>'; host.innerHTML=h; el("volver2").onclick=volver; ponerBtnFact(); return; }
       // Lo más reciente ARRIBA (pedido del dueño): se recorre del más nuevo al más viejo; el saldo de
       // cada fila es el que quedó después de ese movimiento, y el "Saldo anterior" va al final.
       // UNA fila por FACTURA (pedido del dueño: renglón por renglón se veía desordenado): número de
@@ -1889,7 +1893,7 @@
       h+='<div class="card ecl">'+pendHtml+filas+'</div>';
       h+='<p class="updated">Toca una factura para ver sus productos, descargarla o compartirla'+(hayMas?' · mostrando lo más reciente':'')+'</p>';
       if(hayMas) h+='<div style="text-align:center;margin-top:10px"><button class="xls" id="verTodo">Ver todo el historial</button></div>';
-      host.innerHTML=h; el("volver2").onclick=volver;
+      host.innerHTML=h; el("volver2").onclick=volver; ponerBtnFact();
       if(hayMas) el("verTodo").onclick=function(){ verCliente(c, true); };
       Array.prototype.forEach.call(host.querySelectorAll(".eci.vta"), function(d){ d.onclick=function(){ abrirFactura(Number(d.dataset.v), null); }; });
       Array.prototype.forEach.call(host.querySelectorAll(".eci.vps"), function(d){
@@ -2771,7 +2775,8 @@
   }
 
   // ----- 💵 PAGO A PROVEEDOR (como F7) -----
-  function abrirPagoProveedor(nombreProv){
+  // 1.4.68: fac = {clave, titulo, pendiente}: pagar ESA factura (proveedor por facturas); sin ella el pago se reparte.
+  function abrirPagoProveedor(nombreProv, fac){
     if(!esDueno()){ say("Solo la cuenta del dueño puede registrar pagos."); return; }
     var o=abrirHoja("Pagar a proveedor"), caja="Efectivo";
     cargarCatalogo().then(function(cat){
@@ -2812,6 +2817,7 @@
         el("pBuscar").hidden=true; el("pTarjeta").hidden=false;
         el("pTarjeta").innerHTML='<div class="ct-nom">'+(x.codigo?'<span class="ct-cod">'+esc(x.codigo)+'</span>':'')+esc(p.nombre)+'</div>'
           +'<div class="ct-saldo"><span>'+(s<0?"Saldo a mi favor":"Le debo")+'</span><b>'+money(Math.abs(s))+'</b></div>'
+          +(fac?'<div class="queda aviso">🧾 Pagando <b>'+esc(fac.titulo)+'</b> · le falta <b>'+money(fac.pendiente)+'</b></div>':'')
           +'<button type="button" class="ct-cambiar" id="pCambiar">Cambiar</button>';
         el("pCambiar").onclick=function(){ elegido=null; el("pTarjeta").hidden=true; el("pBuscar").hidden=false; el("pProv").value=""; el("pProv").focus(); pintar(); };
         pintar(); setTimeout(function(){ el("pMonto").focus(); }, 60);
@@ -2825,15 +2831,16 @@
       el("pGuardar").onclick=function(){
         var p=elegido, m=leerPlata(el("pMonto").value), nota=el("pNota").value.trim(), fecha=leerFecha("pFecha");
         if(!p || !(m>0)) return;
-        var resumen="Pago a "+p.nombre+": "+money(m)+" · "+(caja?nombreCaja(caja):"por fuera de caja")+(nota?" · "+nota:"")+textoFecha(fecha);
+        var resumen="Pago a "+p.nombre+(fac?" ("+fac.titulo+")":"")+": "+money(m)+" · "+(caja?nombreCaja(caja):"por fuera de caja")+(nota?" · "+nota:"")+textoFecha(fecha);
         var btn=this; btn.disabled=true; btn.textContent="Enviando…";
-        enviarSolicitud("pago_proveedor", resumen, { proveedor_id:Number(p.id), monto:m, caja:caja, nota:nota, fecha:fecha }).then(function(){
+        enviarSolicitud("pago_proveedor", resumen, { proveedor_id:Number(p.id), monto:m, caja:caja, nota:nota||(fac?fac.titulo:""), fecha:fecha, factura_clave: fac?fac.clave:"" }).then(function(){
           var queda=saldo()-m;
           hojaHecha(o, "Pago enviado", money(m), [esc(p.nombre)+" · "+esc(caja?nombreCaja(caja):"Por fuera de caja"), "Le quedas debiendo: <b>"+money(Math.max(0,queda))+"</b>"], null, null);
         }, function(e){ btn.disabled=false; pintar(); say(e.message); });
       };
       var p0 = nombreProv ? buscarPorNombre(provs, nombreProv) : null;
       if(p0) elegir(p0); else { pintar(); setTimeout(function(){ el("pProv").focus(); }, 60); }
+      if(p0 && fac){ ponerMonto("pMonto", fac.pendiente); pintar(); }
     });
   }
 
@@ -3148,7 +3155,9 @@
   // Como la venta externa: queda en solicitud_movil (tipo 'abono', ya aprobada) y el computador lo registra
   // en su siguiente sincronización (ClientesDatos.RegistrarAbono: baja la cartera y entra a la caja elegida).
   function leerPlata(v){ var s=String(v==null?"":v).replace(/[^\d]/g,""); return s ? Number(s) : 0; }
-  function abrirAbono(){
+  // 1.4.68: opc = {clienteId, factura:{ventaId, titulo, pendiente}} = abonar a ESA factura (cliente por facturas).
+  function abrirAbono(opc){
+    opc=opc||{}; var fac=opc.factura||null;
     var o=abrirOverlay(), ov=o.ov, cerrar=o.cerrar;
     ov.classList.add("con-hoja");
     ov.innerHTML='<div class="hoja"><div class="fac-msg" style="color:#334155">Cargando clientes…</div></div>';
@@ -3203,6 +3212,7 @@
         el("aTarjeta").innerHTML='<div class="ct-nom">'+(x.codigo?'<span class="ct-cod">'+esc(x.codigo)+'</span>':'')+esc(c.nombre)+'</div>'
           +(c.sinCatalogo ? '<div class="ct-saldo"><span>Saldo</span><b>lo calcula el PC</b></div>' : '<div class="ct-saldo"><span>'+(s<0?"Saldo a favor":"Debe hoy")+'</span><b>'+money(Math.abs(s))+'</b></div>')
           +(efA[Number(c.id)] ? '<div class="queda">⏳ Incluye cambios del celular que el computador todavía no registra.</div>' : '')
+          +(fac?'<div class="queda aviso">🧾 Abonando a <b>'+esc(fac.titulo)+'</b> · le falta <b>'+money(fac.pendiente)+'</b></div>':'')
           +'<button type="button" class="ct-cambiar" id="aCambiar">Cambiar</button>';
         el("aCambiar").onclick=function(){ elegido=null; el("aTarjeta").hidden=true; el("aBuscar").hidden=false; el("aCli").value=""; el("aCli").focus(); pintar(); };
         pintar();
@@ -3236,7 +3246,7 @@
           var email=(ss.data&&ss.data.session&&ss.data.session.user&&ss.data.session.user.email)||"";
           return sb.from("solicitud_movil").insert({
             negocio_id:state.negocioId, origen:"celular", tipo:"abono", estado:"aprobada", creado_por:email, resumen:resumen,
-            datos:{ cliente_id:Number(c.id)||0, cliente_nombre: c.sinCatalogo ? c.nombre : "", monto:m, caja:caja, nota:nota, fecha:fecha }
+            datos:{ cliente_id:Number(c.id)||0, cliente_nombre: c.sinCatalogo ? c.nombre : "", monto:m, caja:caja, nota:nota||(fac?fac.titulo:""), fecha:fecha, venta_id: fac ? fac.ventaId : null }
           });
         }).then(function(res){
           if(res.error){
@@ -3268,6 +3278,7 @@
         });
       };
       pintar();
+      if(opc.clienteId){ var c0=porId(clientes, opc.clienteId); if(c0){ elegir(c0); if(fac){ el("aMonto").value=Math.round(fac.pendiente).toLocaleString("es-CO"); pintar(); } } }
     });
   }
   // Recibo del abono con la forma del comprobante de abono del PC.
@@ -3671,6 +3682,7 @@
       +'<label for="iProv">Proveedor</label><select id="iProv"><option value="">— Sin proveedor (solo inventario) —</option><option value="__nuevo">➕ Proveedor nuevo…</option>'+opt(cat.proveedor,function(){return false;})+'</select>'
       +'<div id="iProvNuevoBox" hidden><label for="iProvNombre">Nombre del proveedor nuevo</label><input id="iProvNombre" maxlength="80" placeholder="Ej: PESCADOS DEL META">'
       +'<label for="iProvTel">Teléfono (opcional)</label><input id="iProvTel" inputmode="tel" maxlength="30"></div>'
+      +'<label for="iNumFac">N° de la factura del proveedor (opcional)</label><input id="iNumFac" maxlength="30" autocomplete="off" placeholder="Ej: FV-1234" style="text-transform:uppercase">'
       +'<label for="iViaje">Viaje donde entra la mercancía</label><select id="iViaje"><option value="__nuevo">➕ Viaje nuevo…</option>'+opt(cat.viaje,function(x){ return x.extra && x.extra.predeterminado; })+'</select>'
       +'<div id="iViajeNuevoBox" hidden><label for="iViajeRef">Nombre del viaje nuevo</label><input id="iViajeRef" maxlength="60">'
       +'<label>Tipo de viaje</label><div class="formas">'
@@ -3817,7 +3829,7 @@
         if(!lineas.children.length) agregar();
         if(Number(d.iva)>0 && !el("iIvaBox").hidden){ el("iIvaVal").value=String(Math.round(d.iva)); el("iIvaVal").dispatchEvent(new Event("input")); }
         if(Number(d.retencion)>0 && !el("iRetBox").hidden){ el("iRetVal").value=String(Math.round(d.retencion)); el("iRetVal").dispatchEvent(new Event("input")); }
-        if(d.numero_factura && !el("iNota").value) el("iNota").value=("Factura "+d.numero_factura).slice(0,120);
+        if(d.numero_factura && !el("iNumFac").value) el("iNumFac").value=String(d.numero_factura).toUpperCase().slice(0,30);
         if(d.fecha && /^d{4}-d{2}-d{2}$/.test(d.fecha) && el("iFecha") && d.fecha<=isoToday() && (!el("iFecha").min || d.fecha>=el("iFecha").min)) el("iFecha").value=d.fecha;
         total();
         var cuadra = !Number(d.total) || Math.abs(totalIng+ivaIng()-retencion()-Number(d.total)) < 1000;
@@ -3862,7 +3874,8 @@
       var fechaIng = FECHA_MODO ? leerFecha("iFecha") : ((el("iFecha") && el("iFecha").value) || isoToday());
       var ret = prov.value && !comi ? retencion() : 0, ivaE = prov.value && !comi ? ivaIng() : 0;
       if(ret>tot){ say("La retención no puede ser mayor que el total."); return; }
-      var resumen = "Ingreso"+(provNom?" de "+provNom:"")+": "+resumenL.join(" + ")+" = "+money(tot)+(ivaE?" + IVA "+money(ivaE):"")+(ret?" − retención "+money(ret):"")+(ivaE||ret?" = "+money(tot+ivaE-ret):"")+" · "+formaTxt+" · viaje "+viajeNom
+      var numFac=(el("iNumFac").value||"").trim().toUpperCase();
+      var resumen = "Ingreso"+(provNom?" de "+provNom:"")+(numFac?" · Fact. "+numFac:"")+": "+resumenL.join(" + ")+" = "+money(tot)+(ivaE?" + IVA "+money(ivaE):"")+(ret?" − retención "+money(ret):"")+(ivaE||ret?" = "+money(tot+ivaE-ret):"")+" · "+formaTxt+" · viaje "+viajeNom
         +(fechaIng!==isoToday()?" · fecha "+fechaCorta(fechaIng):"")+(el("iNota").value?" · "+el("iNota").value:"");
       if(!confirm("¿Enviar este ingreso al sistema?\n\n"+resumen)) return;
       btn.disabled=true; btn.textContent="Enviando…";
@@ -3875,7 +3888,7 @@
             viaje_nuevo: viajeNuevo ? { referencia:viajeRefNuevo, tipo: comi ? "COMISION" : "COMPRA" } : null,
             proveedor_id: prov.value && !provNuevo ? Number(prov.value) : null,
             proveedor_nuevo: provNuevo ? { nombre:provNombreNuevo, telefono:el("iProvTel").value.trim() } : null,
-            forma:forma||"", caja:caja, lineas:items, nota:el("iNota").value||"", fecha:fechaIng,
+            forma:forma||"", caja:caja, lineas:items, nota:el("iNota").value||"", fecha:fechaIng, numero_factura:(el("iNumFac").value||"").trim().toUpperCase(),
             retencion: ret, retencion_pct: ret ? leerNum(el("iRetPct").value) : 0,
             iva: ivaE, iva_pct: ivaE ? leerNum(el("iIvaPct").value) : 0 }
         });
@@ -5574,8 +5587,11 @@
     var o=abrirHoja("Estado de cuenta de "+prov.nombre), filtro="todo";
     o.hoja().innerHTML=cabHoja("🚛 "+esc(prov.nombre), "mpX")+'<div class="loading">Cargando…</div>';
     el("mpX").onclick=o.cerrar;
-    base("proveedor_movimiento").eq("proveedor_id", prov.proveedor_id).order("n",{ascending:true}).limit(200).then(function(r){
+    Promise.all([base("proveedor_movimiento").eq("proveedor_id", prov.proveedor_id).order("n",{ascending:true}).limit(200), cargarFacturasCuenta("P", prov.proveedor_id)]).then(function(rr){
+      var r=rr[0], facturas=rr[1]||[];
       var movs=((r&&!r.error&&r.data)||[]);
+      // 1.4.68: proveedor POR FACTURAS: arranca en sus facturas (pagar una = el pago va a ella); "Ver movimientos" vuelve aquí.
+      function verFacturas(){ abrirFacturasCuenta(o, "P", prov.nombre, facturas, esDueno() ? function(f){ abrirPagoProveedor(prov.nombre, { clave:f.clave, titulo:tituloFactura(f,"P"), pendiente:Number(f.pendiente) }); } : null, "💵 Pagar esta factura", pintar); }
       // Saldo después de cada movimiento: el más reciente deja el saldo de hoy.
       var saldo=Number(prov.saldo||0);
       movs.forEach(function(m){ m._saldo=saldo; saldo=saldo-Number(m.cargo||0)+Number(m.abono||0); });
@@ -5588,6 +5604,7 @@
           +'<div class="tiles mini" style="grid-template-columns:1fr 1fr 1fr"><div class="tile accent"><div class="lab">Le debo hoy</div><div class="val num">'+money(prov.saldo)+'</div></div>'
           +'<div class="tile"><div class="lab">🧾 Compras</div><div class="val num">'+money(tc)+'</div></div>'
           +'<div class="tile"><div class="lab">💵 Pagos</div><div class="val num">'+money(tp)+'</div></div></div>'
+          +(facturas.length?'<button class="hoja-sec" id="mpFact" style="margin:0 0 10px">🧾 Ver por facturas</button>':'')
           +'<div class="tfil">'+[["todo","Todo"],["compras","🧾 Compras"],["pagos","💵 Pagos"]].map(function(f){ return '<button class="tchip'+(f[0]===filtro?' on':'')+'" data-mf="'+f[0]+'">'+f[1]+'</button>'; }).join("")+'</div>';
         if(!movs.length) h+='<div class="empty">Todavía no hay movimientos de este proveedor en la nube (el computador los sube al sincronizar).</div>';
         else {
@@ -5607,9 +5624,89 @@
         h+='<p class="hoja-pie">🧾 compra (le quedo debiendo más) · 💵 pago o gasto descontado (le debo menos). "Queda" = lo que le debía después de ese movimiento.</p>';
         o.hoja().innerHTML=h;
         el("mpX").onclick=o.cerrar;
+        if(el("mpFact")) el("mpFact").onclick=verFacturas;
         Array.prototype.forEach.call(o.hoja().querySelectorAll("[data-mf]"), function(b){ b.onclick=function(){ filtro=b.dataset.mf; pintar(); }; });
       }
-      pintar();
+      if(facturas.length) verFacturas(); else pintar();
+    });
+  }
+  // ===================================================================================================
+  // 🧾 PROVEEDORES Y CLIENTES POR FACTURAS (1.4.68, como Siigo). El PC sube factura_cuenta solo de las cuentas que se
+  // manejan por facturas (⚙️ en el PC): cada factura con total, pagado, lo que falta, días pendiente, estado y los pagos
+  // que se le aplicaron. Aquí se listan (pendientes / pagadas / todas), tocar una = su detalle, y desde el detalle se paga
+  // (proveedor, solo el dueño) o se abona (cliente) a ESA factura; un pago sin escoger factura se reparte solo en el PC.
+  // ===================================================================================================
+  function cargarFacturasCuenta(ambito, entidadId){
+    return base("factura_cuenta").eq("ambito", ambito).eq("entidad_id", entidadId).then(function(r){
+      return ((r&&!r.error&&r.data)||[]).map(function(f){ var p=[]; try{ p=JSON.parse(f.pagos||"[]"); }catch(e){} f._pagos=p; return f; })
+        .sort(function(a,b){ return String(b.fecha).localeCompare(String(a.fecha)); });
+    }, function(){ return []; });
+  }
+  function tituloFactura(f, ambito){
+    if(f.clave==="S") return "Saldo anterior";
+    if(f.numero) return "Fact. "+f.numero;
+    return ambito==="P" ? (f.compra||"Compra") : "Venta #"+String(f.clave).slice(1);
+  }
+  function pillFactura(f){
+    var p=Number(f.pendiente||0), pg=Number(f.pagado||0);
+    return p<1 ? '<span class="pill good">✅ Pagada</span>' : pg>=1 ? '<span class="pill warn">Parcial</span>' : '<span class="pill bad">Pendiente</span>';
+  }
+  // Pinta la lista dentro de host (la hoja o una sección). opc: {ambito, filtro, alPagar(f), etiquetaPagar, alTocar(f)}
+  function listaFacturasHTML(facturas, ambito, filtro){
+    var vis=facturas.filter(function(f){ var p=Number(f.pendiente||0); return filtro==="todas" || (filtro==="pagadas" ? p<1 : p>=1); });
+    var pend=facturas.filter(function(f){ return Number(f.pendiente||0)>=1; });
+    var total=pend.reduce(function(a,f){ return a+Number(f.pendiente||0); },0);
+    var vieja=pend.slice().sort(function(a,b){ return String(a.fecha).localeCompare(String(b.fecha)); })[0];
+    var h='<div class="tiles mini" style="grid-template-columns:1fr 1fr"><div class="tile accent"><div class="lab">'+pend.length+' pendiente'+(pend.length===1?'':'s')+'</div><div class="val num">'+money(total)+'</div></div>'
+      +'<div class="tile"><div class="lab">La más vieja</div><div class="val num">'+(vieja?Number(vieja.dias||0)+' días':'—')+'</div></div></div>'
+      +'<div class="tfil">'+[["pend","Pendientes"],["pagadas","Pagadas"],["todas","Todas"]].map(function(x){ return '<button class="tchip'+(x[0]===filtro?' on':'')+'" data-ff="'+x[0]+'">'+x[1]+'</button>'; }).join("")+'</div>';
+    if(!vis.length) return h+'<div class="empty">'+(filtro==="pend"?"No hay facturas pendientes.":"Nada con ese filtro.")+'</div>';
+    h+='<div class="card">';
+    vis.forEach(function(f){
+      var fd=new Date(f.fecha), fecha=isNaN(fd)?String(f.fecha).slice(0,10):fd.toLocaleDateString("es-CO",{day:"2-digit",month:"short",year:"2-digit"});
+      h+='<button class="row fac-row" data-k="'+esc(f.clave)+'"><div class="main"><div class="name">🧾 '+esc(tituloFactura(f, ambito))+(ambito==="P"&&f.compra&&f.numero?' <small class="meta">'+esc(f.compra)+'</small>':'')+'</div>'
+        +'<div class="meta">'+fecha+(Number(f.pendiente)>=1?' · <b>'+Number(f.dias||0)+' días</b>':'')+' · total '+money(f.total)+(Number(f.pagado)>0?' · pagado '+money(f.pagado):'')+'</div></div>'
+        +'<div class="stk"><div class="amt num">'+(Number(f.pendiente)>=1?money(f.pendiente):'')+'</div>'+pillFactura(f)+'</div><span class="chev">›</span></button>';
+    });
+    return h+'</div>';
+  }
+  function detalleFacturaHTML(f, ambito){
+    var fd=new Date(f.fecha);
+    var h='<div class="cm-debe"><div><span>'+esc(tituloFactura(f, ambito))+(f.compra&&ambito==="P"?' · '+esc(f.compra):'')+'</span><b>'+(isNaN(fd)?'':fd.toLocaleDateString("es-CO"))+'</b></div>'
+      +(f.viaje?'<div><span>Viaje</span><b>'+esc(f.viaje)+'</b></div>':'')
+      +'<div><span>Total</span><b class="num">'+money(f.total)+'</b></div><div><span>Pagado</span><b class="num">'+money(f.pagado)+'</b></div>'
+      +'<div class="cm-total"><span>'+(Number(f.pendiente)>=1?'Falta ('+Number(f.dias||0)+' días)':'✅ Pagada')+'</span><b class="num">'+money(f.pendiente)+'</b></div></div>';
+    if(f.detalle) h+='<label class="hoja-lab">'+(ambito==="P"?"Productos":"Detalle")+'</label><div class="queda">'+esc(f.detalle)+'</div>';
+    h+='<label class="hoja-lab">Pagos aplicados</label>';
+    if(!f._pagos.length) h+='<div class="queda">Ninguno todavía.</div>';
+    else h+='<div class="card">'+f._pagos.map(function(p){ return '<div class="row"><div class="main"><div class="name">'+esc(p.detalle||"Pago")+'</div><div class="meta">'+esc(String(p.fecha||"").split("-").reverse().join("/"))+(p.escogida?'':' · repartido (de la más vieja a la más nueva)')+'</div></div><div class="amt num fav">−'+money(p.monto)+'</div></div>'; }).join("")+'</div>';
+    return h;
+  }
+  // Hoja con las facturas de una cuenta. pagar(f) = abre el pago/abono a esa factura (o null si no se puede).
+  function abrirFacturasCuenta(o, ambito, nombre, facturas, pagar, etiqueta, volver){
+    var filtro="pend";
+    function lista(){
+      o.hoja().innerHTML=cabHoja("🧾 "+esc(nombre), "fcX")+(volver?'<button class="hoja-sec" id="fcVolver" style="margin:0 0 10px">📋 Ver movimientos</button>':'')+listaFacturasHTML(facturas, ambito, filtro)
+        +'<p class="hoja-pie">Un pago sin escoger factura se reparte de la más vieja a la más nueva.</p>';
+      el("fcX").onclick=o.cerrar; if(volver) el("fcVolver").onclick=volver;
+      Array.prototype.forEach.call(o.hoja().querySelectorAll("[data-ff]"), function(b){ b.onclick=function(){ filtro=b.dataset.ff; lista(); }; });
+      Array.prototype.forEach.call(o.hoja().querySelectorAll(".fac-row"), function(b){ b.onclick=function(){ var f=facturas.filter(function(x){ return x.clave===b.dataset.k; })[0]; if(f) detalle(f); }; });
+    }
+    function detalle(f){
+      o.hoja().innerHTML=cabHoja("🧾 "+esc(nombre), "fcX")+'<button class="hoja-sec" id="fcLista" style="margin:0 0 10px">‹ Volver a las facturas</button>'+detalleFacturaHTML(f, ambito)
+        +(pagar && Number(f.pendiente)>=1 ? '<button class="hoja-ok" id="fcPagar">'+etiqueta+'</button>' : '');
+      el("fcX").onclick=o.cerrar; el("fcLista").onclick=lista;
+      if(el("fcPagar")) el("fcPagar").onclick=function(){ o.cerrar(); pagar(f); };
+    }
+    lista();
+  }
+  // Cliente: botón "🧾 Facturas" del estado de cuenta (solo si se maneja por facturas en el PC)
+  function abrirFacturasCliente(c){
+    var o=abrirHoja("Facturas de "+c.nombre);
+    o.hoja().innerHTML=cabHoja("🧾 "+esc(c.nombre), "fcX")+'<div class="loading">Cargando…</div>'; el("fcX").onclick=o.cerrar;
+    cargarFacturasCuenta("C", c.cliente_id).then(function(fs){
+      if(!fs.length){ o.hoja().innerHTML=cabHoja("🧾 "+esc(c.nombre), "fcX")+'<div class="empty">Este cliente no se maneja por facturas (se escoge con ⚙️ en Cartera del computador) o no tiene facturas pendientes.</div>'; el("fcX").onclick=o.cerrar; return; }
+      abrirFacturasCuenta(o, "C", c.nombre, fs, puede("abono") ? function(f){ abrirAbono({ clienteId:c.cliente_id, factura:{ ventaId: f.clave==="S"?0:Number(String(f.clave).slice(1)), titulo:tituloFactura(f,"C"), pendiente:Number(f.pendiente) } }); } : null, "💰 Abonar a esta factura");
     });
   }
 })();
