@@ -884,11 +884,14 @@
   function boot(){
     if(booted) return; booted=true;
     showApp();
-    sb.from("perfiles").select("negocio_id, rol, negocios(nombre)").then(function(res){
+    // 1.4.66: también los permisos y el nombre (accesos al celular); si la nube todavía no los tiene, como antes.
+    sb.from("perfiles").select("negocio_id, rol, permisos, nombre, negocios(nombre)").then(function(res){
+      return res.error ? sb.from("perfiles").select("negocio_id, rol, negocios(nombre)") : res;
+    }).then(function(res){
       if(res.error){ el("hsub").textContent="Error cargando el negocio"; return; }
       var rows=res.data||[];
       if(!rows.length){ el("hsub").textContent="Tu cuenta no tiene negocio asignado"; return; }
-      state.negocios = rows.map(function(r){ return { id:r.negocio_id, rol:r.rol||"", nombre:(r.negocios&&r.negocios.nombre)||"Mi negocio" }; });
+      state.negocios = rows.map(function(r){ return { id:r.negocio_id, rol:r.rol||"", permisos:Array.isArray(r.permisos)?r.permisos:null, persona:r.nombre||"", nombre:(r.negocios&&r.negocios.nombre)||"Mi negocio" }; });
       var sel=el("biz"); sel.innerHTML="";
       state.negocios.forEach(function(n){ var o=document.createElement("option"); o.value=n.id; o.textContent=n.nombre; sel.appendChild(o); });
       state.negocioId = state.negocios[0].id;
@@ -968,8 +971,11 @@
   function render(forceDateOnly){
     if(!state.negocioId) return;
     // 1.4.57: las pestañas solo del dueño (Balances) no se ven para los demás perfiles.
-    Array.prototype.forEach.call(document.querySelectorAll(".chip.solo-dueno"), function(b){ b.hidden=!esDueno(); });
-    if(!esDueno() && state.section==="balances") state.section="trans";
+    // 1.4.66: un ACCESO creado por el dueño solo ve las pestañas que le marcó (puedeVerPestana, 18-accesos.js).
+    var primera=null;
+    Array.prototype.forEach.call(document.querySelectorAll(".chip[data-s]"), function(b){ b.hidden=!puedeVerPestana(b.dataset.s); if(!b.hidden && !primera) primera=b.dataset.s; });
+    if(!puedeVerPestana(state.section)) state.section=primera||"trans";
+    Array.prototype.forEach.call(document.querySelectorAll(".chip[data-s]"), function(b){ b.setAttribute("aria-selected", b.dataset.s===state.section?"true":"false"); });
     var s=state.section;
     showSection(s);
     if(s==="resumen") loadResumen();
@@ -1434,6 +1440,10 @@
     Array.prototype.forEach.call(host.querySelectorAll("[data-fq]"), function(b){ b.onclick=function(){ abrirFiltroTrans(b.dataset.fq, todas); }; });
     if(el("fcBorrar")) el("fcBorrar").onclick=function(){ guardarFiltrosTrans({}); pintarTrans(); };
     Array.prototype.forEach.call(host.querySelectorAll(".tchip[data-tt]"), function(b){ b.onclick=function(){ state.transTipo=b.dataset.tt; pintarTrans(); }; });
+    // 1.4.66: un acceso con permisos solo ve los atajos de lo que puede hacer
+    [["atVender","venta"],["atAbonar","abono"],["atGasto","gasto"],["atDevol","devolucion"]].forEach(function(x){ if(el(x[0])) el(x[0]).hidden=!puede(x[1]); });
+    if(el("atPagoProv")) el("atPagoProv").hidden=!esDueno() && conPermisos();
+    if(el("atComis")) el("atComis").hidden=!puedeVerPestana("prov");
     el("atVender").onclick=function(){ irA("vext"); };
     el("atAbonar").onclick=function(){ abrirAbono(); };
     el("atGasto").onclick=function(){ abrirGasto(); };
@@ -3987,7 +3997,9 @@
     });
   }
   function loadUsuarios(){
-    var host=sec("usuarios"); host.innerHTML='<div class="loading">Cargando…</div>';
+    var host=sec("usuarios");
+    if(state.usuTab==="accesos"){ loadAccesos(host); return; }
+    host.innerHTML='<div class="loading">Cargando…</div>';
     delete state.cache["cat_"+state.negocioId]; olvidarPendientes();   // siempre fresco: lo que cambió el computador
     Promise.all([
       cargarCatalogo(),
@@ -4000,13 +4012,13 @@
   function pintarUsuarios(cat, enviados){
     var host=sec("usuarios"), usuarios=cat.usuario||[], roles=cat.rol||[];
     if(!(cat.modulo||[]).length){
-      host.innerHTML='<div class="sechead"><h2 class="sec">Usuarios</h2></div><div class="empty">Para manejar los usuarios desde aquí, el programa del computador tiene que estar actualizado a la versión nueva. Ábrelo y espera unos minutos.</div>';
-      return;
+      host.innerHTML=tabsUsuarios()+'<div class="sechead"><h2 class="sec">Usuarios</h2></div><div class="empty">Para manejar los usuarios del programa desde aquí, el programa del computador tiene que estar actualizado a la versión nueva. Ábrelo y espera unos minutos.</div>';
+      enlazarTabsUsuarios(); return;
     }
     // Usuarios con un cambio enviado que el computador aún no aplica.
     var enCamino={};
     enviados.forEach(function(s){ if(s.estado==="aprobada" && s.datos && Number(s.datos.usuario_id)>0) enCamino[String(s.datos.usuario_id)]=true; });
-    var h='<div class="sechead"><h2 class="sec">Usuarios del programa</h2></div>';
+    var h=tabsUsuarios()+'<div class="sechead"><h2 class="sec">Usuarios del programa</h2></div>';
     if(!esDueno()) h+='<div class="empty" style="padding:12px">Solo la cuenta del dueño puede crear o cambiar usuarios.</div>';
     h+='<div class="card">'+usuarios.map(function(u){
       var x=u.extra||{}, perms=(x.permisos||[]).filter(function(p){ return p.ver; }).length;
@@ -4021,7 +4033,7 @@
         return '<div class="solc"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><span class="m">'+new Date(s.creado).toLocaleString("es-CO",{day:"2-digit",month:"short",hour:"numeric",minute:"2-digit"})+'</span>'+pillSolicitud(s)+'</div>'
           +'<div class="r">'+esc(s.resumen)+'</div>'+(s.error?'<div class="m" style="color:var(--bad)">'+esc(s.error)+'</div>':'')+'</div>';
       }).join("")+'</div>' : '<div class="empty">Aún no has enviado cambios de usuarios desde el celular.</div>';
-    host.innerHTML=h;
+    host.innerHTML=h; enlazarTabsUsuarios();
     if(el("uNuevo")) el("uNuevo").onclick=function(){ editarUsuario(cat, null); };
     Array.prototype.forEach.call(host.querySelectorAll(".usr"), function(row){
       row.onclick=function(){
@@ -4854,6 +4866,157 @@
       }
       pintar();
     });
+  }
+  // ===================================================================================================
+  // 📱 ACCESOS AL CELULAR (1.4.66, pedido del dueño): el dueño crea la cuenta de su cajero, domiciliario o quien sea
+  // (correo + clave) y marca qué puede VER y qué puede HACER. Lo guarda la función "cuentas" (solo el dueño) en
+  // perfiles.permisos; la regla de la nube no le deja mandar lo que no tiene. Ver base-de-datos/accesos_celular.sql.
+  // ===================================================================================================
+  var PERM_VER=[["ver_trans","🧾 Transacciones"],["ver_vext","🛒 Vender (pantalla)"],["ver_cartera","👥 Cartera de clientes"],["ver_caja","🧮 Cierre de caja"],
+    ["ver_arqueo","🛵 Arqueo (solo lo suyo)"],["ver_prestamos","🤝 Préstamos"],["ver_ingreso","📥 Ingreso de mercancía"],["ver_resumen","📊 Resumen del día"],
+    ["ver_venta","📈 Venta del día"],["ver_inv","📦 Inventario"],["ver_prov","🚛 Proveedores"],["ver_bancos","🏦 Cuentas y bancos"]];
+  var PERM_HACER=[["venta","Vender"],["abono","Recibir abonos"],["gasto","Registrar gastos"],["devolucion","Devoluciones"],["prestamo","Registrar préstamos"],
+    ["ingreso","Ingresos de mercancía"],["cliente","Crear clientes"],["producto","Crear productos"]];
+  var PLANTILLAS=[
+    ["🛒 Cajero","ver_trans ver_vext ver_cartera ver_caja ver_arqueo venta abono gasto devolucion cliente producto"],
+    ["🛵 Domiciliario","ver_vext ver_cartera ver_arqueo venta abono cliente"],
+    ["📥 Bodega","ver_inv ver_ingreso ver_prestamos ingreso prestamo producto"],
+    ["👀 Solo consulta","ver_trans ver_cartera ver_caja ver_resumen ver_venta ver_inv"]];
+  // Qué necesita cada pestaña para verse (las que no están aquí: solo el dueño o todos)
+  var PESTANA_PERM={ trans:"ver_trans", vext:"ver_vext", cartera:"ver_cartera", caja:"ver_caja", arqueo:"ver_arqueo", prestamos:"ver_prestamos",
+    ingreso:"ver_ingreso", resumen:"ver_resumen", venta:"ver_venta", inv:"ver_inv", prov:"ver_prov", bancos:"ver_bancos" };
+
+  function perfilActual(){ return (state.negocios||[]).filter(function(n){ return n.id===state.negocioId; })[0]||{}; }
+  // Sin lista de permisos (el dueño y las cuentas de antes) = todo como siempre.
+  function conPermisos(){ var p=perfilActual(); return p.rol!=="dueno" && Array.isArray(p.permisos); }
+  function puede(clave){ return !conPermisos() || perfilActual().permisos.indexOf(clave)>=0; }
+  function puedeVerPestana(s){
+    if(s==="balances" || s==="usuarios") return esDueno();
+    if(s==="cambios") return esDueno() || !conPermisos();
+    if(s==="cliente") return puede("ver_cartera");
+    return PESTANA_PERM[s] ? puede(PESTANA_PERM[s]) : true;
+  }
+
+  function cuentas(datos){
+    datos.negocio_id=state.negocioId;
+    return sb.functions.invoke("cuentas", { body: datos }).then(function(r){
+      if(r.error){
+        var ctx=r.error.context;
+        if(ctx && ctx.json) return ctx.json().then(function(j){ throw new Error(j.error||r.error.message); }, function(){ throw new Error(r.error.message); });
+        throw new Error(r.error.message);
+      }
+      if(r.data && r.data.error) throw new Error(r.data.error);
+      return r.data;
+    });
+  }
+
+  function loadAccesos(host){
+    host.innerHTML=tabsUsuarios()+'<div class="loading">Cargando…</div>';
+    cuentas({ accion:"listar" }).then(function(d){
+      if(state.section!=="usuarios" || state.usuTab!=="accesos") return;
+      pintarAccesos(host, d.accesos||[]);
+    }, function(e){
+      host.innerHTML=tabsUsuarios()+'<div class="empty">No se pudo cargar: '+esc(e.message)+'</div>';
+      enlazarTabsUsuarios();
+    });
+  }
+  function resumenPermisos(lista){
+    if(!Array.isArray(lista)) return "Todo (cuenta completa)";
+    var ver=PERM_VER.filter(function(x){ return lista.indexOf(x[0])>=0; }).length, hacer=PERM_HACER.filter(function(x){ return lista.indexOf(x[0])>=0; }).map(function(x){ return x[1].toLowerCase(); });
+    return ver+" pantalla"+(ver===1?"":"s")+(hacer.length?" · puede "+hacer.join(", "):" · solo mirar");
+  }
+  function pintarAccesos(host, lista){
+    var h=tabsUsuarios()+'<div class="sechead"><h2 class="sec">Accesos al celular</h2></div>'
+      +'<p class="hoja-pie" style="margin:0 0 10px">Crea la cuenta de tu cajero, domiciliario o quien ayude: entra con su correo y su clave a esta misma página y solo ve y hace lo que le marques.</p>'
+      +'<button class="btn" id="acNuevo" style="margin-bottom:12px">➕ Nuevo acceso</button><div class="card">';
+    lista.forEach(function(a, i){
+      h+='<div class="row'+(a.rol==="dueno"?'':' ac-fila')+'" data-i="'+i+'"'+(a.rol==="dueno"?'':' style="cursor:pointer"')+'><div class="main"><div class="name">'+esc(a.nombre||a.correo)+(a.yo?' <small>(tú)</small>':'')+'</div>'
+        +'<div class="meta">'+esc(a.correo)+' · '+(a.rol==="dueno"?"👑 Dueño: todo":esc(resumenPermisos(a.permisos)))+'</div>'
+        +'<div class="meta">'+(a.ultimo_ingreso?"Entró "+fechaCorta(String(a.ultimo_ingreso).slice(0,10)):"Todavía no ha entrado")+'</div></div>'
+        +(a.rol==="dueno"?'':'<div class="amt">✏️</div>')+'</div>';
+    });
+    h+='</div>';
+    host.innerHTML=h;
+    enlazarTabsUsuarios();
+    el("acNuevo").onclick=function(){ editarAcceso(null); };
+    Array.prototype.forEach.call(host.querySelectorAll(".ac-fila"), function(r){ r.onclick=function(){ editarAcceso(lista[Number(r.dataset.i)]); }; });
+  }
+  function editarAcceso(a){
+    var nuevo=!a, marcados={}, o=abrirHoja(nuevo?"Nuevo acceso":"Cambiar acceso");
+    (a && Array.isArray(a.permisos) ? a.permisos : PLANTILLAS[0][1].split(" ")).forEach(function(p){ marcados[p]=true; });
+    function casillas(lista){
+      return lista.map(function(x){ return '<label class="fc-op"><input type="checkbox" data-p="'+x[0]+'"'+(marcados[x[0]]?' checked':'')+'> <span>'+x[1]+'</span></label>'; }).join("");
+    }
+    function pintar(){
+      o.hoja().innerHTML=cabHoja(nuevo?"➕ Nuevo acceso al celular":"✏️ "+esc(a.nombre||a.correo), "acX")
+        +'<label class="hoja-lab" for="acNom">Nombre de la persona</label><input id="acNom" class="hoja-in" maxlength="60" value="'+esc(a?a.nombre||"":"")+'">'
+        +(nuevo?'<label class="hoja-lab" for="acCorreo">Correo (con el que entra)</label><input id="acCorreo" class="hoja-in" type="email" autocomplete="off" autocapitalize="none">':'<p class="hoja-pie" style="margin:6px 0">Correo: '+esc(a.correo)+'</p>')
+        +'<label class="hoja-lab" for="acClave">'+(nuevo?'Clave (mínimo 6)':'Clave nueva (vacía = no cambiarla)')+'</label><input id="acClave" class="hoja-in" type="text" autocomplete="new-password" autocapitalize="none">'
+        +'<label class="hoja-lab">Rápido</label><div class="tfil" style="margin:0 0 4px;flex-wrap:wrap">'+PLANTILLAS.map(function(p,i){ return '<button type="button" class="tchip" data-pl="'+i+'">'+p[0]+'</button>'; }).join("")+'</div>'
+        +'<label class="hoja-lab">Qué puede VER</label><div class="fc-lista" style="max-height:none">'+casillas(PERM_VER)+'</div>'
+        +'<label class="hoja-lab">Qué puede HACER</label><div class="fc-lista" style="max-height:none">'+casillas(PERM_HACER)+'</div>'
+        +'<button class="hoja-ok" id="acGuardar">'+(nuevo?'➕ Crear acceso':'💾 Guardar cambios')+'</button>'
+        +(nuevo?'':'<button class="hoja-sec e-anular" id="acQuitar">🚫 Quitarle el acceso</button>')
+        +'<p class="hoja-pie">Los cambios cuentan la próxima vez que esa persona abra o recargue la página. Lo que registre queda a su nombre (arqueo por persona).</p>';
+      el("acX").onclick=o.cerrar;
+      Array.prototype.forEach.call(o.hoja().querySelectorAll("[data-p]"), function(c){ c.onchange=function(){ marcados[c.dataset.p]=c.checked; }; });
+      Array.prototype.forEach.call(o.hoja().querySelectorAll("[data-pl]"), function(b){ b.onclick=function(){
+        var nom=el("acNom").value, cor=el("acCorreo")?el("acCorreo").value:"", cla=el("acClave").value;
+        marcados={}; PLANTILLAS[Number(b.dataset.pl)][1].split(" ").forEach(function(p){ marcados[p]=true; }); pintar();
+        el("acNom").value=nom; if(el("acCorreo")) el("acCorreo").value=cor; el("acClave").value=cla;
+      }; });
+      el("acGuardar").onclick=guardar;
+      if(!nuevo) el("acQuitar").onclick=quitar;
+    }
+    function lista(){
+      var l=Object.keys(marcados).filter(function(k){ return marcados[k]; });
+      if(l.indexOf("venta")>=0 && l.indexOf("ver_vext")<0) l.push("ver_vext");   // para vender necesita la pantalla
+      if(l.indexOf("ingreso")>=0 && l.indexOf("ver_ingreso")<0) l.push("ver_ingreso");
+      return l;
+    }
+    function guardar(){
+      var nom=el("acNom").value.trim(), cla=el("acClave").value, btn=el("acGuardar");
+      if(!nom){ say("Escribe el nombre."); return; }
+      var datos = nuevo ? { accion:"crear", nombre:nom, correo:el("acCorreo").value.trim(), clave:cla, permisos:lista() }
+                        : { accion:"cambiar", user_id:a.user_id, nombre:nom, permisos:lista(), clave:cla||undefined };
+      if(nuevo && cla.length<6){ say("La clave debe tener al menos 6 caracteres."); return; }
+      if(!nuevo && cla && cla.length<6){ say("La clave debe tener al menos 6 caracteres."); return; }
+      if(!datos.permisos.length){ say("Márcale al menos algo que pueda ver."); return; }
+      btn.disabled=true; btn.textContent="Guardando…";
+      cuentas(datos).then(function(r){
+        o.cerrar();
+        say(nuevo ? (r.existia ? "✅ "+nom+" ya tenía cuenta: ahora también entra a este negocio (con su clave de siempre)." : "✅ Acceso creado. Pásale el link, su correo y su clave.") : "✅ Acceso de "+nom+" guardado");
+        loadAccesos(sec("usuarios"));
+        if(nuevo) mostrarDatosAcceso(nom, datos.correo, r.existia ? "" : cla);
+      }, function(e){ btn.disabled=false; btn.textContent=nuevo?'➕ Crear acceso':'💾 Guardar cambios'; say(e.message); });
+    }
+    function quitar(){
+      if(!confirm("¿Quitarle el acceso a "+(a.nombre||a.correo)+"?\n\nYa no podrá entrar a este negocio desde el celular. Lo que registró se queda.")) return;
+      cuentas({ accion:"quitar", user_id:a.user_id }).then(function(){ o.cerrar(); say("🚫 Acceso quitado"); loadAccesos(sec("usuarios")); }, function(e){ say(e.message); });
+    }
+    pintar();
+  }
+
+  // Pestañas de Usuarios: los del PROGRAMA (computador) y los ACCESOS AL CELULAR.
+  function tabsUsuarios(){
+    return '<div class="tfil">'+[["programa","💻 Usuarios del programa"],["accesos","📱 Accesos al celular"]].map(function(t){
+      return '<button class="tchip utab'+((state.usuTab||"programa")===t[0]?' on':'')+'" data-t="'+t[0]+'">'+t[1]+'</button>'; }).join("")+'</div>';
+  }
+  function enlazarTabsUsuarios(){
+    Array.prototype.forEach.call(document.querySelectorAll(".utab"), function(b){ b.onclick=function(){ state.usuTab=b.dataset.t; loadUsuarios(); }; });
+  }
+  // Lo que hay que pasarle a la persona: el link, su correo y su clave (copiar o mandar por WhatsApp).
+  function mostrarDatosAcceso(nombre, correo, clave){
+    var texto="Hola "+nombre+", ya tienes acceso al sistema de "+((perfilActual().nombre)||"nuestro negocio")+" desde el celular.\nEntra a: "+location.origin+location.pathname
+      +"\nCorreo: "+correo+(clave?"\nClave: "+clave:"\nClave: la misma que ya usas");
+    var o=abrirHoja("Acceso creado");
+    o.hoja().innerHTML=cabHoja("✅ Acceso creado", "adX")
+      +'<p class="hoja-pie" style="margin-top:0">Pásale esto a '+esc(nombre)+':</p>'
+      +'<pre style="white-space:pre-wrap;background:#f1f5f9;border-radius:12px;padding:12px;font-family:inherit;font-size:.9rem;margin:0 0 10px">'+esc(texto)+'</pre>'
+      +'<button class="hoja-ok" id="adCopiar">📋 Copiar</button>'
+      +'<a class="hoja-sec" style="display:block;text-align:center;text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/?text='+encodeURIComponent(texto)+'">💬 Mandar por WhatsApp</a>';
+    el("adX").onclick=o.cerrar;
+    el("adCopiar").onclick=function(){ (navigator.clipboard ? navigator.clipboard.writeText(texto) : Promise.reject()).then(function(){ say("📋 Copiado"); }, function(){ say("Mantén presionado el texto para copiarlo"); }); };
   }
 })();
 </script>

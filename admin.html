@@ -174,6 +174,14 @@
   </form>
 </dialog>
 
+<!-- 1.4.66: errores y copias en la nube de un equipo -->
+<dialog id="dlgInfo" style="max-width:640px">
+  <h3 id="iTitulo"></h3>
+  <p class="muted" style="margin:0 0 8px;font-size:.78rem" id="iSub"></p>
+  <div id="iCuerpo" style="max-height:60vh;overflow:auto"></div>
+  <div class="acciones" style="justify-content:flex-end"><button type="button" class="b2" id="iCerrar">Cerrar</button></div>
+</dialog>
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.48.1/dist/umd/supabase.min.js"></script>
 <script>
 (function(){
@@ -244,7 +252,10 @@
 
   // ----- EQUIPOS INSTALADOS: aviso de pago, suspender, reactivar, mensajes -----
   var equipos=[], filtroEq="todos";
-  var FILTROS=[["todos","Todos"],["aviso","⚠️ Con aviso"],["suspendido","⛔ Suspendidos"],["vence","📅 Licencia por vencer"],["sin","🕐 Sin conectar +7 días"]];
+  var FILTROS=[["todos","Todos"],["aviso","⚠️ Con aviso"],["suspendido","⛔ Suspendidos"],["vence","📅 Licencia por vencer"],["sin","🕐 Sin conectar +7 días"],["errores","🐞 Con errores (7 días)"],["sincopia","☁️ Sin copia en la nube"]];
+  function conErrores(e){ return e.ultimo_error_at && (Date.now()-new Date(e.ultimo_error_at))<7*86400000; }
+  function sinCopia(e){ return !e.respaldo_ultimo || (Date.now()-new Date(e.respaldo_ultimo))>2*86400000; }
+  function plata(n){ return "$"+Math.round(Number(n)||0).toLocaleString("es-CO"); }
   function diasA(fecha){ if(!fecha) return null; return Math.round((new Date(fecha+"T00:00:00")-new Date(new Date().toDateString()))/86400000); }
   function sinConectar(e){ return !e.ultima_conexion || (Date.now()-new Date(e.ultima_conexion))>7*86400000; }
   function porVencer(e){ var d=diasA(e.licencia_vence); return d!==null && d<=15; }
@@ -253,6 +264,8 @@
     if(filtroEq==="suspendido") return e.estado==="suspendido";
     if(filtroEq==="vence") return porVencer(e);
     if(filtroEq==="sin") return sinConectar(e);
+    if(filtroEq==="errores") return conErrores(e);
+    if(filtroEq==="sincopia") return sinCopia(e);
     return true;
   }
   function cargarEquipos(){
@@ -279,6 +292,9 @@
     // Primero los suspendidos y con aviso, luego por última conexión.
     vis.sort(function(a,b){ var o={suspendido:0,aviso:1,activo:2}; return (o[a.estado]-o[b.estado]) || (new Date(b.ultima_conexion)-new Date(a.ultima_conexion)); });
     if(!vis.length){ el("eLista").innerHTML='<p class="muted">'+(equipos.length?"Nada con ese filtro.":"Todavía no se ha conectado ningún equipo.")+'</p>'; return; }
+    // 1.4.66: resumen de todos los clientes arriba
+    var activos=equipos.filter(function(e){ return !sinConectar(e); }).length, tot=equipos.reduce(function(s,e){ return s+Number((e.stats||{}).ventas_mes_total||0); },0);
+    var resumen='<div class="det" style="margin:0 0 10px">💻 '+equipos.length+' equipos · '+activos+' conectados esta semana · 🧾 vendido este mes entre todos: <b>'+plata(tot)+'</b> · 🐞 '+equipos.filter(conErrores).length+' con errores · ☁️ '+equipos.filter(sinCopia).length+' sin copia reciente</div>';
     el("eLista").innerHTML=vis.map(function(e){
       var pill = e.estado==="suspendido" ? '<span class="pill bad">⛔ SUSPENDIDO</span>' : e.estado==="aviso" ? '<span class="pill warn">⚠️ AVISO DE PAGO</span>' : '<span class="pill good">✅ Activo</span>';
       var con = '<span class="pill '+(sinConectar(e)?'warn':'good')+'">Abrió '+hace(e.ultima_conexion)+'</span>';
@@ -298,12 +314,27 @@
         var leido = e.mensaje_id && e.mensaje_leido_id>=e.mensaje_id;
         msg+='<div class="msg">✉️ <b>Último mensaje:</b> «'+esc(e.mensaje)+'» <span class="muted">· '+(leido?"✓ lo leyó "+hace(e.mensaje_leido_at):"todavía no lo ha leído")+'</span></div>';
       }
+      // 1.4.66: cómo va el cliente (lo que reporta su programa) — instalado, ventas, facturado, equipo, copias y errores.
+      var s=e.stats||{}, rep=[];
+      if(e.instalado_desde){ var di=-diasA(e.instalado_desde); rep.push("📅 Instalado hace <b>"+di+" día"+(di===1?"":"s")+"</b> ("+new Date(e.instalado_desde+"T00:00:00").toLocaleDateString("es-CO")+")"); }
+      if(s.ventas_mes_n!=null) rep.push("🧾 Este mes: <b>"+Number(s.ventas_mes_n).toLocaleString("es-CO")+" ventas · "+plata(s.ventas_mes_total)+"</b> · hoy "+Number(s.ventas_hoy_n||0)+" · "+plata(s.ventas_hoy_total));
+      if(s.ventas_total_n!=null) rep.push("📈 Desde que lo usa: "+Number(s.ventas_total_n).toLocaleString("es-CO")+" ventas · "+plata(s.ventas_total_total)+" · "+(s.clientes||0)+" clientes · "+(s.productos||0)+" productos");
+      if(s.fe_activa) rep.push("🧾 Factura electrónica: <b>"+plata(s.fe_mes_total)+"</b> este mes ("+(s.fe_mes_n||0)+" documentos) · "+plata(s.fe_anio_total)+" en el año");
+      if(s.ram_gb!=null){
+        var ramMal = s.ram_gb<3.5 || s.ram_uso>=88;
+        rep.push((ramMal?'<b style="color:var(--warn)">⚠️ ':'💻 ')+"RAM "+s.ram_gb+" GB (en uso "+s.ram_uso+" %)"+(ramMal?"</b>":"")+" · "+esc(s.windows||"")+" · disco libre "+(s.disco_libre_gb||"?")+" GB · base "+(s.base_mb||0)+" MB");
+      }
+      var copiaTxt = e.respaldo_ultimo ? "☁️ Copia en la nube "+hace(e.respaldo_ultimo)+" ("+e.respaldos_n+" guardadas, "+(Math.round((e.respaldo_bytes||0)/1048576*10)/10)+" MB)" : "☁️ Todavía sin copia en la nube";
+      rep.push(sinCopia(e) ? '<b style="color:var(--warn)">'+copiaTxt+'</b>' : copiaTxt);
+      if(e.errores_total) rep.push((conErrores(e)?'<b style="color:var(--bad)">':'')+"🐞 "+e.errores_total+" error"+(e.errores_total===1?"":"es")+" reportado"+(e.errores_total===1?"":"s")+" · el último "+hace(e.ultimo_error_at)+(conErrores(e)?"</b>":""));
+      var reporte = rep.length ? '<div class="det" style="margin-top:8px;border-top:1px dashed var(--line);padding-top:6px">'+rep.join("<br>")+(e.stats_at?'<br><span class="muted">Reporte '+hace(e.stats_at)+'</span>':'')+'</div>' : '';
       var tel=String(e.telefono||"").replace(/\D/g,""); if(tel.length===10) tel="57"+tel;
       return '<div class="neg eq '+(e.estado==="suspendido"?"susp":e.estado==="aviso"?"aviso":"")+'" data-id="'+esc(e.id_equipo)+'">'
         +'<div class="top"><div><div class="nom">'+esc(e.negocio||"(sin nombre)")+'</div>'
         +'<div class="muted">ID '+esc(e.id_equipo)+' · '+esc(e.edicion||"PescaFácil")+' '+esc(e.version||"")+'</div></div>'
         +'<div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">'+pill+con+'</div></div>'
         +'<div class="det">'+vence+(datos.length?'<br>'+datos.join(" · "):'')+(e.nota?'<br>📝 '+esc(e.nota):'')+'</div>'
+        +reporte
         +msg
         +'<div class="acciones">'
         +(e.estado!=="aviso"?'<button type="button" class="b2 av" data-a="aviso">⚠️ Aviso de pago</button>':'')
@@ -312,9 +343,12 @@
         +'<button type="button" class="b2" data-a="mensaje">✉️ Mensaje</button>'
         +'<button type="button" class="b2" data-a="plazo">⏱️ Plazo sin internet</button>'
         +'<button type="button" class="b2" data-a="datos">✏️ Editar datos</button>'
+        +(e.errores_total?'<button type="button" class="b2" data-a="errores">🐞 Ver errores</button>':'')
+        +(e.respaldos_n?'<button type="button" class="b2" data-a="copias">☁️ Copias en la nube</button>':'')
         +(tel.length>=10?'<a class="b2" style="text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/'+tel+'">💬 WhatsApp</a>':'')
         +'</div></div>';
     }).join("");
+    el("eLista").innerHTML=resumen+el("eLista").innerHTML;
   }
 
   function textoPago(e){ return "Hola, tienes un pago pendiente de "+(e.edicion||"PescaFácil")+". Para seguir usando el sistema sin interrupciones, por favor realiza el pago o comunícate con nosotros. ¡Gracias!"; }
@@ -353,6 +387,30 @@
       var n=parseInt(pz,10); if(isNaN(n) || n<0 || n>365){ say("Escribe un número de 0 a 365"); return; }
       return api({ accion:"equipo_datos", id_equipo:e.id_equipo, dias_sin_conexion:n }).then(function(){ say("⏱️ "+nom+": "+(n>0?"máx. "+n+" días sin internet":"sin límite")); cargarEquipos(); }, function(err){ say("No se pudo: "+err.message); });
     }
+    if(a==="errores"){
+      var lista=Array.isArray(e.errores)?e.errores:[];
+      el("iTitulo").textContent="🐞 Errores de "+nom;
+      el("iSub").textContent=e.errores_total+" reportados en total · aquí los últimos "+lista.length+" (lo más nuevo arriba). Toca uno para ver el detalle.";
+      el("iCuerpo").innerHTML = lista.length ? lista.map(function(x){
+        return '<details style="border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:6px 0"><summary style="cursor:pointer"><b>'+esc(x.fecha||"")+'</b> · '+esc(x.contexto||"")+'<br><span class="muted">'+esc(x.mensaje||"")+'</span></summary>'
+          +'<pre style="white-space:pre-wrap;font-size:.72rem;margin:8px 0 0;max-height:260px;overflow:auto">'+esc(x.detalle||"")+'</pre></details>';
+      }).join("") : '<p class="muted">No hay errores guardados.</p>';
+      el("dlgInfo").showModal(); return;
+    }
+    if(a==="copias"){
+      el("iTitulo").textContent="☁️ Copias en la nube de "+nom;
+      el("iSub").textContent="Cifradas: solo se abren con PescaFácil. Para recuperar: descárgala y en el equipo nuevo Gestión → Respaldos → \"📥 Restaurar desde un archivo…\". Los enlaces sirven 10 minutos.";
+      el("iCuerpo").innerHTML='<p class="muted">Cargando…</p>';
+      el("dlgInfo").showModal();
+      api({ accion:"respaldos", id_equipo:e.id_equipo }).then(function(d){
+        var l=d.respaldos||[];
+        el("iCuerpo").innerHTML = l.length ? l.map(function(r){
+          return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid var(--line);padding:8px 0"><span>'+new Date(r.creado).toLocaleString("es-CO")+' · '+(Math.round((r.bytes||0)/1048576*10)/10)+' MB</span>'
+            +(r.url?'<a class="b2" style="text-decoration:none" href="'+esc(r.url)+'">⬇️ Descargar</a>':'')+'</div>';
+        }).join("") : '<p class="muted">Todavía no hay copias.</p>';
+      }, function(err){ el("iCuerpo").innerHTML='<p class="err">No se pudo: '+esc(err.message)+'</p>'; });
+      return;
+    }
     if(a==="datos") return abrirDatos(e);
   });
 
@@ -371,6 +429,7 @@
     el("dNombre").focus();
   }
   el("dCancelar").onclick=function(){ el("dlgDatos").close(); };
+  el("iCerrar").onclick=function(){ el("dlgInfo").close(); };
   el("fDatos").addEventListener("submit", function(ev){
     ev.preventDefault();
     var e=eqDatos; if(!e) return;
