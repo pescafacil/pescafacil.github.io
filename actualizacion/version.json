@@ -1,11 +1,11 @@
 {
-    "version":  "1.4.67",
-    "url":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.67/PescaFacil-Actualizacion-1.4.67.exe",
-    "sha256":  "e06169680443656bc417b960ebfdaf8888418142d8c20aed02f3ab93cb85502f",
-    "url_carni":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.67/CarniFacil-Actualizacion-1.4.67.exe",
-    "sha256_carni":  "d899efa44ce41cb1610073cb1961dc49b8c9fffbb23c4ed6df21711bde0a387b",
-    "url_pollo":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.67/PolloFacil-Actualizacion-1.4.67.exe",
-    "sha256_pollo":  "f1cf0241eea9d4c4da876633556c32b0551b85acfad267b377cf3d36556d1654",
-    "notas":  "Cierre de caja desde el celular (contar billetes, Nequi, gastos y base, y queda en el computador), lectura de facturas del proveedor con una foto, gráficas en el resumen del celular, cobro de cartera por WhatsApp, avisos al celular con la página cerrada y cada acceso del celular solo ve lo que tiene permitido.",
+    "version":  "1.4.68",
+    "url":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.68/PescaFacil-Actualizacion-1.4.68.exe",
+    "sha256":  "87b25c4ac55b32d43afec642fef3e94df966d09fbe10506c144c7892a7978303",
+    "url_carni":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.68/CarniFacil-Actualizacion-1.4.68.exe",
+    "sha256_carni":  "0759b52c974003c1d199954818947e852caa27b6e4fd22182b20bce8129ed31a",
+    "url_pollo":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.68/PolloFacil-Actualizacion-1.4.68.exe",
+    "sha256_pollo":  "0e933f2c648e3fe131cdbe9a4ffda46ae2edbdadbc3d4ccde50bc8b7c4818a3d",
+    "notas":  "Proveedores y clientes por facturas (como Siigo): N° de factura en el ingreso, pagar o abonar a una factura o repartido de la más vieja a la más nueva, días pendiente y estado; se escoge con el engranaje (todos, solo algunos o como siempre). Se ve QUIÉN hizo cada movimiento, mínimo de inventario con alerta, gasto con camión aparte del viaje, y en el celular ingresos y movimientos por día de cada producto y el estado de cuenta de proveedores.",
     "fecha":  "2026-12-01"
 }
