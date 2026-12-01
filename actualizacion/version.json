@@ -1,11 +1,11 @@
 {
-    "version":  "1.4.64",
-    "url":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.64/PescaFacil-Actualizacion-1.4.64.exe",
-    "sha256":  "41a3822f85b802e8b8bda663f198e1c516ba7383a523be402dd9eb004161311a",
-    "url_carni":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.64/CarniFacil-Actualizacion-1.4.64.exe",
-    "sha256_carni":  "562d5654677b40a9eb591baa75be465146cedd9b835df7fbc4b18b20cf1a7a19",
-    "url_pollo":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.64/PolloFacil-Actualizacion-1.4.64.exe",
-    "sha256_pollo":  "c21f303ec720f00e3f3c8d928f91297a39915b85431b9f54648866762a39be7d",
-    "notas":  "Venta con factura electrónica: opción para que ¿ELECTRÓNICA? arranque siempre en NO (Gestión → Facturación DIAN → Configurar), el NO ya no se queda trabado y el SÍ de ¿FACTURA? ya no se monta sobre el NO. Abonos con PAGO MIXTO (parte Nequi, parte efectivo…). Configuración → Sistema → Revisar este equipo y los errores (memoria, Windows, disco y el registro de errores para enviar a soporte).",
+    "version":  "1.4.65",
+    "url":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.65/PescaFacil-Actualizacion-1.4.65.exe",
+    "sha256":  "9a39f18beac05633e682266253d241bef129f7a8ed27657f1a50f445cdf20114",
+    "url_carni":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.65/CarniFacil-Actualizacion-1.4.65.exe",
+    "sha256_carni":  "7335bf002bf100895fcd541b372d73d4aadf92824ebe8ea35d578118ea9bdb44",
+    "url_pollo":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.65/PolloFacil-Actualizacion-1.4.65.exe",
+    "sha256_pollo":  "a8fb74d2af35ffd6972a1cebdc05b1a28183ad36c8950191743bf9119dc5db88",
+    "notas":  "Más liviano y estable: las pantallas ya no se quedan en memoria al cambiar de una a otra (causa de cierres y pantalla negra en equipos con poca memoria), consultas a la base mucho más rápidas, Viajes e Informes del contador abren al instante, y la subida al celular no trabaja si no hay cambios. Unificar productos repetidos. Equipos viejos: el programa queda precompilado al instalar. Celular: filtros guardados en Transacciones, lo vendido por día de cada producto, corregir un ingreso pesada por pesada.",
     "fecha":  "2026-12-01"
 }
