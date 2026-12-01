@@ -3830,12 +3830,20 @@
         if(Number(d.iva)>0 && !el("iIvaBox").hidden){ el("iIvaVal").value=String(Math.round(d.iva)); el("iIvaVal").dispatchEvent(new Event("input")); }
         if(Number(d.retencion)>0 && !el("iRetBox").hidden){ el("iRetVal").value=String(Math.round(d.retencion)); el("iRetVal").dispatchEvent(new Event("input")); }
         if(d.numero_factura && !el("iNumFac").value) el("iNumFac").value=String(d.numero_factura).toUpperCase().slice(0,30);
-        if(d.fecha && /^d{4}-d{2}-d{2}$/.test(d.fecha) && el("iFecha") && d.fecha<=isoToday() && (!el("iFecha").min || d.fecha>=el("iFecha").min)) el("iFecha").value=d.fecha;
+        if(d.fecha && /^\d{4}-\d{2}-\d{2}$/.test(d.fecha) && el("iFecha") && d.fecha<=isoToday() && (!el("iFecha").min || d.fecha>=el("iFecha").min)) el("iFecha").value=d.fecha;
+        // Contado o crédito según la factura (si lo dice); la persona lo puede cambiar antes de enviar.
+        var formaLeida="";
+        if(prov.value && !esComision() && (d.forma_pago==="contado" || d.forma_pago==="credito")){
+          var rf=document.querySelector('input[name="iForma"][value="'+d.forma_pago+'"]'); if(rf){ rf.checked=true; rf.dispatchEvent(new Event("change",{bubbles:true})); }
+          if(d.forma_pago==="contado" && d.medio_pago && el("iCaja").querySelector('option[value="'+d.medio_pago+'"]')) el("iCaja").value=d.medio_pago;
+          formaLeida = d.forma_pago==="credito" ? "a crédito" : "de contado"+(d.medio_pago?" ("+nombreCaja(el("iCaja").value)+")":"");
+        }
         total();
         var cuadra = !Number(d.total) || Math.abs(totalIng+ivaIng()-retencion()-Number(d.total)) < 1000;
         msg.className = dudosos || !cuadra ? "queda aviso" : "queda ok";
         msg.innerHTML = "📷 Leída: <b>"+(d.lineas||[]).length+"</b> producto(s)"
           +(Number(d.total)?" · total en la factura <b>"+money(d.total)+"</b>"+(cuadra?" ✅ cuadra":" · aquí suma <b>"+money(totalIng+ivaIng()-retencion())+"</b>"):"")
+          +(formaLeida?"<br>💳 La factura dice: <b>"+formaLeida+"</b>":(prov.value&&!esComision()?"<br>💳 La factura no dice si es de contado o a crédito: escógelo abajo.":""))
           +(dudosos?"<br>⚠️ Revisa lo marcado en amarillo ("+dudosos+"): producto nuevo o algo que no se leyó bien.":"")
           +(d.observaciones?"<br>📝 "+esc(d.observaciones):"")
           +"<br><small>Revisa todo antes de enviar. Lecturas hoy: "+d.usadas_hoy+" de "+d.tope_dia+".</small>";
