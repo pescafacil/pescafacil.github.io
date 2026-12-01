@@ -40,6 +40,11 @@
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>PescaFácil Móvil</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="PescaFácil">
+<link rel="apple-touch-icon" href="icono-192.png">
 <style>
   /* Colores del programa de escritorio (Utilidades/Colores.cs): menú azul marino, azul principal,
      verde de éxito, fondos gris azulado claro y letra Segoe UI. --ocean = barra/menú, --coral = acento. */
@@ -553,6 +558,55 @@
   .ing-prod{font-weight:800; font-size:.9rem} .ing-prod small{display:block; font-weight:600; color:var(--muted); font-size:.72rem}
   .ing-cas{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:6px}
   .ing-cas label{font-size:.68rem; font-weight:800; color:var(--muted)} .ing-cas .hoja-in{margin-top:3px}
+/* 1.4.67 · Cierre de caja desde el celular */
+.cm-abrir{ margin:0 0 12px }
+.cm-estado{ margin:2px 0 10px }
+.cm-debe{ background:var(--bg); border-radius:12px; padding:10px 12px; margin-bottom:6px }
+.cm-debe>div{ display:flex; justify-content:space-between; gap:8px; padding:3px 0; font-size:14px }
+.cm-debe .cm-total{ border-top:1px solid var(--line,#e2e8f0); margin-top:4px; padding-top:6px; font-size:15px }
+.den{ display:grid; grid-template-columns:1fr 84px 1fr; gap:8px; align-items:center; padding:3px 0 }
+.den-lab{ font-weight:600; font-size:14px }
+.den-in{ width:100%; box-sizing:border-box; text-align:center; font-size:17px; padding:7px 4px; border:1px solid var(--line,#cbd5e1); border-radius:10px; background:var(--surface); color:inherit }
+.den-sub{ text-align:right; color:var(--muted,#64748b); font-size:14px }
+.cm-linea{ display:flex; justify-content:space-between; align-items:center; padding:9px 2px; font-size:15px; border-bottom:1px dashed var(--line,#e2e8f0) }
+.cm-linea b{ font-size:18px }
+.cm-nuevo{ display:grid; grid-template-columns:46% 1fr 30px; gap:6px; align-items:center; margin:4px 0 }
+.cm-nuevo .monto-caja{ margin:0 } .cm-nuevo .monto-caja input{ font-size:18px; min-width:0 }
+.cm-nuevo .hoja-in{ margin:0 }
+.cm-quitar{ border:none; background:transparent; font-size:18px; color:var(--muted,#64748b); cursor:pointer }
+#cmCuadre{ margin:12px 0 }
+/* 1.4.67 · Gráficas del resumen */
+.graf svg{ display:block; margin-top:6px; max-width:560px }
+.graf .gb{ cursor:pointer }
+.graf g.gb.on path{ opacity:1 }
+.graf-det{ font-size:13px; color:var(--muted); margin-top:6px; min-height:18px; line-height:1.35 }
+.graf-det b{ color:var(--ink) }
+.gp-fila{ display:grid; grid-template-columns:minmax(0,38%) 1fr auto; gap:8px; align-items:center; width:100%; padding:5px 0; background:none; border:none; color:inherit; font:inherit; text-align:left }
+.gp-nom{ font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+.gp-barra{ height:10px; border-radius:0 4px 4px 0; background:transparent; position:relative }
+.gp-barra span{ display:block; height:100%; border-radius:0 4px 4px 0; background:var(--coral); opacity:.6 }
+.gp-fila.on .gp-barra span{ opacity:1; background:var(--coral-deep) }
+.gp-val{ font-size:13px; color:var(--ink) }
+/* 1.4.67 · Ruta de cobro */
+.rc-res{ display:grid; grid-template-columns:1.4fr 1fr 1fr; gap:6px; margin-bottom:10px }
+.rc-res>div{ background:var(--bg); border-radius:10px; padding:8px; text-align:center }
+.rc-res span{ display:block; font-size:11px; color:var(--muted) }
+.rc-res b{ font-size:15px }
+.rc-fila{ display:grid; grid-template-columns:30px 1fr auto 40px; gap:8px; align-items:center; padding:8px 0; border-bottom:1px solid var(--line) }
+.rc-fila.hecho .rc-main, .rc-fila.hecho .rc-val{ opacity:.45; text-decoration:line-through }
+.rc-ok{ width:28px; height:28px; border-radius:8px; border:2px solid var(--chip-line); background:var(--surface); color:var(--good); font-weight:800; font-size:16px; cursor:pointer }
+.rc-fila.hecho .rc-ok{ border-color:var(--good); background:var(--good-bg) }
+.rc-main{ min-width:0 } .rc-main .name{ white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+.rc-val{ font-weight:700 }
+.rc-wa{ font-size:22px; text-decoration:none; text-align:center }
+#rcFil{ margin-bottom:6px }
+/* 1.4.67 · Foto de la factura */
+.foto-fac{ display:block; text-align:center; padding:12px; margin:0 0 10px; border:2px dashed var(--coral); border-radius:12px; color:var(--coral-deep); font-weight:700; cursor:pointer; background:var(--info-bg) }
+.ilin.dudoso{ background:var(--warn-bg); border-radius:10px; box-shadow:0 0 0 2px var(--warn) }
+.queda.ok{ color:var(--good) }
+/* 1.4.67 · Avisos con la página cerrada */
+.av-push{ border-top:1px solid var(--line); margin-top:8px; padding-top:6px }
+.av-push small{ color:var(--muted); font-weight:400 }
 </style>
 </head>
 <body>
@@ -1004,10 +1058,11 @@
     Promise.all([
       base("resumen_dia").eq("fecha", fecha).maybeSingle(),
       sb.from("cliente_movimiento").select("*").eq("negocio_id", state.negocioId).gte("fecha", fecha+"T00:00:00").lte("fecha", fecha+"T23:59:59").order("fecha",{ascending:false}).limit(8),
-      sb.from("resumen_dia").select("fecha,recaudado").eq("negocio_id", state.negocioId).lte("fecha", fecha).order("fecha",{ascending:false}).limit(7)
+      sb.from("resumen_dia").select("fecha,recaudado,contado,abonos,credito,kilos").eq("negocio_id", state.negocioId).lte("fecha", fecha).order("fecha",{ascending:false}).limit(14),
+      base("venta_producto_dia").eq("fecha", fecha)
     ]).then(function(r){
       if(state.section!=="resumen") return;
-      var d=r[0].data, movs=r[1].data||[], serie=(r[2].data||[]).slice().reverse();
+      var d=r[0].data, movs=r[1].data||[], serie=(r[2].data||[]).slice().reverse(), prods=(r[3]&&r[3].data)||[];
       var h='<div class="sechead"><h2 class="sec">Resumen del día</h2><button class="xls" data-xls="resumen">⬇️ Excel</button></div>';
       if(!d){
         h+='<div class="tiles"><div class="tile accent span"><div class="lab">📊 Recaudado (efectivo + banco)</div><div class="val num">'+money(0)+'</div></div></div>';
@@ -1021,7 +1076,8 @@
           +'<div class="tile"><div class="lab">⚖️ Kilos vendidos</div><div class="val num">'+kilos(d.kilos)+' <small>kg</small></div></div>'
           +'</div>';
       }
-      if(serie.length>1){ h+=sparkline(serie); }
+      // 1.4.67: gráficas (recaudado por día y lo más vendido), con el detalle al tocar.
+      h+=graficaDias(serie, fecha)+graficaProductos(prods);
       if(movs.length){
         h+='<div class="card">';
         movs.forEach(function(m){
@@ -1032,6 +1088,7 @@
         h+='</div>';
       }
       host.innerHTML=h;
+      conectarGraficas(host, serie, prods);
       state.cache.resumen={d:d, movs:movs};
     });
   }
@@ -1058,8 +1115,14 @@
       if(state.section!=="caja" || state.fecha!==fecha) return;
       var c=(r && !r.error) ? r.data : null;
       var h='<div class="sechead"><h2 class="sec">Cierre de caja del día</h2><button class="xls" data-xls="caja">⬇️ Excel</button></div>';
+      // 1.4.67: el cierre también se hace desde el celular (dueño o un acceso con permiso 'cierre_caja').
+      if(puedeCerrarCaja() && fecha>=diasAtras(7)) h+='<div id="cajaCm"></div><button class="hoja-ok cm-abrir" id="cajaHacer">🧮 '+(c&&c.hecho?(c.borrador?'Seguir el cierre desde el celular':'Cambiar el cierre desde el celular'):'Hacer el cierre desde el celular')+'</button>';
       h+=cierreHtml(c);
       host.innerHTML=h; state.cache.cierre=c;
+      if(el("cajaHacer")){
+        el("cajaHacer").onclick=function(){ abrirCierreMovil(fecha); };
+        cierreEnCamino(fecha).then(function(s){ if(s && el("cajaCm")) el("cajaCm").innerHTML='<div class="queda aviso">⏳ '+esc(s.resumen||'Cierre enviado desde el celular')+': el computador lo registra en unos minutos.</div>'; });
+      }
     });
   }
 
@@ -1511,7 +1574,7 @@
                    ["Devolución","↩️","Devoluciones"],["Pago Comisión","💵","Pagos de comisión"],["Pago Proveedor","🚛","Pagos a proveedores"],
                    // Avisos de CAMBIOS (no salen de "transacciones"): ver revisarAvisosCambios
                    ["__sol","🛡️","Solicitudes por aprobar (cajero)"],["__cambio","✏️","Anulaciones y ediciones hechas"],
-                   ["__ing","📥","Ingresos y usuarios del celular ya registrados"]];
+                   ["__ing","📥","Ingresos y usuarios del celular ya registrados"],["__cierre","🧮","Cierre de caja hecho (cuadre)"]];
   // hora LOCAL "yyyy-MM-ddTHH:mm:ss" (el PC guarda "momento" en hora de Colombia, sin zona)
   function ahoraLocal(){ var d=new Date(); return iso(d)+"T"+pad(d.getHours())+":"+pad(d.getMinutes())+":"+pad(d.getSeconds()); }
   function claveAvisos(){ return "pf_avisos_"+state.negocioId; }
@@ -1534,10 +1597,11 @@
     });
     h+='<p class="av-nota">Avisa mientras tengas el tablero abierto (aunque esté en otra pestaña). Llega cuando el computador sincroniza, cada 3 minutos.</p>';
     p.innerHTML=h; p.hidden=false;
+    seccionPush(p);   // 1.4.67: también con la página cerrada
     Array.prototype.forEach.call(p.querySelectorAll("input[data-av]"), function(c){
       c.onchange=function(){
         var lista=[]; Array.prototype.forEach.call(p.querySelectorAll("input[data-av]"), function(x){ if(x.checked) lista.push(x.dataset.av); });
-        guardarTipos(lista); pintarBell();
+        guardarTipos(lista); pintarBell(); actualizarTiposPush();
         if(c.checked && "Notification" in window && Notification.permission==="default") Notification.requestPermission();
         say(lista.length ? "🔔 Avisos: "+lista.length+" tipo(s) prendido(s)" : "🔕 Avisos apagados");
       };
@@ -1675,7 +1739,7 @@
       rows.sort(function(a,b){ return Number(b.saldo)-Number(a.saldo); });
       var porCobrar=rows.filter(function(r){return Number(r.saldo)>0;}).reduce(function(s,r){return s+Number(r.saldo);},0);
       var mora=rows.filter(function(r){ return r.dias_sin_abono!=null && r.dias_sin_abono>21 && Number(r.saldo)>0; }).length;
-      var h='<div class="sechead"><h2 class="sec">Cartera de clientes</h2><button class="xls" data-xls="cartera">⬇️ Excel</button></div>';
+      var h='<div class="sechead"><h2 class="sec">Cartera de clientes</h2><span><button class="xls" id="carRuta">📋 Ruta de cobro</button> <button class="xls" data-xls="cartera">⬇️ Excel</button></span></div>';
       h+='<div class="tiles"><div class="tile"><div class="lab">👥 Por cobrar</div><div class="val num">'+money(porCobrar)+'</div></div>'
         +'<div class="tile"><div class="lab">🔴 En mora (+21d)</div><div class="val num">'+mora+'</div></div></div>';
       if(!rows.length){ h+='<div class="empty">No hay clientes con saldo.</div>'; host.innerHTML=h; return; }
@@ -1684,6 +1748,7 @@
       h+='<div class="card"><div class="total-row"><span>Total por cobrar</span><span class="big num">'+money(porCobrar)+'</span></div></div>';
       h+='<p class="updated">Toca un cliente para ver su estado de cuenta</p>';
       host.innerHTML=h;
+      el("carRuta").onclick=function(){ abrirRutaCobro(rows); };
       var lista=el("cartera-lista");
       // Filtro por nombre (sin tildes ni mayúsculas): repinta solo la lista, el buscador conserva el foco.
       function sinTildes(s){ return String(s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase(); }
@@ -1723,12 +1788,12 @@
     var volver=function(){ state.section="cartera"; render(); };
     var fav=Number(c.saldo)<0;
     var cab='<button class="back" id="volver2">‹ Volver a cartera</button>'
-      +'<div class="sechead" style="margin-top:6px"><h2 class="sec">'+esc(c.nombre)+'</h2><span><button class="xls" id="ecImp">🖨️ Estado de cuenta</button> <button class="xls" data-xls="cliente">⬇️ Excel</button></span></div>'
+      +'<div class="sechead" style="margin-top:6px"><h2 class="sec">'+esc(c.nombre)+'</h2><span>'+(Number(c.saldo)>0?'<button class="xls" id="ecCobrar">💬 Cobrar</button> ':'')+'<button class="xls" id="ecImp">🖨️ Estado de cuenta</button> <button class="xls" data-xls="cliente">⬇️ Excel</button></span></div>'
       +'<div class="tiles"><div class="tile span"><div class="lab">'+(fav?"Saldo a favor":"Debe actualmente")+'</div><div class="val num" style="'+(fav?'color:var(--good)':'')+'">'+(fav?"−":"")+money(Math.abs(c.saldo))+'</div></div></div>';
     host.innerHTML=cab+'<div class="loading">Cargando movimientos…</div>';
     el("volver2").onclick=volver;
     // El botón se vuelve a dibujar con cada carga: se escucha en el contenedor.
-    host.onclick=function(e){ if(e.target && e.target.id==="ecImp") abrirEstadoCuenta(c); };
+    host.onclick=function(e){ if(e.target && e.target.id==="ecImp") abrirEstadoCuenta(c); if(e.target && e.target.id==="ecCobrar") cobrarCliente(c); };
     function consulta(cols){
       var qy=sb.from("cliente_movimiento").select(cols)
         .eq("negocio_id", state.negocioId).eq("cliente_id", c.cliente_id).order("fecha",{ascending:false});
@@ -3393,7 +3458,7 @@
   // o producto creado en el PC no aparecía hasta recargar la página).
   // 1.4.57 (la app se sentía lenta): el catálogo general YA NO trae las partes pesadas (arqueo con cada movimiento,
   // stock por viaje, balances, patrimonio): esas las baja solo la sección que las usa (cargarCatalogoTipos).
-  var CAT_PESADOS=["arqueo","stock","balance_viaje","patrimonio"];
+  var CAT_PESADOS=["arqueo","stock","balance_viaje","patrimonio","cierre_dia"];
   function cargarCatalogoTipos(tipos, forzar){
     var k="catT_"+state.negocioId+"_"+tipos.join(","), c0=state.cache[k];
     if(!forzar && c0 && Date.now()-c0._t < 45000) return Promise.resolve(c0);
@@ -3591,6 +3656,7 @@
     var opt=function(arr,sel){ return arr.map(function(x){ return '<option value="'+x.id+'"'+(sel(x)?' selected':'')+'>'+esc(x.nombre)+'</option>'; }).join(""); };
     var h='<div class="sechead"><h2 class="sec">Ingreso de mercancía (factura del proveedor)</h2></div>';
     h+='<div class="card"><div class="form">'
+      +botonFotoFactura()
       +'<label for="iProv">Proveedor</label><select id="iProv"><option value="">— Sin proveedor (solo inventario) —</option><option value="__nuevo">➕ Proveedor nuevo…</option>'+opt(cat.proveedor,function(){return false;})+'</select>'
       +'<div id="iProvNuevoBox" hidden><label for="iProvNombre">Nombre del proveedor nuevo</label><input id="iProvNombre" maxlength="80" placeholder="Ej: PESCADOS DEL META">'
       +'<label for="iProvTel">Teléfono (opcional)</label><input id="iProvTel" inputmode="tel" maxlength="30"></div>'
@@ -3715,6 +3781,43 @@
     }
     if(!prov.value) proveedorDelViaje();
     verForma();
+
+    // 📷 Foto de la factura (1.4.67): llena el formulario para REVISAR; lo dudoso queda marcado en amarillo.
+    el("iFoto").addEventListener("change", function(){
+      var f=this.files && this.files[0]; this.value=""; if(!f) return;
+      var msg=el("iFotoMsg"); msg.hidden=false; msg.className="queda"; msg.textContent="⏳ Leyendo la factura… (unos segundos)";
+      leerFacturaConFoto(f).then(function(d){
+        if(d.proveedor_id){ prov.value=String(d.proveedor_id); provDelViaje=false; }
+        else if(d.proveedor_texto){ prov.value="__nuevo"; el("iProvNombre").value=String(d.proveedor_texto).toUpperCase().slice(0,80); }
+        verForma();
+        Array.prototype.forEach.call(lineas.querySelectorAll(".ilin"), function(row){
+          if(!row.querySelector(".n").value.trim() && !row.querySelector(".k").value.trim()) row.remove();
+        });
+        var dudosos=0;
+        (d.lineas||[]).forEach(function(l){
+          agregar(); var row=lineas.lastElementChild, p=l.producto_id ? porId(cat.producto, l.producto_id) : null;
+          row.querySelector(".n").value = p ? p.nombre : String(l.texto||"").toUpperCase();
+          row.querySelector(".u").value = l.unidad;
+          precioTipoCambio(row.querySelector(".p"));
+          row.querySelector(".k").value = l.cantidad ? String(Math.round(Number(l.cantidad)*100)/100).replace(".",",") : "";
+          ponerPrecio(row.querySelector(".p"), Number(l.precio_unitario||0)/1000);
+          if(!l.seguro || !p){ row.classList.add("dudoso"); dudosos++; }
+        });
+        if(!lineas.children.length) agregar();
+        if(Number(d.iva)>0 && !el("iIvaBox").hidden){ el("iIvaVal").value=String(Math.round(d.iva)); el("iIvaVal").dispatchEvent(new Event("input")); }
+        if(Number(d.retencion)>0 && !el("iRetBox").hidden){ el("iRetVal").value=String(Math.round(d.retencion)); el("iRetVal").dispatchEvent(new Event("input")); }
+        if(d.numero_factura && !el("iNota").value) el("iNota").value=("Factura "+d.numero_factura).slice(0,120);
+        if(d.fecha && /^d{4}-d{2}-d{2}$/.test(d.fecha) && el("iFecha") && d.fecha<=isoToday() && (!el("iFecha").min || d.fecha>=el("iFecha").min)) el("iFecha").value=d.fecha;
+        total();
+        var cuadra = !Number(d.total) || Math.abs(totalIng+ivaIng()-retencion()-Number(d.total)) < 1000;
+        msg.className = dudosos || !cuadra ? "queda aviso" : "queda ok";
+        msg.innerHTML = "📷 Leída: <b>"+(d.lineas||[]).length+"</b> producto(s)"
+          +(Number(d.total)?" · total en la factura <b>"+money(d.total)+"</b>"+(cuadra?" ✅ cuadra":" · aquí suma <b>"+money(totalIng+ivaIng()-retencion())+"</b>"):"")
+          +(dudosos?"<br>⚠️ Revisa lo marcado en amarillo ("+dudosos+"): producto nuevo o algo que no se leyó bien.":"")
+          +(d.observaciones?"<br>📝 "+esc(d.observaciones):"")
+          +"<br><small>Revisa todo antes de enviar. Lecturas hoy: "+d.usadas_hoy+" de "+d.tope_dia+".</small>";
+      }, function(e){ msg.className="queda aviso"; msg.textContent="⚠️ "+e.message; });
+    });
 
     el("iEnviar").onclick=function(){
       var btn=this, items=[], resumenL=[], tot=0, malo=null;
@@ -4876,9 +4979,9 @@
     ["ver_arqueo","🛵 Arqueo (solo lo suyo)"],["ver_prestamos","🤝 Préstamos"],["ver_ingreso","📥 Ingreso de mercancía"],["ver_resumen","📊 Resumen del día"],
     ["ver_venta","📈 Venta del día"],["ver_inv","📦 Inventario"],["ver_prov","🚛 Proveedores"],["ver_bancos","🏦 Cuentas y bancos"]];
   var PERM_HACER=[["venta","Vender"],["abono","Recibir abonos"],["gasto","Registrar gastos"],["devolucion","Devoluciones"],["prestamo","Registrar préstamos"],
-    ["ingreso","Ingresos de mercancía"],["cliente","Crear clientes"],["producto","Crear productos"]];
+    ["ingreso","Ingresos de mercancía"],["cliente","Crear clientes"],["producto","Crear productos"],["cierre_caja","Hacer el cierre de caja"]];
   var PLANTILLAS=[
-    ["🛒 Cajero","ver_trans ver_vext ver_cartera ver_caja ver_arqueo venta abono gasto devolucion cliente producto"],
+    ["🛒 Cajero","ver_trans ver_vext ver_cartera ver_caja ver_arqueo venta abono gasto devolucion cliente producto cierre_caja"],
     ["🛵 Domiciliario","ver_vext ver_cartera ver_arqueo venta abono cliente"],
     ["📥 Bodega","ver_inv ver_ingreso ver_prestamos ingreso prestamo producto"],
     ["👀 Solo consulta","ver_trans ver_cartera ver_caja ver_resumen ver_venta ver_inv"]];
@@ -5017,6 +5120,390 @@
       +'<a class="hoja-sec" style="display:block;text-align:center;text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/?text='+encodeURIComponent(texto)+'">💬 Mandar por WhatsApp</a>';
     el("adX").onclick=o.cerrar;
     el("adCopiar").onclick=function(){ (navigator.clipboard ? navigator.clipboard.writeText(texto) : Promise.reject()).then(function(){ say("📋 Copiado"); }, function(){ say("Mantén presionado el texto para copiarlo"); }); };
+  }
+  // ===================================================================================================
+  // 🧮 CIERRE DE CAJA DESDE EL CELULAR (1.4.67, pedido del dueño). Se cuentan billetes y monedas, lo de Nequi /
+  // Transferencia / Daviplata, los gastos y pagos que salieron del cajón y la base para mañana; el cuadre se ve en vivo
+  // con la MISMA cuenta de la pantalla del PC (lo contado + gastos/pagos − base de ayer − (venta de contado + abonos)).
+  // Se manda como solicitud 'cierre_caja' (avance o cerrado) y el PC lo guarda con su lógica (SolicitudesDatos.
+  // AplicarCierreCaja). Lo que dice el sistema de cada día lo sube el PC en catalogo_movil tipo 'cierre_dia'.
+  // ===================================================================================================
+  var BILLETES=[100000,50000,20000,10000,5000,2000,1000], MONEDAS=[1000,500,200,100,50];
+  function puedeCerrarCaja(){ return puede("cierre_caja") && puede("ver_caja"); }
+  // ¿Hay un cierre de ese día que el celular mandó y el PC todavía no registra?
+  function cierreEnCamino(fecha){
+    return base("solicitud_movil").eq("tipo","cierre_caja").eq("pc_listo",false).order("creado",{ascending:false}).limit(20).then(function(r){
+      var l=((r&&!r.error&&r.data)||[]).filter(function(s){ return s.datos && s.datos.fecha===fecha && s.estado!=="rechazada" && s.estado!=="error"; });
+      return l[0]||null;
+    }, function(){ return null; });
+  }
+  function abrirCierreMovil(fecha){
+    var o=abrirHoja("Cierre de caja");
+    Promise.all([cargarCatalogoTipos(["cierre_dia"], true), cierreEnCamino(fecha)]).then(function(rr){
+      if(!document.body.contains(o.ov)) return;
+      var fila=(rr[0].cierre_dia||[]).filter(function(x){ return x.extra && x.extra.fecha===fecha; })[0];
+      if(!fila){
+        o.hoja().innerHTML=cabHoja("🧮 Cierre de caja", "cmX")
+          +'<p class="hoja-pie" style="color:#b45309">⚠️ El computador todavía no ha subido los datos del cierre de este día (se suben con el programa abierto y con internet; se puede hacer el cierre de los últimos 7 días).</p>'
+          +'<button class="hoja-ok" id="cmOk">Entendido</button>';
+        el("cmX").onclick=o.cerrar; el("cmOk").onclick=o.cerrar; return;
+      }
+      // Si ya se mandó uno y va en camino, se sigue desde ese (no desde lo viejo del PC).
+      var x=fila.extra, enCamino=rr[1], ini=enCamino ? enCamino.datos : x;
+      var nuevosG=[], nuevosP=[];
+      var esperado=Number(x.venta_contado||0)+Number(x.abonos||0), baseAyer=Number(x.base_ayer||0);
+      function fila3(lab, id, v){
+        return '<div class="den"><span class="den-lab">'+lab+'</span><input id="'+id+'" class="den-in" type="text" inputmode="numeric" autocomplete="off" placeholder="0" value="'+(Number(v)>0?Number(v):"")+'"><span class="den-sub num" id="'+id+'S"></span></div>';
+      }
+      var h=cabHoja("🧮 Cierre de caja · "+textoDiaCorto(fecha), "cmX")
+        +'<div class="cm-estado">'+(enCamino ? '<span class="pill warn">⏳ Ya enviaste uno: el computador lo registra en unos minutos</span>'
+          : x.estado==="cerrado" ? '<span class="pill good">● Ya está cerrado en el computador</span>'
+          : x.estado==="avance" ? '<span class="pill warn">● Hay un avance (sin cerrar)</span>' : '<span class="pill">● Nuevo</span>')+'</div>'
+        +'<div class="cm-debe"><div><span>Venta de contado</span><b class="num">'+money(x.venta_contado)+'</b></div><div><span>Abonos</span><b class="num">'+money(x.abonos)+'</b></div>'
+        +(baseAyer?'<div><span>Base de ayer (se descuenta)</span><b class="num">'+money(baseAyer)+'</b></div>':'')
+        +'<div class="cm-total"><span>Debe cuadrar con</span><b class="num">'+money(esperado)+'</b></div></div>'
+        +'<label class="hoja-lab">💵 Billetes</label>'+BILLETES.map(function(b){ return fila3("$ "+b.toLocaleString("es-CO"), "cmB"+b, ini["b"+b]); }).join("")
+        +'<label class="hoja-lab">🪙 Monedas</label>'+MONEDAS.map(function(m){ return fila3("$ "+m.toLocaleString("es-CO"), "cmM"+m, ini["m"+m]); }).join("")
+        +'<label class="hoja-lab" for="cmDir">Efectivo sin detallar (opcional)</label>'+montoHTML("cmDir")
+        +'<div class="cm-linea"><span>💰 Efectivo contado</span><b class="num" id="cmEfe"></b></div>'
+        +'<label class="hoja-lab" for="cmNq">📱 Nequi</label>'+montoHTML("cmNq")
+        +'<label class="hoja-lab" for="cmTr">🏦 Transferencia</label>'+montoHTML("cmTr")
+        +'<label class="hoja-lab" for="cmDv">📲 Daviplata</label>'+montoHTML("cmDv")
+        +'<label class="hoja-lab">🧾 Gastos que salieron del cajón</label>'
+        +'<div class="queda">Ya en el cierre del computador: <b>'+money(x.gastos)+'</b> (los gastos registrados entran solos)'+(pendG?' · ⏳ anotados en el envío anterior: <b>'+money(pendG)+'</b>':'')+'.</div>'
+        +'<div id="cmGLista"></div><button type="button" class="nota-link" id="cmGMas">+ Anotar un gasto</button>'
+        +'<label class="hoja-lab">🤝 Pagos que salieron del cajón</label>'
+        +'<div class="queda">Ya en el cierre del computador: <b>'+money(x.pagos)+'</b>'+(pendP?' · ⏳ anotados en el envío anterior: <b>'+money(pendP)+'</b>':'')+'</div>'
+        +'<div id="cmPLista"></div><button type="button" class="nota-link" id="cmPMas">+ Anotar un pago</button>'
+        +'<label class="hoja-lab" for="cmBase">📦 Base para mañana</label>'+montoHTML("cmBase")
+        +'<div class="cm-linea"><span>A entregar (efectivo − base)</span><b class="num" id="cmEnt"></b></div>'
+        +'<div id="cmCuadre" class="cuadre-grande"></div>'
+        +'<label class="hoja-lab" for="cmNota">📝 Nota (opcional)</label><input id="cmNota" class="hoja-in" maxlength="200" autocomplete="off">'
+        +'<button class="hoja-ok" id="cmCerrar">✅ Cerrar caja</button>'
+        +'<button class="hoja-sec" id="cmAvance">💾 Guardar avance (sin cerrar)</button>'
+        +'<p class="hoja-pie">El computador lo guarda en unos minutos, igual que su pantalla de Cierre de Caja. Cerrar registra el retiro de lo entregado y el ajuste del efectivo.</p>';
+      o.hoja().innerHTML=h;
+      el("cmX").onclick=o.cerrar;
+      ["cmDir","cmNq","cmTr","cmDv","cmBase"].forEach(function(id){ conectarMonto(id, pintar); });
+      ponerMonto("cmDir", ini.efectivo_directo); ponerMonto("cmNq", ini.nequi); ponerMonto("cmTr", ini.transferencia);
+      ponerMonto("cmDv", ini.daviplata); ponerMonto("cmBase", ini.base_manana);
+      el("cmNota").value=ini.nota||"";
+      // Lo anotado en el envío que va en camino NO se repite (el PC suma lo nuevo de cada envío): solo cuenta en el cuadre.
+      var pendG=enCamino?suma(ini.gastos_nuevos||[]):0, pendP=enCamino?suma(ini.pagos_nuevos||[]):0;
+      Array.prototype.forEach.call(o.hoja().querySelectorAll(".den-in"), function(inp){
+        inp.addEventListener("input", function(){ var s=this.value.replace(/[^\d]/g,"").slice(0,5); this.value=s; pintar(); });
+        inp.addEventListener("focus", function(){ this.select(); });
+      });
+      function cant(id){ return Number((el(id).value||"").replace(/[^\d]/g,""))||0; }
+      function datos(){
+        var d={ fecha:fecha, efectivo_directo:leerPlata(el("cmDir").value), nequi:leerPlata(el("cmNq").value), transferencia:leerPlata(el("cmTr").value),
+          daviplata:leerPlata(el("cmDv").value), base_manana:leerPlata(el("cmBase").value), nota:el("cmNota").value.trim(),
+          gastos_nuevos:nuevosG.filter(function(g){ return g.monto>0; }), pagos_nuevos:nuevosP.filter(function(g){ return g.monto>0; }) };
+        BILLETES.forEach(function(b){ d["b"+b]=cant("cmB"+b); }); MONEDAS.forEach(function(m){ d["m"+m]=cant("cmM"+m); });
+        return d;
+      }
+      function efectivo(d){ var t=d.efectivo_directo; BILLETES.forEach(function(b){ t+=d["b"+b]*b; }); MONEDAS.forEach(function(m){ t+=d["m"+m]*m; }); return t; }
+      function suma(l){ return l.reduce(function(a,g){ return a+(g.monto>0?g.monto:0); },0); }
+      function pintar(){
+        var d=datos(), ef=efectivo(d);
+        BILLETES.forEach(function(b){ var n=d["b"+b]; el("cmB"+b+"S").textContent=n?money(n*b):""; });
+        MONEDAS.forEach(function(m){ var n=d["m"+m]; el("cmM"+m+"S").textContent=n?money(n*m):""; });
+        el("cmEfe").textContent=money(ef);
+        var ent=ef-d.base_manana; el("cmEnt").textContent=money(ent); el("cmEnt").style.color=ent<0?"var(--bad,#b91c1c)":"";
+        var gastos=Number(x.gastos||0)+pendG+suma(d.gastos_nuevos), pagos=Number(x.pagos||0)+pendP+suma(d.pagos_nuevos);
+        var dif=Math.round(ef+d.nequi+d.transferencia+d.daviplata+gastos+pagos-baseAyer-esperado);
+        var est=dif===0?["✅ CUADRE PERFECTO","good"]:dif>0?["➕ SOBRA DINERO","info"]:["➖ FALTA DINERO","bad"];
+        var c=el("cmCuadre"); c.className="cuadre-grande "+est[1];
+        c.innerHTML='<div class="cg-lab">'+est[0]+'</div><div class="cg-val num">'+money(Math.abs(dif))+'</div>'
+          +'<div class="cg-sub">Contado '+money(ef+d.nequi+d.transferencia+d.daviplata)+(gastos+pagos?' + gastos/pagos '+money(gastos+pagos):'')+(baseAyer?' − base de ayer '+money(baseAyer):'')+' − debe '+money(esperado)+'</div>';
+        el("cmCerrar").disabled = ent<0;
+        el("cmCerrar").textContent = ent<0 ? "La base es mayor que el efectivo" : "✅ Cerrar caja";
+      }
+      function listaNuevos(host, lista, ej){
+        el(host).innerHTML=lista.map(function(g,i){
+          return '<div class="cm-nuevo"><div class="monto-caja"><span>$</span><input type="text" inputmode="numeric" data-i="'+i+'" data-k="monto" value="'+(g.monto?Number(g.monto).toLocaleString("es-CO"):"")+'" placeholder="0" autocomplete="off"></div>'
+            +'<input class="hoja-in" data-i="'+i+'" data-k="detalle" maxlength="60" placeholder="'+ej+'" value="'+esc(g.detalle||"")+'" autocomplete="off">'
+            +'<button type="button" class="cm-quitar" data-i="'+i+'" aria-label="Quitar">✕</button></div>';
+        }).join("");
+        Array.prototype.forEach.call(el(host).querySelectorAll("input"), function(inp){
+          inp.addEventListener("input", function(){
+            var g=lista[Number(this.dataset.i)];
+            if(this.dataset.k==="monto"){ var m=leerPlata(this.value); this.value=m?m.toLocaleString("es-CO"):""; g.monto=m; } else g.detalle=this.value;
+            pintar();
+          });
+        });
+        Array.prototype.forEach.call(el(host).querySelectorAll(".cm-quitar"), function(b){
+          b.onclick=function(){ lista.splice(Number(this.dataset.i),1); listaNuevos(host, lista, ej); pintar(); };
+        });
+      }
+      el("cmGMas").onclick=function(){ nuevosG.push({monto:0, detalle:""}); listaNuevos("cmGLista", nuevosG, "¿En qué? Ej: hielo"); var l=el("cmGLista").querySelectorAll("input[data-k=monto]"); l[l.length-1].focus(); };
+      el("cmPMas").onclick=function(){ nuevosP.push({monto:0, detalle:""}); listaNuevos("cmPLista", nuevosP, "¿A quién? Ej: transporte"); var l=el("cmPLista").querySelectorAll("input[data-k=monto]"); l[l.length-1].focus(); };
+      listaNuevos("cmGLista", nuevosG, "¿En qué? Ej: hielo"); listaNuevos("cmPLista", nuevosP, "¿A quién? Ej: transporte");
+      function enviar(cerrar){
+        var d=datos(); d.cerrar=cerrar;
+        var ef=efectivo(d);
+        if(cerrar && ef===0 && !confirm("No has contado nada de efectivo. ¿Cerrar la caja en $0?")) return;
+        if(cerrar && !confirm("¿Cerrar la caja del "+textoDiaCorto(fecha)+"?\n\nEfectivo contado: "+money(ef)+"\nBase para mañana: "+money(d.base_manana)+"\nA entregar: "+money(ef-d.base_manana))) return;
+        var b1=el("cmCerrar"), b2=el("cmAvance"); b1.disabled=b2.disabled=true; (cerrar?b1:b2).textContent="Enviando…";
+        var resumen=(cerrar?"Cierre de caja ":"Avance del cierre ")+textoDiaCorto(fecha)+" · efectivo "+money(ef);
+        enviarSolicitud("cierre_caja", resumen, d).then(function(){
+          var dif=Math.round(ef+d.nequi+d.transferencia+d.daviplata+Number(x.gastos||0)+pendG+suma(d.gastos_nuevos)+Number(x.pagos||0)+pendP+suma(d.pagos_nuevos)-baseAyer-esperado);
+          hojaHecha(o, cerrar?"Cierre enviado":"Avance enviado", money(ef),
+            [ "Efectivo contado · "+textoDiaCorto(fecha),
+              dif===0 ? "✅ Cuadra en $0" : dif>0 ? "➕ Sobran "+money(dif) : "➖ Faltan "+money(-dif),
+              cerrar ? "A entregar: <b>"+money(ef-d.base_manana)+"</b> (queda base "+money(d.base_manana)+")" : "Puedes seguirlo después desde aquí o en el computador." ]);
+          if(state.section==="caja") loadCaja();
+        }, function(e){ b1.disabled=b2.disabled=false; b2.textContent="💾 Guardar avance (sin cerrar)"; pintar(); say(e.message); });
+      }
+      el("cmCerrar").onclick=function(){ enviar(true); };
+      el("cmAvance").onclick=function(){
+        if(x.estado==="cerrado" && !enCamino){ say("Ese día ya está cerrado en el computador: para cambiarlo, ciérralo otra vez."); return; }
+        enviar(false);
+      };
+      pintar();
+    });
+  }
+  function textoDiaCorto(f){ var d=parseISO(f); return ["dom","lun","mar","mié","jue","vie","sáb"][d.getDay()]+" "+d.getDate()+"/"+(d.getMonth()+1); }
+  function diasAtras(n){ var d=new Date(); d.setDate(d.getDate()-n); return iso(d); }
+  // ===================================================================================================
+  // 📊 GRÁFICAS DEL RESUMEN (1.4.67, pedido del dueño). Una sola serie por gráfica (el azul de la marca), barras finas
+  // con la punta redondeada sobre la base, rejilla suave, el día elegido resaltado y el detalle al TOCAR (o pasar el
+  // mouse) una barra: en el celular no hay "hover", así que el valor sale en la línea de abajo de la gráfica.
+  // ===================================================================================================
+  function moneyCorto(v){
+    v=Number(v||0); var a=Math.abs(v);
+    if(a>=1e6) return "$"+(v/1e6).toLocaleString("es-CO",{maximumFractionDigits:1})+" M";
+    if(a>=1e3) return "$"+Math.round(v/1e3).toLocaleString("es-CO")+" mil";
+    return money(v);
+  }
+  function diaCorto(f){ var d=parseISO(f); return ["dom","lun","mar","mié","jue","vie","sáb"][d.getDay()]+" "+d.getDate(); }
+  // Recaudado (contado + abonos) por día; la barra del día elegido va más oscura. serie = filas de resumen_dia.
+  function graficaDias(serie, fechaSel){
+    if(!serie || serie.length<2) return "";
+    var W=340, H=150, izq=4, der=46, arr=14, abj=22, n=serie.length;
+    var max=Math.max.apply(null, serie.map(function(x){ return Number(x.recaudado||0); }).concat([1]));
+    var paso=(W-izq-der)/n, ancho=Math.max(5, Math.min(16, paso*0.6));
+    var lineas=[0.5,1].map(function(t){ var y=arr+(H-arr-abj)*(1-t); return '<line x1="'+izq+'" x2="'+(W-der)+'" y1="'+y.toFixed(1)+'" y2="'+y.toFixed(1)+'" stroke="var(--line)" stroke-width="1"/>'
+      +'<text x="'+(W-der+4)+'" y="'+(y+3).toFixed(1)+'" text-anchor="start" fill="var(--muted)" font-size="9">'+moneyCorto(max*t)+'</text>'; }).join("");
+    var barras=serie.map(function(x,i){
+      var v=Number(x.recaudado||0), h=Math.max(v>0?2:0, (H-arr-abj)*v/max), cx=izq+paso*i+paso/2, y=H-abj-h, sel=x.fecha===fechaSel;
+      var r=Math.min(4, ancho/2, h);
+      // Punta redondeada arriba, base recta sobre la línea de cero.
+      var d=h>0 ? "M"+(cx-ancho/2).toFixed(1)+","+(H-abj)+" V"+(y+r).toFixed(1)+" Q"+(cx-ancho/2).toFixed(1)+","+y.toFixed(1)+" "+(cx-ancho/2+r).toFixed(1)+","+y.toFixed(1)
+        +" H"+(cx+ancho/2-r).toFixed(1)+" Q"+(cx+ancho/2).toFixed(1)+","+y.toFixed(1)+" "+(cx+ancho/2).toFixed(1)+","+(y+r).toFixed(1)+" V"+(H-abj)+" Z" : "";
+      return '<g class="gb" data-i="'+i+'"><rect x="'+(izq+paso*i).toFixed(1)+'" y="0" width="'+paso.toFixed(1)+'" height="'+H+'" fill="transparent"/>'
+        +(d?'<path d="'+d+'" fill="'+(sel?"var(--coral-deep)":"var(--coral)")+'" opacity="'+(sel?1:0.55)+'"/>':'')
+        +((n<=10 || i%2===(n-1)%2 || sel)?'<text x="'+cx.toFixed(1)+'" y="'+(H-6)+'" text-anchor="middle" fill="'+(sel?"var(--ink)":"var(--muted)")+'" font-size="9"'+(sel?' font-weight="700"':'')+'>'+parseISO(x.fecha).getDate()+'</text>':'')+'</g>';
+    }).join("");
+    var total=serie.reduce(function(a,x){ return a+Number(x.recaudado||0); },0);
+    return '<div class="spark-card graf" data-graf="dias"><div class="spark-head"><span class="t">Recaudado por día · '+n+' días</span><span class="d num">'+moneyCorto(total)+'</span></div>'
+      +'<svg viewBox="0 0 '+W+' '+H+'" width="100%" role="img" aria-label="Recaudado por día, últimos '+n+' días">'
+      +'<line x1="'+izq+'" x2="'+(W-der)+'" y1="'+(H-abj)+'" y2="'+(H-abj)+'" stroke="var(--muted)" stroke-width="1" opacity=".5"/>'+lineas+barras+'</svg>'
+      +'<div class="graf-det" aria-live="polite">Toca una barra para ver el día</div></div>';
+  }
+  // Lo más vendido del día: barras horizontales por plata, con kilos al lado. lista = filas de venta_producto_dia.
+  function graficaProductos(lista){
+    lista=(lista||[]).filter(function(x){ return Number(x.venta||0)>0; }).sort(function(a,b){ return Number(b.venta)-Number(a.venta); });
+    if(!lista.length) return "";
+    var top=lista.slice(0,8), resto=lista.slice(8);
+    if(resto.length) top.push({ producto:"Otros ("+resto.length+")", venta:resto.reduce(function(a,x){ return a+Number(x.venta); },0), kilos:resto.reduce(function(a,x){ return a+Number(x.kilos||0); },0), utilidad:resto.reduce(function(a,x){ return a+Number(x.utilidad||0); },0) });
+    var max=Number(top[0].venta)||1;
+    var filas=top.map(function(x,i){
+      var pct=Math.max(1.5, 100*Number(x.venta)/max);
+      return '<button type="button" class="gp-fila gb" data-i="'+i+'"><span class="gp-nom">'+esc(x.producto)+'</span>'
+        +'<span class="gp-barra"><span style="width:'+pct.toFixed(1)+'%"></span></span><span class="gp-val num">'+moneyCorto(x.venta)+'</span></button>';
+    }).join("");
+    return '<div class="spark-card graf" data-graf="prod"><div class="spark-head"><span class="t">Lo más vendido del día</span><span class="d num">'+lista.length+' productos</span></div>'
+      +filas+'<div class="graf-det" aria-live="polite">Toca un producto para ver kilos y utilidad</div></div>';
+  }
+  // Conecta el toque/hover de las gráficas que haya en host con su detalle.
+  function conectarGraficas(host, serie, productos){
+    Array.prototype.forEach.call(host.querySelectorAll(".graf"), function(g){
+      var det=g.querySelector(".graf-det"), tipo=g.dataset.graf;
+      var lista = tipo==="dias" ? serie : (productos||[]).filter(function(x){ return Number(x.venta||0)>0; }).sort(function(a,b){ return Number(b.venta)-Number(a.venta); });
+      if(tipo==="prod" && lista.length>8){ var r=lista.slice(8); lista=lista.slice(0,8).concat([{ producto:"Otros ("+r.length+")", venta:r.reduce(function(a,x){ return a+Number(x.venta); },0), kilos:r.reduce(function(a,x){ return a+Number(x.kilos||0); },0), utilidad:r.reduce(function(a,x){ return a+Number(x.utilidad||0); },0) }]); }
+      function mostrar(i){
+        var x=lista[i]; if(!x) return;
+        Array.prototype.forEach.call(g.querySelectorAll(".gb"), function(b){ b.classList.toggle("on", Number(b.dataset.i)===i); });
+        det.innerHTML = tipo==="dias"
+          ? '<b>'+diaCorto(x.fecha)+'</b> · recaudado <b class="num">'+money(x.recaudado)+'</b> = contado '+money(x.contado)+' + abonos '+money(x.abonos)+(Number(x.credito)?' · fiado '+money(x.credito):'')+(Number(x.kilos)?' · '+kilos(x.kilos)+' kg':'')
+          : '<b>'+esc(x.producto)+'</b> · <b class="num">'+money(x.venta)+'</b> · '+kilos(x.kilos)+' kg'+(Number(x.utilidad)?' · utilidad '+money(x.utilidad):'');
+      }
+      Array.prototype.forEach.call(g.querySelectorAll(".gb"), function(b){
+        var i=Number(b.dataset.i);
+        b.addEventListener("click", function(){ mostrar(i); });
+        b.addEventListener("mouseenter", function(){ mostrar(i); });
+      });
+    });
+  }
+  // ===================================================================================================
+  // 💬 COBRO DE CARTERA POR WHATSAPP (1.4.67, pedido del dueño). En el estado de cuenta de un cliente: "💬 Cobrar" abre
+  // WhatsApp con el mensaje listo (su teléfono si el PC lo tiene, si no se escoge el contacto). En Cartera: "📋 Ruta de
+  // cobro" = los que deben, primero los que llevan más días sin abonar, con 💬 a cada uno, ✓ para ir marcando a quién ya
+  // se le cobró hoy (se guarda en este celular, por negocio y día) y "📤 Mandar la lista" al cobrador.
+  // ===================================================================================================
+  function telWhatsApp(t){
+    var d=String(t||"").replace(/[^\d]/g,"");
+    if(d.length===10 && d.charAt(0)==="3") return "57"+d;     // celular colombiano
+    if(d.length===12 && d.indexOf("573")===0) return d;
+    return "";
+  }
+  function nombreNegocioActual(){ return (perfilActual().nombre)||"nuestro negocio"; }
+  function mensajeCobro(nombre, saldo, dias){
+    var hoy=new Date().toLocaleDateString("es-CO",{day:"numeric",month:"long"});
+    return "Hola "+String(nombre||"").toLowerCase().replace(/(^|\s)(\S)/g, function(m,a,b){ return a+b.toUpperCase(); })+", le saludamos de "+nombreNegocioActual()+". "
+      +"Le recordamos que su saldo pendiente al "+hoy+" es de "+money(saldo)+"."
+      +(dias!=null && dias>7 ? " Su último abono fue hace "+dias+" días." : "")
+      +" Quedamos atentos a su pago. ¡Muchas gracias!";
+  }
+  function enlaceWhatsApp(tel, texto){ var t=telWhatsApp(tel); return "https://wa.me/"+(t?t:"")+"?text="+encodeURIComponent(texto); }
+  function telefonoCliente(cat, id){ var c=porId((cat||{}).cliente, id); return c && c.extra ? (c.extra.telefono||"") : ""; }
+  function cobrarCliente(c){
+    cargarCatalogo().then(function(cat){
+      window.open(enlaceWhatsApp(telefonoCliente(cat, c.cliente_id), mensajeCobro(c.nombre, c.saldo, c.dias_sin_abono)), "_blank", "noopener");
+    });
+  }
+  // Marcas de "ya se cobró" de hoy, en este celular.
+  function claveCobro(){ return "pf_cobro_"+state.negocioId+"_"+iso(new Date()); }
+  function leerCobrados(){ try{ return JSON.parse(localStorage.getItem(claveCobro())||"{}")||{}; }catch(e){ return {}; } }
+  function guardarCobrados(m){ try{ localStorage.setItem(claveCobro(), JSON.stringify(m)); }catch(e){} }
+
+  function abrirRutaCobro(rows){
+    var o=abrirHoja("Ruta de cobro"), filtro=0, hechos=leerCobrados();
+    cargarCatalogo().catch(function(){ return {}; }).then(function(cat){
+      if(!document.body.contains(o.ov)) return;
+      var deben=(rows||[]).filter(function(r){ return Number(r.saldo)>0; }).sort(function(a,b){
+        var da=a.dias_sin_abono==null?-1:a.dias_sin_abono, db=b.dias_sin_abono==null?-1:b.dias_sin_abono;
+        return db-da || Number(b.saldo)-Number(a.saldo);
+      });
+      function pintar(){
+        var vis=deben.filter(function(r){ return !filtro || (r.dias_sin_abono!=null && r.dias_sin_abono>filtro); });
+        var total=vis.reduce(function(a,r){ return a+Number(r.saldo); },0), n=vis.filter(function(r){ return hechos[r.cliente_id]; }).length;
+        o.hoja().innerHTML=cabHoja("📋 Ruta de cobro", "rcX")
+          +'<div class="rc-res"><div><span>Por cobrar</span><b class="num">'+money(total)+'</b></div><div><span>Clientes</span><b>'+vis.length+'</b></div><div><span>Ya cobrados hoy</span><b>'+n+'</b></div></div>'
+          +'<div class="segm" id="rcFil">'+[[0,"Todos"],[7,"+7 días"],[14,"+14 días"],[21,"+21 días"]].map(function(f){ return '<button type="button" data-c="'+f[0]+'"'+(f[0]===filtro?' class="on"':'')+'>'+f[1]+'</button>'; }).join("")+'</div>'
+          +(vis.length ? vis.map(function(r){
+              var tel=telefonoCliente(cat, r.cliente_id), ok=!!hechos[r.cliente_id];
+              return '<div class="rc-fila'+(ok?' hecho':'')+'"><button type="button" class="rc-ok" data-id="'+r.cliente_id+'" aria-label="Marcar cobrado">'+(ok?'✓':'')+'</button>'
+                +'<div class="rc-main"><div class="name">'+esc(r.nombre)+'</div><div class="meta">'+(r.dias_sin_abono!=null?'<span class="pill '+claseDias(r.dias_sin_abono)+'">'+r.dias_sin_abono+' d</span> ':'')+(tel?esc(tel):'sin teléfono')+'</div></div>'
+                +'<div class="rc-val num">'+money(r.saldo)+'</div>'
+                +'<a class="rc-wa" target="_blank" rel="noopener" href="'+enlaceWhatsApp(tel, mensajeCobro(r.nombre, r.saldo, r.dias_sin_abono))+'" aria-label="Cobrar por WhatsApp">💬</a></div>';
+            }).join("") : '<div class="empty">Nadie con esos días sin abonar.</div>')
+          +'<a class="hoja-sec" id="rcLista" style="display:block;text-align:center;text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/?text='+encodeURIComponent(textoLista(vis, cat))+'">📤 Mandar la lista al cobrador</a>'
+          +'<p class="hoja-pie">💬 abre WhatsApp con el mensaje listo (si el cliente no tiene teléfono en el programa, escoges el contacto). ✓ marca a quién ya le cobraste hoy (solo en este celular).</p>';
+        el("rcX").onclick=o.cerrar;
+        conectarSegm("rcFil", function(f){ filtro=Number(f); pintar(); });
+        Array.prototype.forEach.call(o.hoja().querySelectorAll(".rc-ok"), function(b){
+          b.onclick=function(){ var id=this.dataset.id; if(hechos[id]) delete hechos[id]; else hechos[id]=1; guardarCobrados(hechos); pintar(); };
+        });
+      }
+      pintar();
+    });
+  }
+  function textoLista(vis, cat){
+    var t="Ruta de cobro · "+nombreNegocioActual()+" · "+new Date().toLocaleDateString("es-CO")+"\n";
+    vis.forEach(function(r, i){ var tel=telefonoCliente(cat, r.cliente_id);
+      t+="\n"+(i+1)+". "+r.nombre+" · "+money(r.saldo)+(r.dias_sin_abono!=null?" · "+r.dias_sin_abono+" días sin abonar":"")+(tel?" · "+tel:""); });
+    t+="\n\nTotal: "+money(vis.reduce(function(a,r){ return a+Number(r.saldo); },0));
+    return t;
+  }
+  // ===================================================================================================
+  // 📷 FOTO DE LA FACTURA DEL PROVEEDOR (1.4.67, pedido del dueño). En Ingreso: se toma la foto (o se escoge de la
+  // galería), se reduce en el celular (lado mayor 1600 px, JPEG) y la función "leer-factura" la lee con inteligencia
+  // artificial y empareja proveedor y productos con el catálogo. El formulario queda LLENO para revisar: nada se
+  // registra hasta que la persona le da "Enviar al sistema".
+  // ===================================================================================================
+  function reducirFoto(archivo){
+    return new Promise(function(ok, mal){
+      var img=new Image(), u=URL.createObjectURL(archivo);
+      img.onload=function(){
+        var lado=1600, esc=Math.min(1, lado/Math.max(img.naturalWidth, img.naturalHeight));
+        var c=document.createElement("canvas"); c.width=Math.round(img.naturalWidth*esc); c.height=Math.round(img.naturalHeight*esc);
+        var g=c.getContext("2d"); g.fillStyle="#fff"; g.fillRect(0,0,c.width,c.height); g.drawImage(img,0,0,c.width,c.height);
+        URL.revokeObjectURL(u);
+        ok(c.toDataURL("image/jpeg", 0.85).split(",")[1]);
+      };
+      img.onerror=function(){ URL.revokeObjectURL(u); mal(new Error("No se pudo abrir la foto")); };
+      img.src=u;
+    });
+  }
+  // Pide la foto y devuelve lo leído (o lanza con el mensaje para la persona).
+  function leerFacturaConFoto(archivo){
+    return reducirFoto(archivo).then(function(b64){
+      return sb.functions.invoke("leer-factura", { body:{ negocio_id:state.negocioId, imagen:b64, media_type:"image/jpeg" } });
+    }).then(function(r){
+      if(r.error){
+        var ctx=r.error.context;
+        if(ctx && ctx.json) return ctx.json().then(function(j){ throw new Error(j.error||r.error.message); }, function(){ throw new Error("No se pudo leer la factura (sin conexión con el servidor)."); });
+        throw new Error("No se pudo leer la factura: "+r.error.message);
+      }
+      if(r.data && r.data.error) throw new Error(r.data.error);
+      return r.data;
+    });
+  }
+  function botonFotoFactura(){
+    return '<label class="foto-fac" for="iFoto">📷 Leer la factura con una foto<input id="iFoto" type="file" accept="image/*" capture="environment" hidden></label>'
+      +'<div id="iFotoMsg" class="queda" hidden></div>';
+  }
+  // ===================================================================================================
+  // 📲 AVISOS CON LA PÁGINA CERRADA (1.4.67, pedido del dueño). En la 🔔: "Recibir los avisos aunque la página esté
+  // cerrada" registra sw.js (solo recibe avisos: NO guarda la página, así nunca queda una versión vieja) y guarda la
+  // suscripción del navegador en push_suscripciones con los tipos marcados. La función "avisos" (la llama "ingest"
+  // cuando el PC sube algo nuevo) manda abonos, cierre de caja y solicitudes por aprobar, según el permiso de cada uno.
+  // En iPhone solo funciona con la página INSTALADA (Compartir → Agregar a inicio), iOS 16.4 o más.
+  // ===================================================================================================
+  var VAPID_PUBLICA="BJ7OYHvon71iQW_W1voMwY7MKVNB3suPHKmCIQ5pg3OOWTQ26fMm8D4DCHpp9MUd-CAuYfM-HV051gfQkikn0ks";
+  var TIPOS_PUSH=["Abono","__cierre","__sol"];
+  function pushSoportado(){ return "serviceWorker" in navigator && "PushManager" in window && "Notification" in window; }
+  function esIOS(){ return /iPhone|iPad|iPod/.test(navigator.userAgent); }
+  function instalada(){ return (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone===true; }
+  function llaveU8(b64){ var p="=".repeat((4-b64.length%4)%4), s=atob((b64+p).replace(/-/g,"+").replace(/_/g,"/")), a=new Uint8Array(s.length); for(var i=0;i<s.length;i++) a[i]=s.charCodeAt(i); return a; }
+  function registroSW(){ return navigator.serviceWorker.register("sw.js").then(function(){ return navigator.serviceWorker.ready; }); }
+  function suscripcionActual(){
+    if(!pushSoportado()) return Promise.resolve(null);
+    return navigator.serviceWorker.getRegistration().then(function(r){ return r ? r.pushManager.getSubscription() : null; }).catch(function(){ return null; });
+  }
+  function tiposPushMarcados(){ return tiposActivos().filter(function(t){ return TIPOS_PUSH.indexOf(t)>=0; }); }
+  function guardarSuscripcion(sub){
+    var j=sub.toJSON();
+    return sb.from("push_suscripciones").upsert({ negocio_id:state.negocioId, endpoint:j.endpoint, p256dh:j.keys.p256dh, auth:j.keys.auth,
+      tipos:tiposPushMarcados(), dispositivo:navigator.userAgent.slice(0,120), actualizado:new Date().toISOString() }, { onConflict:"endpoint,negocio_id" })
+      .then(function(r){ if(r.error) throw new Error(/policy|security/i.test(r.error.message) ? "La nube todavía no tiene activados los avisos." : r.error.message); });
+  }
+  function prenderPush(){
+    if(!pushSoportado()) return Promise.reject(new Error(esIOS() && !instalada() ? "En iPhone primero instala la página: Compartir → Agregar a inicio, y ábrela desde el ícono." : "Este navegador no recibe avisos con la página cerrada."));
+    return Notification.requestPermission().then(function(p){
+      if(p!=="granted") throw new Error("No diste permiso de notificaciones (se cambia en los ajustes del navegador).");
+      return registroSW();
+    }).then(function(reg){
+      return reg.pushManager.getSubscription().then(function(s){ return s || reg.pushManager.subscribe({ userVisibleOnly:true, applicationServerKey:llaveU8(VAPID_PUBLICA) }); });
+    }).then(guardarSuscripcion);
+  }
+  function apagarPush(){
+    return suscripcionActual().then(function(s){
+      if(!s) return;
+      return sb.from("push_suscripciones").delete().eq("endpoint", s.endpoint).eq("negocio_id", state.negocioId).then(function(){ return s.unsubscribe(); });
+    });
+  }
+  // Al cambiar los tipos en la 🔔: si este celular está suscrito, la nube se entera de los nuevos tipos.
+  function actualizarTiposPush(){ suscripcionActual().then(function(s){ if(s) guardarSuscripcion(s).catch(function(){}); }); }
+  function seccionPush(host){
+    var caja=document.createElement("div"); caja.className="av-push";
+    host.appendChild(caja);
+    function pintar(){
+      suscripcionActual().then(function(s){
+        caja.innerHTML='<label class="av-op"><span>📲 <b>Recibir los avisos aunque la página esté cerrada</b><br><small>Abonos, cierre de caja y solicitudes por aprobar (los que marques arriba)</small></span><input type="checkbox" id="avPush"'+(s?' checked':'')+'></label>'
+          +(esIOS() && !instalada() ? '<p class="av-nota">En iPhone: Compartir → <b>Agregar a inicio</b> y abre PescaFácil desde ese ícono para poder recibirlos.</p>' : '');
+        el("avPush").onchange=function(){
+          var c=this; c.disabled=true;
+          (c.checked ? prenderPush() : apagarPush()).then(function(){
+            say(c.checked ? "📲 Listo: te llegan los avisos aunque cierres la página" : "Avisos con la página cerrada apagados en este celular");
+            pintar();
+          }, function(e){ say(e.message); pintar(); });
+        };
+      });
+    }
+    pintar();
   }
 })();
 </script>
