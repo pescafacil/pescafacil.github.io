@@ -1,11 +1,11 @@
 {
-    "version":  "1.4.66",
-    "url":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.66/PescaFacil-Actualizacion-1.4.66.exe",
-    "sha256":  "c69d4f40809890a02c59b628e0bfd15a2ab6492e0fef3e3718b51ddfd225d80a",
-    "url_carni":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.66/CarniFacil-Actualizacion-1.4.66.exe",
-    "sha256_carni":  "40b28a04279884ac5319e62d3b29df21250d7e1f63c9cfddf6db72a6c74baf7c",
-    "url_pollo":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.66/PolloFacil-Actualizacion-1.4.66.exe",
-    "sha256_pollo":  "7306f6f0cb71df8862c7db7ac02d55c66091d41f9ec37838805b7000851dab55",
-    "notas":  "Protección de datos: copia de seguridad diaria CIFRADA en la nube y copias a Drive/USB cifradas (nadie puede abrirlas sin PescaFácil). Restaurar desde un archivo acepta las copias cifradas. Excel en Cierre mensual, Pedidos, Gastos y Patrimonio. El programa avisa a soporte de los errores para atenderlos antes.",
+    "version":  "1.4.67",
+    "url":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.67/PescaFacil-Actualizacion-1.4.67.exe",
+    "sha256":  "e06169680443656bc417b960ebfdaf8888418142d8c20aed02f3ab93cb85502f",
+    "url_carni":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.67/CarniFacil-Actualizacion-1.4.67.exe",
+    "sha256_carni":  "d899efa44ce41cb1610073cb1961dc49b8c9fffbb23c4ed6df21711bde0a387b",
+    "url_pollo":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.67/PolloFacil-Actualizacion-1.4.67.exe",
+    "sha256_pollo":  "f1cf0241eea9d4c4da876633556c32b0551b85acfad267b377cf3d36556d1654",
+    "notas":  "Cierre de caja desde el celular (contar billetes, Nequi, gastos y base, y queda en el computador), lectura de facturas del proveedor con una foto, gráficas en el resumen del celular, cobro de cartera por WhatsApp, avisos al celular con la página cerrada y cada acceso del celular solo ve lo que tiene permitido.",
     "fecha":  "2026-12-01"
 }
