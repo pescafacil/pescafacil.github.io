@@ -1,11 +1,11 @@
 {
-    "version":  "1.4.62",
-    "url":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.62/PescaFacil-Actualizacion-1.4.62.exe",
-    "sha256":  "d8e5689894f4cfb63c43705e869ed5f444de444be9eb60431b6eece956e759c7",
-    "url_carni":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.62/CarniFacil-Actualizacion-1.4.62.exe",
-    "sha256_carni":  "1b71632ac36098bbfbc0cf7668de8d66c6394a5deb050a1217024089aeda5963",
-    "url_pollo":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.62/PolloFacil-Actualizacion-1.4.62.exe",
-    "sha256_pollo":  "52356b7e45a70319dc501beb7438db6a62f047c4b2a6ed191e2829539506bf73",
-    "notas":  "Factura electrónica más clara y profesional: número grande, adquirente con NIT o consumidor final, subtotal e IVA, CUFE y QR más grande. Sale con el QR de una vez (espera unos segundos el CUFE de Siigo). Venta de CONTADO a nombre del cliente con la electrónica activa (clic en CRÉDITO ⇄). Transacciones con columnas ELECTRÓNICA y ESTADO DIAN. La actualización espera a que el programa se cierre para no echarse atrás.",
-    "fecha":  "2026-11-29"
+    "version":  "1.4.63",
+    "url":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.63/PescaFacil-Actualizacion-1.4.63.exe",
+    "sha256":  "c60669222457993db4694155b7f03590855bf0cd9f0f20dd01d5930a9da3919d",
+    "url_carni":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.63/CarniFacil-Actualizacion-1.4.63.exe",
+    "sha256_carni":  "96026325700d3a708503a67ce176f9fc89e247d14cb56bcd017015b95a6e2267",
+    "url_pollo":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.63/PolloFacil-Actualizacion-1.4.63.exe",
+    "sha256_pollo":  "c9fcfdb4a5d608c1fbb909fa116b57c72a486b8f45e2e332623d349920c1b43c",
+    "notas":  "ARREGLO: Nuevo viaje se quedaba cargando y cerraba el programa al poner el proveedor (también en otras listas de viaje o proveedor). Editar el código y el nombre de un viaje ya creado, con intercambio de códigos como en Productos. Tipo de viaje PASO INVENTARIO (mercancía que quedó de antes: sin proveedor ni caja). Nota crédito electrónica por devolución contra la factura. Venta: el saldo \u0027Debe\u0027 ya no tapa la forma de pago. Transacciones: columnas de factura electrónica.",
+    "fecha":  "2026-12-01"
 }
