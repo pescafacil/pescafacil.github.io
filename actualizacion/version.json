@@ -1,11 +1,11 @@
 {
-    "version":  "1.4.63",
-    "url":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.63/PescaFacil-Actualizacion-1.4.63.exe",
-    "sha256":  "c60669222457993db4694155b7f03590855bf0cd9f0f20dd01d5930a9da3919d",
-    "url_carni":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.63/CarniFacil-Actualizacion-1.4.63.exe",
-    "sha256_carni":  "96026325700d3a708503a67ce176f9fc89e247d14cb56bcd017015b95a6e2267",
-    "url_pollo":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.63/PolloFacil-Actualizacion-1.4.63.exe",
-    "sha256_pollo":  "c9fcfdb4a5d608c1fbb909fa116b57c72a486b8f45e2e332623d349920c1b43c",
-    "notas":  "ARREGLO: Nuevo viaje se quedaba cargando y cerraba el programa al poner el proveedor (también en otras listas de viaje o proveedor). Editar el código y el nombre de un viaje ya creado, con intercambio de códigos como en Productos. Tipo de viaje PASO INVENTARIO (mercancía que quedó de antes: sin proveedor ni caja). Nota crédito electrónica por devolución contra la factura. Venta: el saldo \u0027Debe\u0027 ya no tapa la forma de pago. Transacciones: columnas de factura electrónica.",
+    "version":  "1.4.64",
+    "url":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.64/PescaFacil-Actualizacion-1.4.64.exe",
+    "sha256":  "41a3822f85b802e8b8bda663f198e1c516ba7383a523be402dd9eb004161311a",
+    "url_carni":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.64/CarniFacil-Actualizacion-1.4.64.exe",
+    "sha256_carni":  "562d5654677b40a9eb591baa75be465146cedd9b835df7fbc4b18b20cf1a7a19",
+    "url_pollo":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.64/PolloFacil-Actualizacion-1.4.64.exe",
+    "sha256_pollo":  "c21f303ec720f00e3f3c8d928f91297a39915b85431b9f54648866762a39be7d",
+    "notas":  "Venta con factura electrónica: opción para que ¿ELECTRÓNICA? arranque siempre en NO (Gestión → Facturación DIAN → Configurar), el NO ya no se queda trabado y el SÍ de ¿FACTURA? ya no se monta sobre el NO. Abonos con PAGO MIXTO (parte Nequi, parte efectivo…). Configuración → Sistema → Revisar este equipo y los errores (memoria, Windows, disco y el registro de errores para enviar a soporte).",
     "fecha":  "2026-12-01"
 }
