@@ -228,6 +228,11 @@
   .tbus{width:100%; border:1px solid var(--chip-line); background:var(--surface); color:var(--ink); border-radius:11px; padding:10px 12px; font-size:.9rem; font-family:inherit}
   table.ttx{font-size:.8rem; white-space:nowrap}
   table.ttx thead th{background:#1e293b; color:#fff; text-align:left}
+  table.ttx thead th.thf{cursor:pointer; user-select:none} table.ttx thead th.thf.on{background:#b45309}
+  .fc-act .tchip{font-size:.72rem} .fc-borrar{color:#b91c1c; border-color:#fecaca}
+  .fc-lista{max-height:46vh; overflow-y:auto; border:1px solid #e2e8f0; border-radius:12px; padding:4px 0; margin-bottom:10px}
+  .fc-op{display:flex; align-items:center; gap:10px; padding:10px 12px; border-bottom:1px solid #f1f5f9; font-size:.9rem; cursor:pointer}
+  .fc-op span{flex:1} .fc-op small{color:#64748b; font-weight:700} .fc-op input{width:20px; height:20px}
   table.ttx tbody td{text-align:left; padding:8px 10px; font-weight:500}
   table.ttx tbody td:first-child{font-weight:600}
   table.ttx td.tv{text-align:right; font-weight:800}
@@ -544,6 +549,7 @@
 
   /* ===== Corregir ingreso (1.4.57) ===== */
   .ing-lin{border:1px solid var(--line); border-radius:12px; padding:10px; margin:8px 0}
+  .ing-lin.quitada{opacity:.6; background:#fef2f2; border-color:#fecaca} .ing-lin.quitada .ing-prod span{text-decoration:line-through}
   .ing-prod{font-weight:800; font-size:.9rem} .ing-prod small{display:block; font-weight:600; color:var(--muted); font-size:.72rem}
   .ing-cas{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:6px}
   .ing-cas label{font-size:.68rem; font-weight:800; color:var(--muted)} .ing-cas .hoja-in{margin-top:3px}
@@ -1262,6 +1268,68 @@
     return nuevas.concat(out);
   }
 
+  // ----- Filtros por COLUMNA en Transacciones (como el ▾ del programa): se guardan en el celular por negocio y se quedan
+  // puestos al cambiar de día o de sección hasta que se borren. -----
+  var COLS_FILTRO=["Producto","Cliente","Pago","Desde","Tipo","Viaje"];
+  function claveFiltrosTrans(){ return "pf_trans_fil_"+(state.negocioId||""); }
+  function filtrosTrans(){
+    if(state.transFil && state.transFilDe===state.negocioId) return state.transFil;
+    var f={}; try{ f=JSON.parse(localStorage.getItem(claveFiltrosTrans())||"{}")||{}; }catch(e){ f={}; }
+    state.transFil=f; state.transFilDe=state.negocioId; return f;
+  }
+  function guardarFiltrosTrans(f){
+    Object.keys(f).forEach(function(k){ if(!f[k] || !f[k].length) delete f[k]; });
+    state.transFil=f; state.transFilDe=state.negocioId;
+    try{ localStorage.setItem(claveFiltrosTrans(), JSON.stringify(f)); }catch(e){}
+  }
+  function valorColTrans(r, col){
+    if(col==="Producto") return String(r.producto || r.detalle || "");
+    if(col==="Cliente") return String(r.cliente || "") || "(sin cliente)";
+    if(col==="Pago") return String(r.pago || "");
+    if(col==="Desde") return r.pend ? "⏳ Sin sincronizar" : String(r.detalle||"").indexOf("📱 celular")>=0 ? "📱 Celular" : "💻 PC";
+    if(col==="Tipo") return String(r.tipo || "");
+    if(col==="Viaje") return String(r.viaje || "") || "(sin viaje)";
+    return "";
+  }
+  function pasaFiltrosTrans(r){
+    var f=filtrosTrans();
+    for(var k in f){ if(f[k] && f[k].length && f[k].indexOf(valorColTrans(r,k))<0) return false; }
+    return true;
+  }
+  function abrirFiltroTrans(col, todas){
+    var o=abrirHoja("Filtrar "+col), f=filtrosTrans(), puestos=(f[col]||[]).slice();
+    var cuenta={}; todas.forEach(function(r){ var v=valorColTrans(r,col); cuenta[v]=(cuenta[v]||0)+1; });
+    puestos.forEach(function(v){ if(!(v in cuenta)) cuenta[v]=0; });   // un filtro guardado que hoy no aparece también se ve
+    var valores=Object.keys(cuenta).sort(function(a,b){ return a.localeCompare(b,"es"); });
+    var marcados={}; (puestos.length ? puestos : valores).forEach(function(v){ marcados[v]=true; });
+    function pintar(q){
+      q=sinTildesG(q||"");
+      var lista=valores.filter(function(v){ return !q || sinTildesG(v).indexOf(q)>=0; });
+      el("fcLista").innerHTML = lista.length ? lista.map(function(v){
+        return '<label class="fc-op"><input type="checkbox" data-v="'+esc(v)+'"'+(marcados[v]?' checked':'')+'> <span>'+esc(v)+'</span> <small>'+cuenta[v]+'</small></label>'; }).join("")
+        : '<div class="empty">Nada con esa búsqueda.</div>';
+      Array.prototype.forEach.call(el("fcLista").querySelectorAll("input"), function(c){ c.onchange=function(){ marcados[c.dataset.v]=c.checked; }; });
+    }
+    o.hoja().innerHTML=cabHoja("▾ Filtrar por "+col.toUpperCase(), "fcX")
+      +'<input class="tbus" id="fcBus" type="search" placeholder="🔎 Buscar en la lista…">'
+      +'<div style="display:flex;gap:8px;margin:8px 0"><button class="hoja-sec" id="fcTodo" style="margin:0">☑ Todos</button><button class="hoja-sec" id="fcNada" style="margin:0">☐ Ninguno</button></div>'
+      +'<div id="fcLista" class="fc-lista"></div>'
+      +'<button class="hoja-ok" id="fcOk">Aplicar</button>'
+      +(puestos.length?'<button class="hoja-sec e-anular" id="fcQuitar">✖ Quitar el filtro de '+esc(col)+'</button>':'');
+    pintar("");
+    el("fcX").onclick=o.cerrar;
+    el("fcBus").oninput=function(){ pintar(this.value); };
+    el("fcTodo").onclick=function(){ valores.forEach(function(v){ marcados[v]=true; }); pintar(el("fcBus").value); };
+    el("fcNada").onclick=function(){ valores.forEach(function(v){ marcados[v]=false; }); pintar(el("fcBus").value); };
+    el("fcOk").onclick=function(){
+      var sel=valores.filter(function(v){ return marcados[v]; });
+      if(!sel.length){ say("Marca al menos uno (o usa Quitar el filtro)."); return; }
+      var nf=filtrosTrans(); nf[col] = sel.length===valores.length ? [] : sel;   // todos marcados = sin filtro
+      guardarFiltrosTrans(nf); o.cerrar(); pintarTrans();
+    };
+    if(puestos.length) el("fcQuitar").onclick=function(){ var nf=filtrosTrans(); delete nf[col]; guardarFiltrosTrans(nf); o.cerrar(); pintarTrans(); };
+  }
+
   function loadTrans(){
     var host=sec("trans"); host.innerHTML='<div class="loading">Cargando…</div>';
     var fecha=state.fecha;
@@ -1277,6 +1345,7 @@
   }
   function pintarTrans(){
     var host=sec("trans"), todas=state.cache.trans||[];
+    function thF(c){ var on=(filtrosTrans()[c]||[]).length; return '<th class="thf'+(on?' on':'')+'" data-fc="'+c+'">'+c+(on?' ▼':' ▾')+'</th>'; }
     // Tarjetas: mismas cuentas que el programa (no cuentan las anuladas)
     var k={contado:0,credito:0,abonos:0,kilos:0,gastos:0,pagosCom:0};
     todas.forEach(function(r){
@@ -1307,16 +1376,20 @@
     var plural={ "Todas":"Todas", "Devolución":"Devoluciones", "Pago Proveedor":"Pagos prov." };
     h+='<div class="tfil">'+tipos.map(function(t){ return '<button class="tchip'+(state.transTipo===t?' on':'')+'" data-tt="'+t+'">'+(plural[t]||t+"s")+'</button>'; }).join("")+'</div>';
     h+='<input class="tbus" id="tBus" type="search" placeholder="🔎 Buscar cliente o producto…" value="'+esc(state.transBuscar)+'">';
+    var fAct=filtrosTrans(), colsAct=Object.keys(fAct).filter(function(k){ return fAct[k]&&fAct[k].length; });
+    if(colsAct.length) h+='<div class="tfil fc-act">'+colsAct.map(function(k){ return '<button class="tchip on" data-fq="'+k+'">▼ '+esc(k)+': '+esc(fAct[k].length===1?fAct[k][0]:fAct[k].length+" marcados")+' ✕</button>'; }).join("")
+      +'<button class="tchip fc-borrar" id="fcBorrar">✖ Borrar filtros</button></div>';
     var q=state.transBuscar.toLowerCase();
     var filas=todas.filter(function(r){
       if(state.transTipo!=="Todas" && r.tipo!==state.transTipo) return false;
       if(q && (String(r.cliente)+" "+String(r.producto)+" "+String(r.detalle)).toLowerCase().indexOf(q)<0) return false;
+      if(!pasaFiltrosTrans(r)) return false;
       return true;
     });
     if(!todas.length){ h+='<div class="empty">No hay transacciones este día.</div>'; }
     else if(!filas.length){ h+='<div class="empty">Nada con ese filtro.</div>'; }
     else {
-      h+='<div class="card"><div class="tblwrap"><table class="ttx"><thead><tr><th>Hora</th><th>Producto</th><th>Kilos</th><th>Precio</th><th>Valor</th><th>Cliente</th><th>Pago</th><th>Desde</th><th>Tipo</th><th>Viaje</th></tr></thead><tbody>';
+      h+='<div class="card"><div class="tblwrap"><table class="ttx"><thead><tr><th>Hora</th>'+thF("Producto")+'<th>Kilos</th><th>Precio</th><th>Valor</th>'+thF("Cliente")+thF("Pago")+thF("Desde")+thF("Tipo")+thF("Viaje")+'</tr></thead><tbody>';
       filas.forEach(function(r){
         var delCel = r.tipo==="Venta" && String(r.detalle||"").indexOf("📱 celular")>=0;   // venta externa del celular
         var cls = (r.pend ? "pend " : "")+(r.estado==="Anulada" ? "anul" : r.marcada ? "marc" : delCel ? "cel" : r.tipo==="Abono" ? "abo" : r.tipo==="Préstamo" ? "pre"
@@ -1357,7 +1430,10 @@
         if(r) abrirEditarAbono(r, a[0]==="s" ? 0 : Number(a), a[0]==="s" ? Number(a.slice(1)) : 0);
       };
     });
-    Array.prototype.forEach.call(host.querySelectorAll(".tchip"), function(b){ b.onclick=function(){ state.transTipo=b.dataset.tt; pintarTrans(); }; });
+    Array.prototype.forEach.call(host.querySelectorAll("th.thf"), function(th){ th.onclick=function(){ abrirFiltroTrans(th.dataset.fc, todas); }; });
+    Array.prototype.forEach.call(host.querySelectorAll("[data-fq]"), function(b){ b.onclick=function(){ abrirFiltroTrans(b.dataset.fq, todas); }; });
+    if(el("fcBorrar")) el("fcBorrar").onclick=function(){ guardarFiltrosTrans({}); pintarTrans(); };
+    Array.prototype.forEach.call(host.querySelectorAll(".tchip[data-tt]"), function(b){ b.onclick=function(){ state.transTipo=b.dataset.tt; pintarTrans(); }; });
     el("atVender").onclick=function(){ irA("vext"); };
     el("atAbonar").onclick=function(){ abrirAbono(); };
     el("atGasto").onclick=function(){ abrirGasto(); };
@@ -1536,7 +1612,7 @@
     }
     if(act.indexOf("__ing")>=0){
       var desdeI=marca("_ing"); if(!desdeI){ marca("_ing", new Date().toISOString()); }
-      else sb.from("solicitud_movil").select("id,tipo,estado,resumen,error,aplicado").eq("negocio_id",neg).eq("origen","celular").in("tipo",["ingreso","usuario","gasto","devolucion","pago_proveedor","pago_comision","corregir_venta","anular_venta","editar_abono","anular_abono"]).in("estado",["aplicada","error"]).gt("aplicado",desdeI).order("aplicado",{ascending:true}).then(function(r){
+      else sb.from("solicitud_movil").select("id,tipo,estado,resumen,error,aplicado").eq("negocio_id",neg).eq("origen","celular").in("tipo",["ingreso","usuario","gasto","devolucion","pago_proveedor","pago_comision","corregir_venta","anular_venta","editar_abono","anular_abono","editar_ingreso","anular_ingreso","unificar_productos"]).in("estado",["aplicada","error"]).gt("aplicado",desdeI).order("aplicado",{ascending:true}).then(function(r){
         var filas=(r&&r.data)||[];
         filas.forEach(function(s){
           var ic = s.tipo==="usuario" ? "👤 " : s.tipo==="ingreso" ? "📥 " : "";
@@ -4003,7 +4079,12 @@
       });
     }
     pintarPermisos();
-    el("uRol").onchange=function(){ if(nuevo){ cargar(plantilla(this.value)); pintarPermisos(); } };
+    // Como en el PC: al cambiar el ROL los permisos pasan a los de ese rol (y se pueden ajustar a mano después).
+    el("uRol").onchange=function(){
+      var pl=plantilla(this.value);
+      cargar(pl); pintarPermisos();
+      say(pl.length ? "Permisos del rol "+this.options[this.selectedIndex].text+" puestos: ajústalos si quieres antes de enviar." : "Ese rol no tiene permisos por defecto: márcalos a mano.");
+    };
     el("uPlantilla").onclick=function(){
       if(!confirm("¿Poner los permisos por defecto del rol "+el("uRol").options[el("uRol").selectedIndex].text+"?")) return;
       cargar(plantilla(el("uRol").value)); pintarPermisos();
@@ -4214,6 +4295,7 @@
       var totalK=rows.reduce(function(s,r){return s+Number(r.kilos||0);},0);
       var v=vid ? lista.filter(function(x){ return x.id===vid; })[0] : null, ve=(v&&v.extra)||{};
       var h='<div class="sechead"><h2 class="sec">Inventario (posición real)</h2><button class="xls" data-xls="inventario">⬇️ Excel</button></div>';
+      if(esDueno()) h+='<button class="hoja-sec" id="invUnificar" style="margin:0 0 10px">🔗 Unificar productos repetidos</button>';
       if(lista.length){
         h+='<label class="hoja-lab" for="invViaje" style="display:block;margin:4px 0 6px">🚢 Viaje</label><select id="invViaje" class="hoja-in" style="margin-bottom:10px">'
           +'<option value="0">Todos los viajes</option>'
@@ -4226,15 +4308,92 @@
         +'<div class="tile"><div class="lab">⚖️ Kilos '+(v?'en el viaje':'en patio')+'</div><div class="val num">'+kilos(totalK)+' <small>kg</small></div></div></div>';
       if(!rows.length){ h+='<div class="empty">'+(v?'Este viaje no tiene mercancía.':'No hay inventario sincronizado.')+'</div>'; host.innerHTML=h; enlazar(); state.cache.inv=rows; return; }
       h+='<div class="card">';
-      rows.forEach(function(r){
+      rows.forEach(function(r, iR){
         var extra = v && (r.nos_deben || r.debemos) ? ' · '+kilos(r.fisico)+' físicos'+(r.nos_deben?' + '+kilos(r.nos_deben)+' prestados':'')+(r.debemos?' − '+kilos(r.debemos)+' que me prestaron':'') : '';
-        h+='<div class="row"><div class="main"><div class="name">'+esc(r.nombre)+'</div><div class="meta">'+kilos(r.kilos)+' kg disponibles'+extra+'</div></div><div class="amt num">'+money(r.valor_costo)+'</div></div>';
+        h+='<div class="row inv-p" data-n="'+esc(r.nombre)+'" style="cursor:pointer"><div class="main"><div class="name">'+esc(r.nombre)+' <span class="fbtn" aria-label="Ver lo vendido">📊</span></div><div class="meta">'+kilos(r.kilos)+' kg disponibles'+extra+'</div></div><div class="amt num">'+money(r.valor_costo)+'</div></div>';
       });
       h+='</div><div class="card"><div class="total-row"><span>Total al costo'+(v?' del viaje':'')+'</span><span class="big num">'+money(totalV)+'</span></div></div>';
       host.innerHTML=h; state.cache.inv=rows; state.cache.invNombre = v ? "inventario-"+String(v.nombre).replace(/[^\w-]+/g,"_") : "inventario";
       enlazar();
-      function enlazar(){ var s=el("invViaje"); if(s) s.onchange=function(){ state.invViaje=Number(this.value)||0; loadInventario(); }; }
+      function enlazar(){ var s=el("invViaje"); if(s) s.onchange=function(){ state.invViaje=Number(this.value)||0; loadInventario(); }; if(el("invUnificar")) el("invUnificar").onclick=abrirUnificarProductos; 
+        Array.prototype.forEach.call(host.querySelectorAll(".inv-p"), function(d){ d.onclick=function(){ abrirVendidoProducto(d.dataset.n); }; }); }
     });
+  }
+
+  // 🔗 UNIFICAR PRODUCTOS REPETIDOS (pedido del dueño: un producto creado dos veces, en uno falta y en el otro sobra).
+  // Va como solicitud "unificar_productos" {queda_id, se_va_id} y el PC pasa todo lo del repetido al que queda.
+  function abrirUnificarProductos(){
+    if(!esDueno()){ say("Solo la cuenta del dueño puede unificar productos."); return; }
+    var o=abrirHoja("Unificar productos repetidos");
+    Promise.all([cargarCatalogo(), base("inventario")]).then(function(rs){
+      var cat=rs[0]||{}, inv=((rs[1]&&rs[1].data)||[]), stock={};
+      inv.forEach(function(r){ stock[String(r.nombre).toUpperCase()]=Number(r.kilos||0); });
+      function prod(nom){ return buscarPorNombre(cat.producto||[], nom); }
+      function kg(p){ return p ? (stock[String(p.nombre).toUpperCase()]||0) : 0; }
+      o.hoja().innerHTML=cabHoja("🔗 Unificar productos repetidos", "uX")
+        +'<p class="hoja-pie" style="margin-top:0">Si un producto se creó dos veces (en uno falta y en el otro sobra), se juntan en uno: todo lo del repetido (lo que hay en cada viaje, ventas, ingresos…) pasa al que queda y el repetido se desactiva. No cambia ninguna venta ni ningún total.</p>'
+        +'<datalist id="dlProdU">'+opcionesProducto(cat.producto)+'</datalist>'
+        +'<label class="hoja-lab" for="uVa" style="color:#b91c1c">🗑 El repetido (este se va)</label><input id="uVa" class="hoja-in" list="dlProdU" autocomplete="off" placeholder="Código o nombre">'
+        +'<label class="hoja-lab" for="uQueda" style="color:#047857">✅ El que queda (recibe todo)</label><input id="uQueda" class="hoja-in" list="dlProdU" autocomplete="off" placeholder="Código o nombre">'
+        +'<div id="uVista" class="hoja-pie" style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:10px;margin-top:12px">Escoge los dos productos.</div>'
+        +'<button class="hoja-ok" id="uOk" disabled>🔗 Unificar</button>'
+        +'<p class="hoja-pie">El computador lo hace en unos minutos (tiene que estar prendido y con internet).</p>';
+      el("uX").onclick=o.cerrar;
+      function pintar(){
+        var a=prod(el("uVa").value), b=prod(el("uQueda").value), v=el("uVista"), ok=el("uOk");
+        ok.disabled=true;
+        if(!a || !b){ v.textContent="Escoge los dos productos (de la lista)."; return; }
+        if(a.id===b.id){ v.textContent="⚠️ Es el mismo producto: escoge dos distintos."; return; }
+        v.innerHTML=esc(a.nombre)+': <b>'+kilos(kg(a))+' kg</b><br>'+esc(b.nombre)+': <b>'+kilos(kg(b))+' kg</b><br><br>QUEDA: <b>'+esc(b.nombre)+'</b> con <b>'+kilos(kg(a)+kg(b))+' kg</b>. '+esc(a.nombre)+' queda inactivo.';
+        ok.disabled=false;
+      }
+      ["uVa","uQueda"].forEach(function(id){ el(id).addEventListener("change", pintar); el(id).addEventListener("input", pintar); });
+      el("uOk").onclick=function(){
+        var a=prod(el("uVa").value), b=prod(el("uQueda").value); if(!a||!b||a.id===b.id) return;
+        if(!confirm("¿Unificar "+a.nombre+" en "+b.nombre+"?\n\nTodo lo de "+a.nombre+" pasa a "+b.nombre+" y "+a.nombre+" queda inactivo.")) return;
+        var btn=this; btn.disabled=true; btn.textContent="Enviando…";
+        enviarSolicitud("unificar_productos", "Unificar "+a.nombre+" en "+b.nombre, { queda_id:b.id, se_va_id:a.id }).then(function(){
+          hojaHecha(o, "Enviado", "🔗 "+esc(b.nombre), [esc(a.nombre)+" pasa a "+esc(b.nombre)], null, null);
+        }, function(e){ btn.disabled=false; btn.textContent="🔗 Unificar"; say(e.message); });
+      };
+    }, function(e){ say("No se pudo cargar la lista de productos."); o.cerrar(); });
+  }
+
+  // 📊 Lo vendido de un producto, día por día (toca un producto en Inventario). Sale de venta_producto_dia, que el PC
+  // sube con los últimos 35 días en su envío completo (cada 30 min); hoy se actualiza en cada sincronización.
+  function abrirVendidoProducto(nombre){
+    var o=abrirHoja("Lo vendido de "+nombre), dias=Number(state.invDias||15);
+    function cargar(){
+      var desde=new Date(); desde.setDate(desde.getDate()-(dias-1));
+      var d0=desde.getFullYear()+"-"+String(desde.getMonth()+1).padStart(2,"0")+"-"+String(desde.getDate()).padStart(2,"0");
+      o.hoja().innerHTML=cabHoja("📊 "+esc(nombre), "vpX")+'<div class="loading">Cargando…</div>';
+      el("vpX").onclick=o.cerrar;
+      base("venta_producto_dia").eq("producto", nombre).gte("fecha", d0).order("fecha",{ascending:false}).then(function(res){
+        var filas=(res&&res.data)||[], tk=0, tv=0;
+        filas.forEach(function(r){ tk+=Number(r.kilos||0); tv+=Number(r.venta||0); });
+        var h=cabHoja("📊 "+esc(nombre), "vpX")
+          +'<div class="tfil" style="margin-top:0">'+[7,15,30].map(function(n){ return '<button class="tchip'+(n===dias?' on':'')+'" data-vd="'+n+'">Últimos '+n+' días</button>'; }).join("")+'</div>'
+          +'<div class="tiles mini" style="grid-template-columns:1fr 1fr 1fr"><div class="tile"><div class="lab">⚖️ Kilos</div><div class="val num">'+kilos(tk)+'</div></div>'
+          +'<div class="tile"><div class="lab">💵 Vendido</div><div class="val num">'+money(tv)+'</div></div>'
+          +'<div class="tile"><div class="lab">📅 Días con venta</div><div class="val num">'+filas.length+'</div></div></div>';
+        if(!filas.length) h+='<div class="empty">No hay ventas de este producto en esos días.</div>';
+        else {
+          h+='<div class="tblwrap"><table class="ttx"><thead><tr><th>Día</th><th style="text-align:right">Kilos</th><th style="text-align:right">Vendido</th><th style="text-align:right">$/kg prom.</th></tr></thead><tbody>';
+          filas.forEach(function(r){
+            var f=String(r.fecha||""), dt=new Date(f+"T12:00:00"), k=Number(r.kilos||0), v=Number(r.venta||0);
+            var dn=["dom","lun","mar","mié","jue","vie","sáb"][dt.getDay()];
+            h+='<tr><td>'+dn+' '+f.slice(8,10)+'/'+f.slice(5,7)+'</td><td style="text-align:right">'+kilos(k)+'</td><td class="tv">'+money(v)+'</td><td style="text-align:right">'+(k?money(v/k):'')+'</td></tr>';
+          });
+          h+='<tr style="background:#e2e8f0;font-weight:800"><td>TOTAL</td><td style="text-align:right">'+kilos(tk)+'</td><td class="tv">'+money(tv)+'</td><td style="text-align:right">'+(tk?money(tv/tk):'')+'</td></tr>';
+          h+='</tbody></table></div>';
+        }
+        h+='<p class="hoja-pie">Lo de hoy se actualiza cada vez que el computador sincroniza; los días anteriores, cada 30 minutos.</p>';
+        o.hoja().innerHTML=h;
+        el("vpX").onclick=o.cerrar;
+        Array.prototype.forEach.call(o.hoja().querySelectorAll("[data-vd]"), function(b){ b.onclick=function(){ dias=Number(b.dataset.vd); state.invDias=dias; cargar(); }; });
+      });
+    }
+    cargar();
   }
 
   // PROVEEDORES
@@ -4587,7 +4746,7 @@
   // ===================================================================================================
   // ✏️ CORREGIR / ANULAR UN INGRESO DE MERCANCÍA desde el celular (1.4.57, pedido del dueño). En Transacciones cada
   // producto de un ingreso es una fila ("Ingreso-<id>-n"); al tocar una se juntan todas las de ese ingreso y se
-  // corrigen kilos y precio de cada producto (kilos 0 = quitarlo) y la fecha. Va como solicitud "editar_ingreso" /
+  // corrige cada pesada (otro producto, kilos, precio), se quita una sola o se agrega otra, y la fecha. Va como solicitud "editar_ingreso" /
   // "anular_ingreso" y el PC la aplica con la misma corrección de Viajes (stock, cuenta del proveedor y caja).
   // ===================================================================================================
   function ingresoDeRef(ref){ var m=/^Ingreso-(\d+)-/.exec(String(ref||"")); return m?Number(m[1]):null; }
@@ -4596,52 +4755,105 @@
     if(!esDueno()){ say("Solo la cuenta del dueño puede corregir ingresos."); return; }
     if(!filas.length) return;
     var r0=filas[0], o=abrirHoja("Corregir ingreso");
-    var lineas=filas.map(function(r){ var p=precioDeTexto(r.precio); return { producto:r.producto, kilos:Number(r.kilos)||0, precio:p.precio, tipo:p.tipo, valor:Number(r.valor)||0 }; });
+    // (pedido del dueño) cada PESADA se corrige sola: otro producto, kilos o precio, 🗑 quitarla (solo esa) o ➕ agregar otra.
+    var lineas=filas.map(function(r){ var p=precioDeTexto(r.precio); return { producto:r.producto, kilos:Number(r.kilos)||0, precio:p.precio, tipo:p.tipo, tipoAntes:p.tipo, valor:Number(r.valor)||0, quitada:false, orig:true }; });
     var total=lineas.reduce(function(s,l){ return s+l.valor; },0);
-    var h=cabHoja("✏️ Corregir ingreso de mercancía", "iX")
-      +'<div class="cli-tarjeta"><div class="ct-nom">'+esc(r0.cliente)+'</div>'
-      +'<div class="ct-saldo"><span>Ingreso #'+ingresoId+' · '+esc(fechaCorta(r0.fecha))+(r0.viaje?' · '+esc(r0.viaje):'')+' · '+esc(r0.pago||'')+'</span><b>'+money(total)+'</b></div></div>';
-    lineas.forEach(function(l, i){
-      var uni = /Caja/.test(l.tipo) ? "cajas" : /Unidad/.test(l.tipo) ? "unidades" : "kilos";
-      h+='<div class="ing-lin"><div class="ing-prod">'+esc(l.producto)+' <small>antes '+kilos(l.kilos)+' '+(uni==="kilos"?"kg":uni)+(l.precio?' · '+esc(precioTexto(l.precio, l.tipo))+' '+esc(l.tipo.replace("x ","por ").toLowerCase()):' · sin precio')+'</small></div>'
-        +'<div class="ing-cas"><label>'+uni.toUpperCase()+'<input class="hoja-in" id="iK'+i+'" type="text" inputmode="decimal" autocomplete="off"></label>'
-        +'<label>PRECIO '+esc(l.tipo.replace("x ","por ").toLowerCase())+'<input class="hoja-in" id="iP'+i+'" type="text" inputmode="decimal" autocomplete="off"></label></div></div>';
-    });
-    h+='<p class="hoja-pie" style="margin-top:4px">Para quitar un producto del ingreso, ponle 0. El proveedor, crédito o contado y la caja quedan como estaban.</p>'
-      +'<label class="hoja-lab" for="iFecha">Fecha del ingreso</label><input id="iFecha" class="hoja-in" type="date" value="'+esc(r0.fecha)+'" max="'+isoToday()+'">'
-      +'<button class="hoja-ok" id="iGuardar">💾 Guardar corrección</button>'
-      +'<button class="hoja-sec e-anular" id="iAnular">🚫 Anular este ingreso</button>'
-      +'<p class="hoja-pie">El computador lo corrige en unos minutos: el inventario del viaje, la cuenta del proveedor y la caja (si fue de contado) se ajustan solos.</p>';
-    o.hoja().innerHTML=h;
-    el("iX").onclick=o.cerrar;
-    lineas.forEach(function(l, i){
-      el("iK"+i).value=String(l.kilos).replace(".",",");
-      var inp=el("iP"+i); precioCasilla(inp, function(){ return l.tipo; }); ponerPrecio(inp, l.precio);
-    });
-    el("iGuardar").onclick=function(){
-      var cambios=[], resumen=[];
-      for(var i=0;i<lineas.length;i++){
-        var k=leerNum(el("iK"+i).value), p=leerPrecio(el("iP"+i));
-        if(!(k>=0)){ say("Revisa los kilos de "+lineas[i].producto+"."); return; }
-        cambios.push({ producto:lineas[i].producto, kilos_antes:lineas[i].kilos, kilos:Math.round((k||0)*100)/100, precio:p||0 });
-        if(k!==lineas[i].kilos || Math.abs((p||0)-lineas[i].precio)>0.0005) resumen.push(lineas[i].producto+" "+kilos(lineas[i].kilos)+"→"+kilos(k||0));
+    var fechaSel=r0.fecha;
+    cargarCatalogo().catch(function(){ return {}; }).then(function(cat){
+      cat=cat||{};
+      function prodDe(nom){ return buscarPorNombre(cat.producto||[], nom); }
+      function tipoDeProd(nom){ var p=prodDe(nom), u=p&&p.extra&&p.extra.unidad; return u ? "x "+u : "x Arroba"; }
+      function porTxt(t){ return String(t||"x Arroba").replace("x ","por ").toLowerCase(); }
+      function pintar(){
+        var h=cabHoja("✏️ Corregir ingreso de mercancía", "iX")
+          +'<div class="cli-tarjeta"><div class="ct-nom">'+esc(r0.cliente)+'</div>'
+          +'<div class="ct-saldo"><span>Ingreso #'+ingresoId+' · '+esc(fechaCorta(r0.fecha))+(r0.viaje?' · '+esc(r0.viaje):'')+' · '+esc(r0.pago||'')+'</span><b>'+money(total)+'</b></div></div>'
+          +'<datalist id="dlProdIE">'+opcionesProducto(cat.producto)+'</datalist>';
+        lineas.forEach(function(l, i){
+          var uni = /Caja/.test(l.tipo) ? "cajas" : /Unidad/.test(l.tipo) ? "unidades" : "kilos";
+          h+='<div class="ing-lin'+(l.quitada?' quitada':'')+'"><div class="ing-prod" style="display:flex;justify-content:space-between;gap:8px;align-items:center">'
+            +'<span>'+(l.orig?'Pesada '+(i+1)+' <small>antes '+esc(l.producto)+' · '+kilos(l.kilos)+' '+(uni==="kilos"?"kg":uni)+(l.precio?' · '+esc(precioTexto(l.precio, l.tipoAntes))+' '+esc(porTxt(l.tipoAntes)):' · sin precio')+'</small>':'➕ Pesada nueva')+'</span>'
+            +'<button type="button" class="hoja-sec" data-q="'+i+'" style="width:auto;margin:0;padding:4px 10px">'+(l.quitada?'↩️ Volver':'🗑 Quitar')+'</button></div>'
+            +(l.quitada?'<div class="hoja-pie" style="margin:4px 0">Esta pesada sale del ingreso.</div>'
+              :'<label class="hoja-lab" style="margin:6px 0 4px">PRODUCTO</label><input class="hoja-in" id="iN'+i+'" list="dlProdIE" autocomplete="off">'
+              +'<div class="ing-cas"><label>'+uni.toUpperCase()+'<input class="hoja-in" id="iK'+i+'" type="text" inputmode="decimal" autocomplete="off"></label>'
+              +'<label>PRECIO '+esc(porTxt(l.tipo))+'<input class="hoja-in" id="iP'+i+'" type="text" inputmode="decimal" autocomplete="off"></label></div>')
+            +'</div>';
+        });
+        h+='<button type="button" class="hoja-sec" id="iAgregar">➕ Agregar otra pesada</button>'
+          +'<p class="hoja-pie" style="margin-top:4px">El proveedor, crédito o contado y la caja quedan como estaban.</p>'
+          +'<label class="hoja-lab" for="iFecha">Fecha del ingreso</label><input id="iFecha" class="hoja-in" type="date" value="'+esc(fechaSel)+'" max="'+isoToday()+'">'
+          +'<button class="hoja-ok" id="iGuardar">💾 Guardar corrección</button>'
+          +'<button class="hoja-sec e-anular" id="iAnular">🚫 Anular todo el ingreso</button>'
+          +'<p class="hoja-pie">El computador lo corrige en unos minutos: el inventario del viaje, la cuenta del proveedor y la caja (si fue de contado) se ajustan solos.</p>';
+        o.hoja().innerHTML=h;
+        el("iX").onclick=o.cerrar;
+        el("iFecha").onchange=function(){ fechaSel=this.value||r0.fecha; };
+        lineas.forEach(function(l, i){
+          if(l.quitada) return;
+          var n=el("iN"+i); n.value = l.nombreNuevo!=null ? l.nombreNuevo : (l.orig?l.producto:"");
+          n.addEventListener("input", function(){ l.nombreNuevo=n.value; });
+          n.addEventListener("change", function(){
+            l.nombreNuevo=n.value;
+            // Otro producto: su precio va en la unidad de ESE producto.
+            var t=tipoDeProd(n.value);
+            if(prodDe(n.value) && t!==l.tipo){ guardarCasillas(); l.tipo=t; pintar(); }
+          });
+          var k=el("iK"+i); k.value = l.kilosNuevo!=null ? l.kilosNuevo : (l.orig?String(l.kilos).replace(".",","):"");
+          k.addEventListener("input", function(){ l.kilosNuevo=k.value; });
+          var inp=el("iP"+i); precioCasilla(inp, function(){ return l.tipo; });
+          if(l.precioNuevo!=null) ponerPrecio(inp, l.precioNuevo); else if(l.orig) ponerPrecio(inp, l.precio);
+          inp.addEventListener("input", function(){ l.precioNuevo=leerPrecio(inp); });
+        });
+        Array.prototype.forEach.call(o.hoja().querySelectorAll("[data-q]"), function(b){ b.onclick=function(){
+          guardarCasillas(); var q=Number(b.dataset.q), l=lineas[q];
+          if(!l.orig) lineas.splice(q,1); else l.quitada=!l.quitada;
+          pintar();
+        }; });
+        el("iAgregar").onclick=function(){ guardarCasillas(); lineas.push({ producto:"", kilos:0, precio:0, tipo:"x Arroba", valor:0, quitada:false, orig:false }); pintar(); var n=el("iN"+(lineas.length-1)); if(n) n.focus(); };
+        el("iGuardar").onclick=guardar;
+        el("iAnular").onclick=anular;
       }
-      if(!cambios.some(function(c){ return c.kilos>0; })){ say("Si quitas todos los productos, mejor anula el ingreso."); return; }
-      var f=el("iFecha").value||r0.fecha;
-      if(!resumen.length && f===r0.fecha){ say("No cambiaste nada."); return; }
-      var btn=this; btn.disabled=true; btn.textContent="Enviando…";
-      enviarSolicitud("editar_ingreso", "Corregir ingreso #"+ingresoId+" de "+r0.cliente+(resumen.length?": "+resumen.join(", "):"")+(f!==r0.fecha?" · fecha "+fechaCorta(f):""),
-        { ingreso_id:ingresoId, fecha:f, lineas:cambios }).then(function(){
-        hojaHecha(o, "Corrección enviada", "Ingreso #"+ingresoId, [esc(r0.cliente), resumen.length?esc(resumen.join(" · ")):"Fecha: "+esc(fechaCorta(f))], null, null);
-      }, function(e){ btn.disabled=false; btn.textContent="💾 Guardar corrección"; say(e.message); });
-    };
-    el("iAnular").onclick=function(){
-      if(!confirm("¿Anular el ingreso #"+ingresoId+" de "+r0.cliente+" ("+money(total)+")?\n\nSale esa mercancía del inventario del viaje y se le quita a la cuenta del proveedor (o la plata vuelve a la caja si fue de contado).")) return;
-      var btn=this; btn.disabled=true; btn.textContent="Enviando…";
-      enviarSolicitud("anular_ingreso", "Anular ingreso #"+ingresoId+" de "+r0.cliente+" ("+money(total)+")", { ingreso_id:ingresoId }).then(function(){
-        hojaHecha(o, "Anulación enviada", "Ingreso #"+ingresoId, [esc(r0.cliente)+": sale la mercancía y se ajusta su cuenta"], null, null);
-      }, function(e){ btn.disabled=false; btn.textContent="🚫 Anular este ingreso"; say(e.message); });
-    };
+      function guardarCasillas(){
+        lineas.forEach(function(l, i){ if(l.quitada || !el("iN"+i)) return; l.nombreNuevo=el("iN"+i).value; l.kilosNuevo=el("iK"+i).value; var p=el("iP"+i); if(p && p.value.trim()) l.precioNuevo=leerPrecio(p); });
+      }
+      function guardar(){
+        guardarCasillas();
+        var cambios=[], resumen=[], quedan=0;
+        for(var i=0;i<lineas.length;i++){
+          var l=lineas[i];
+          if(l.quitada){ cambios.push({ producto:l.producto, kilos_antes:l.kilos, kilos:0, precio:l.precio }); resumen.push("quita "+l.producto+" "+kilos(l.kilos)); continue; }
+          var nom=String(l.nombreNuevo!=null?l.nombreNuevo:l.producto).trim(), k=leerNum(l.kilosNuevo!=null?l.kilosNuevo:String(l.kilos)), p=l.precioNuevo!=null?l.precioNuevo:l.precio;
+          if(!nom){ say("Falta el producto de la pesada "+(i+1)+"."); return; }
+          if(!(k>0)){ say("Revisa los kilos de "+nom+" (para sacarla usa 🗑 Quitar)."); return; }
+          k=Math.round(k*100)/100; quedan++;
+          var pr=prodDe(nom), ref = pr ? { producto_id:pr.id } : { producto_id:0, producto_nuevo:{ nombre:nom.toUpperCase(), unidad:String(l.tipo||"x Arroba").replace("x ","") } };
+          if(!l.orig){ cambios.push(Object.assign({ agregar:true, kilos:k, precio:p||0 }, ref)); resumen.push("agrega "+(pr?pr.nombre:nom.toUpperCase())+" "+kilos(k)); continue; }
+          var otro = String(pr?pr.nombre:nom).toUpperCase()!==String(l.producto).toUpperCase();
+          var c={ producto:l.producto, kilos_antes:l.kilos, kilos:k, precio:p||0 }; if(otro) c.cambiar_a=ref;
+          cambios.push(c);
+          if(otro) resumen.push(l.producto+" → "+(pr?pr.nombre:nom.toUpperCase()));
+          if(Math.abs(k-l.kilos)>0.001) resumen.push(l.producto+" "+kilos(l.kilos)+"→"+kilos(k)+" kg");
+          if(Math.abs((p||0)-l.precio)>0.0005) resumen.push(l.producto+" precio "+precioTexto(l.precio,l.tipoAntes)+"→"+precioTexto(p||0,l.tipo));
+        }
+        if(!quedan){ say("Si quitas todas las pesadas, mejor anula el ingreso."); return; }
+        var f=fechaSel||r0.fecha;
+        if(!resumen.length && f===r0.fecha){ say("No cambiaste nada."); return; }
+        var btn=el("iGuardar"); btn.disabled=true; btn.textContent="Enviando…";
+        enviarSolicitud("editar_ingreso", "Corregir ingreso #"+ingresoId+" de "+r0.cliente+(resumen.length?": "+resumen.join(", "):"")+(f!==r0.fecha?" · fecha "+fechaCorta(f):""),
+          { ingreso_id:ingresoId, fecha:f, lineas:cambios }).then(function(){
+          hojaHecha(o, "Corrección enviada", "Ingreso #"+ingresoId, [esc(r0.cliente), resumen.length?esc(resumen.join(" · ")):"Fecha: "+esc(fechaCorta(f))], null, null);
+        }, function(e){ btn.disabled=false; btn.textContent="💾 Guardar corrección"; say(e.message); });
+      }
+      function anular(){
+        if(!confirm("¿Anular TODO el ingreso #"+ingresoId+" de "+r0.cliente+" ("+money(total)+")?\n\nSale esa mercancía del inventario del viaje y se le quita a la cuenta del proveedor (o la plata vuelve a la caja si fue de contado).\n\nPara sacar solo una pesada usa 🗑 Quitar.")) return;
+        var btn=el("iAnular"); btn.disabled=true; btn.textContent="Enviando…";
+        enviarSolicitud("anular_ingreso", "Anular ingreso #"+ingresoId+" de "+r0.cliente+" ("+money(total)+")", { ingreso_id:ingresoId }).then(function(){
+          hojaHecha(o, "Anulación enviada", "Ingreso #"+ingresoId, [esc(r0.cliente)+": sale la mercancía y se ajusta su cuenta"], null, null);
+        }, function(e){ btn.disabled=false; btn.textContent="🚫 Anular todo el ingreso"; say(e.message); });
+      }
+      pintar();
+    });
   }
 })();
 </script>
