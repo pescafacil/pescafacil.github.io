@@ -1,11 +1,11 @@
 {
-    "version":  "1.4.69",
-    "url":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.69/PescaFacil-Actualizacion-1.4.69.exe",
-    "sha256":  "7c55a09869b116e53a25970700be9e5403dd8afe2d4affe3c26e37bb262f4237",
-    "url_carni":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.69/CarniFacil-Actualizacion-1.4.69.exe",
-    "sha256_carni":  "3e7008f565e70d8553fc24b6930c17b6cc92bddbf9f35245c63e5d6f98957fcd",
-    "url_pollo":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.69/PolloFacil-Actualizacion-1.4.69.exe",
-    "sha256_pollo":  "642a20072f6b1588c612f56c604c5b98daac77091cdf4f219f77e4e4cd73a99a",
-    "notas":  "Autoguardado de Ingreso rápido y Nuevo viaje (si se cierra, al abrir se recupera); N° de factura y detalle en Nuevo viaje e Ingreso, y N° de factura en Ingreso por camión; Transacciones cambia de día más rápido y sin parpadeo; unificar productos también pasa tiquetes por cobrar, borradores, mínimo y precios; copia de respaldos en Google Drive (G:) va a Mi unidad; restaurar un respaldo reinicia el programa; la base ocupada un momento ya no sale como error",
+    "version":  "1.4.70",
+    "url":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.70/PescaFacil-Actualizacion-1.4.70.exe",
+    "sha256":  "3ad6df30b1e94801f307b7bec7b3c925359d4f1c7848d37d2e5e556c67843b0f",
+    "url_carni":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.70/CarniFacil-Actualizacion-1.4.70.exe",
+    "sha256_carni":  "99853dc2a24d97b7cac252fdbb9d0713ac6e0f461c87a2449909f4302bdd7376",
+    "url_pollo":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.70/PolloFacil-Actualizacion-1.4.70.exe",
+    "sha256_pollo":  "091e1156fe6b4ec833cd2465380355a44bbcf1f162ab03750ba788906bb4dbab",
+    "notas":  "El pago mixto se puede escoger antes de poner los productos o el valor (venta, venta rápida, abono y editar factura); al guardar revisa que lo anotado no se pase del total",
     "fecha":  "2026-12-02"
 }
