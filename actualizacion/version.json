@@ -1,11 +1,11 @@
 {
-    "version":  "1.4.68",
-    "url":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.68/PescaFacil-Actualizacion-1.4.68.exe",
-    "sha256":  "87b25c4ac55b32d43afec642fef3e94df966d09fbe10506c144c7892a7978303",
-    "url_carni":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.68/CarniFacil-Actualizacion-1.4.68.exe",
-    "sha256_carni":  "0759b52c974003c1d199954818947e852caa27b6e4fd22182b20bce8129ed31a",
-    "url_pollo":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.68/PolloFacil-Actualizacion-1.4.68.exe",
-    "sha256_pollo":  "0e933f2c648e3fe131cdbe9a4ffda46ae2edbdadbc3d4ccde50bc8b7c4818a3d",
-    "notas":  "Proveedores y clientes por facturas (como Siigo): N° de factura en el ingreso, pagar o abonar a una factura o repartido de la más vieja a la más nueva, días pendiente y estado; se escoge con el engranaje (todos, solo algunos o como siempre). Se ve QUIÉN hizo cada movimiento, mínimo de inventario con alerta, gasto con camión aparte del viaje, y en el celular ingresos y movimientos por día de cada producto y el estado de cuenta de proveedores.",
-    "fecha":  "2026-12-01"
+    "version":  "1.4.69",
+    "url":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.69/PescaFacil-Actualizacion-1.4.69.exe",
+    "sha256":  "7c55a09869b116e53a25970700be9e5403dd8afe2d4affe3c26e37bb262f4237",
+    "url_carni":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.69/CarniFacil-Actualizacion-1.4.69.exe",
+    "sha256_carni":  "3e7008f565e70d8553fc24b6930c17b6cc92bddbf9f35245c63e5d6f98957fcd",
+    "url_pollo":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.69/PolloFacil-Actualizacion-1.4.69.exe",
+    "sha256_pollo":  "642a20072f6b1588c612f56c604c5b98daac77091cdf4f219f77e4e4cd73a99a",
+    "notas":  "Autoguardado de Ingreso rápido y Nuevo viaje (si se cierra, al abrir se recupera); N° de factura y detalle en Nuevo viaje e Ingreso, y N° de factura en Ingreso por camión; Transacciones cambia de día más rápido y sin parpadeo; unificar productos también pasa tiquetes por cobrar, borradores, mínimo y precios; copia de respaldos en Google Drive (G:) va a Mi unidad; restaurar un respaldo reinicia el programa; la base ocupada un momento ya no sale como error",
+    "fecha":  "2026-12-02"
 }
