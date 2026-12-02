@@ -3219,6 +3219,7 @@
         +(clientes.length ? '' : '<p class="hoja-pie" style="color:#b45309">⚠️ El computador todavía no ha subido los clientes a la nube (se suben cuando el programa está abierto con internet). Puedes escribir el nombre exacto del cliente.</p>')
         +'<div id="aTarjeta" class="cli-tarjeta" hidden></div>'
         +'<div id="aResto" class="hoja-off">'
+        +'<div id="aFacBox" hidden><label class="hoja-lab" for="aFac">Aplicar a</label><select id="aFac" class="hoja-in"></select></div>'
         +'<label class="hoja-lab" for="aMonto">Valor del abono</label>'
         +'<div class="monto-caja"><span>$</span><input id="aMonto" type="text" inputmode="numeric" placeholder="0" autocomplete="off"></div>'
         +'<div class="rapidos"><button type="button" id="aTodo">Todo</button><button type="button" id="aMitad">Mitad</button></div>'
@@ -3236,6 +3237,25 @@
       // Lo que debe = lo que subió el PC + lo hecho desde el celular que el PC aún no registra (⏳).
       function saldo(){ return elegido && elegido.extra ? Number(elegido.extra.saldo||0) + ((efA[Number(elegido.id)]||{}).delta||0) : 0; }
       function monto(){ return leerPlata(el("aMonto").value); }
+      // 1.4.69 (pedido del dueño): si el cliente va POR FACTURAS, escoger a cuál factura va el abono (o repartirlo de la
+      // más vieja a la más nueva, como siempre). Las facturas las sube el PC (factura_cuenta).
+      var facturas=[], facSel=null;
+      function cargarFacturasCli(c){
+        facturas=[]; el("aFacBox").hidden=true;
+        if(c.sinCatalogo || !Number(c.id)) return;
+        cargarFacturasCuenta("C", Number(c.id)).then(function(fs){
+          if(elegido!==c) return;
+          facturas=fs.filter(function(x){ return Number(x.pendiente||0)>=1 && x.clave!=="S"; }).sort(function(a,b){ return String(a.fecha).localeCompare(String(b.fecha)); });
+          if(!facturas.length){ facSel=null; return; }
+          var sel=el("aFac");
+          sel.innerHTML='<option value="">Repartir: de la más vieja a la más nueva</option>'+facturas.map(function(x){
+            return '<option value="'+esc(x.clave)+'">'+esc(tituloFactura(x,"C"))+' · falta '+money(x.pendiente)+' · '+Number(x.dias||0)+' días</option>'; }).join("");
+          var quiere = fac && fac.ventaId ? "V"+fac.ventaId : (facSel ? facSel.clave : "");
+          var ya = quiere ? facturas.filter(function(x){ return x.clave===quiere; })[0] : null;
+          facSel=ya||null; sel.value=ya?ya.clave:"";
+          el("aFacBox").hidden=false; pintar();
+        });
+      }
       function pintar(){
         var m=monto(), s=saldo();
         el("aResto").classList.toggle("hoja-off", !elegido);
@@ -3244,6 +3264,7 @@
         else if(s-m===0){ q.innerHTML="✅ Queda a <b>PAZ Y SALVO</b>"; q.className="queda ok"; }
         else if(s-m<0){ q.innerHTML="Queda con saldo a favor de <b>"+money(m-s)+"</b>"; q.className="queda aviso"; }
         else { q.innerHTML="Queda debiendo <b>"+money(s-m)+"</b>"; q.className="queda"; }
+        if(elegido && m && facSel){ var fp=Number(facSel.pendiente||0); q.innerHTML+='<br>🧾 '+esc(tituloFactura(facSel,"C"))+': '+(m>=fp-0.5?'<b>queda PAGADA</b>'+(m>fp+0.5?' (lo que sobra, '+money(m-fp)+', se reparte en las demás)':''):'le queda faltando <b>'+money(fp-m)+'</b>'); }
         var b=el("aGuardar");
         b.disabled = !(elegido && m>0);
         b.textContent = !elegido ? "Elige el cliente" : !m ? "Escribe el valor" : "💾 Registrar abono de "+money(m);
@@ -3257,9 +3278,9 @@
         el("aTarjeta").innerHTML='<div class="ct-nom">'+(x.codigo?'<span class="ct-cod">'+esc(x.codigo)+'</span>':'')+esc(c.nombre)+'</div>'
           +(c.sinCatalogo ? '<div class="ct-saldo"><span>Saldo</span><b>lo calcula el PC</b></div>' : '<div class="ct-saldo"><span>'+(s<0?"Saldo a favor":"Debe hoy")+'</span><b>'+money(Math.abs(s))+'</b></div>')
           +(efA[Number(c.id)] ? '<div class="queda">⏳ Incluye cambios del celular que el computador todavía no registra.</div>' : '')
-          +(fac?'<div class="queda aviso">🧾 Abonando a <b>'+esc(fac.titulo)+'</b> · le falta <b>'+money(fac.pendiente)+'</b></div>':'')
           +'<button type="button" class="ct-cambiar" id="aCambiar">Cambiar</button>';
-        el("aCambiar").onclick=function(){ elegido=null; el("aTarjeta").hidden=true; el("aBuscar").hidden=false; el("aCli").value=""; el("aCli").focus(); pintar(); };
+        cargarFacturasCli(c);
+        el("aCambiar").onclick=function(){ elegido=null; facSel=null; fac=null; el("aFacBox").hidden=true; el("aTarjeta").hidden=true; el("aBuscar").hidden=false; el("aCli").value=""; el("aCli").focus(); pintar(); };
         pintar();
         setTimeout(function(){ el("aMonto").focus(); }, 60);
       }
@@ -3281,17 +3302,24 @@
         b.onclick=function(){ caja=b.dataset.c; Array.prototype.forEach.call(el("aCajas").querySelectorAll("button"), function(x){ x.classList.toggle("on", x===b); }); };
       });
       el("aNotaBtn").onclick=function(){ this.hidden=true; el("aNota").hidden=false; el("aNota").focus(); };
+      el("aFac").onchange=function(){
+        var k=this.value; facSel=k ? facturas.filter(function(x){ return x.clave===k; })[0]||null : null;
+        if(facSel) el("aMonto").value=Math.round(Number(facSel.pendiente||0)).toLocaleString("es-CO");
+        pintar();
+      };
       el("aGuardar").onclick=function(){
         var c=elegido, m=monto(), nota=el("aNota").value.trim(), fecha=leerFecha("aFecha");
         if(!c || !(m>0)) return;
         var s=saldo();
-        var resumen="Abono de "+c.nombre+": "+money(m)+" · "+nombreCaja(caja)+(nota?" · "+nota:"")+textoFecha(fecha);
+        var tf = facSel ? tituloFactura(facSel,"C") : (fac ? fac.titulo : "");
+        var vId = facSel ? Number(String(facSel.clave).slice(1)) : (fac && fac.ventaId ? fac.ventaId : null);
+        var resumen="Abono de "+c.nombre+(tf?" ("+tf+")":"")+": "+money(m)+" · "+nombreCaja(caja)+(nota?" · "+nota:"")+textoFecha(fecha);
         var btn=this; btn.disabled=true; btn.textContent="Enviando…";
         sb.auth.getSession().then(function(ss){
           var email=(ss.data&&ss.data.session&&ss.data.session.user&&ss.data.session.user.email)||"";
           return sb.from("solicitud_movil").insert({
             negocio_id:state.negocioId, origen:"celular", tipo:"abono", estado:"aprobada", creado_por:email, resumen:resumen,
-            datos:{ cliente_id:Number(c.id)||0, cliente_nombre: c.sinCatalogo ? c.nombre : "", monto:m, caja:caja, nota:nota||(fac?fac.titulo:""), fecha:fecha, venta_id: fac ? fac.ventaId : null }
+            datos:{ cliente_id:Number(c.id)||0, cliente_nombre: c.sinCatalogo ? c.nombre : "", monto:m, caja:caja, nota:nota||tf, fecha:fecha, venta_id: vId||null }
           });
         }).then(function(res){
           if(res.error){
