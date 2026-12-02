@@ -2788,6 +2788,7 @@
         +'<datalist id="dlProvP">'+opcionesProveedor(provs)+'</datalist></div>'
         +'<div id="pTarjeta" class="cli-tarjeta" hidden></div>'
         +'<div id="pResto" class="hoja-off">'
+        +'<div id="pFacBox" hidden><label class="hoja-lab" for="pFac">Aplicar a</label><select id="pFac" class="hoja-in"></select></div>'
         +'<label class="hoja-lab" for="pMonto">Valor del pago</label>'+montoHTML("pMonto")
         +'<div class="rapidos"><button type="button" id="pTodo">Todo</button><button type="button" id="pMitad">Mitad</button></div>'
         +'<div id="pQueda" class="queda"></div>'
@@ -2800,6 +2801,22 @@
         +'<p class="hoja-pie">El computador lo registra en unos minutos: baja lo que le debes y, si sale de una caja, va a PAGOS del cierre.</p>';
       el("pX").onclick=o.cerrar;
       function saldo(){ return elegido && elegido.extra ? Number(elegido.extra.saldo||0) : 0; }
+      // 1.4.69 (pedido del dueño): si el proveedor va POR FACTURAS, escoger a cuál factura va el pago (o repartirlo de la
+      // más vieja a la más nueva, como siempre). Las facturas las sube el PC (factura_cuenta).
+      var facturas=[], facSel=fac||null;
+      function cargarFacturas(p){
+        facturas=[]; el("pFacBox").hidden=true;
+        cargarFacturasCuenta("P", Number(p.id)).then(function(fs){
+          if(elegido!==p) return;
+          facturas=fs.filter(function(x){ return Number(x.pendiente||0)>=1; }).sort(function(a,b){ return String(a.fecha).localeCompare(String(b.fecha)); });
+          if(!facturas.length){ facSel=null; return; }
+          var sel=el("pFac");
+          sel.innerHTML='<option value="">Repartir: de la más vieja a la más nueva</option>'+facturas.map(function(x){
+            return '<option value="'+esc(x.clave)+'">'+esc(tituloFactura(x,"P"))+' · falta '+money(x.pendiente)+' · '+Number(x.dias||0)+' días</option>'; }).join("");
+          var ya = facSel ? facturas.filter(function(x){ return x.clave===facSel.clave; })[0] : null; facSel=ya||null; sel.value=ya?ya.clave:""; pintar();
+          el("pFacBox").hidden=false;
+        });
+      }
       function pintar(){
         var m=leerPlata(el("pMonto").value), s=saldo();
         el("pResto").classList.toggle("hoja-off", !elegido);
@@ -2808,6 +2825,7 @@
         else if(Math.round(s-m)===0){ q.innerHTML="✅ Le quedas debiendo <b>$0</b>"; q.className="queda ok"; }
         else if(s-m<0){ q.innerHTML="Le quedas con saldo a favor de <b>"+money(m-s)+"</b>"; q.className="queda aviso"; }
         else { q.innerHTML="Le quedas debiendo <b>"+money(s-m)+"</b>"; q.className="queda"; }
+        if(elegido && m && facSel){ var fp=Number(facSel.pendiente||0); q.innerHTML+='<br>🧾 '+esc(tituloFactura(facSel,"P"))+': '+(m>=fp-0.5?'<b>queda PAGADA</b>'+(m>fp+0.5?' (lo que sobra, '+money(m-fp)+', se reparte en las demás)':''):'le queda faltando <b>'+money(fp-m)+'</b>'); }
         var b=el("pGuardar"); b.disabled=!(elegido && m>0);
         b.textContent = !elegido ? "Elige el proveedor" : !m ? "Escribe el valor" : "💾 Registrar pago de "+money(m);
         el("pTodo").hidden=!(elegido && s>0); el("pMitad").hidden=!(elegido && s>1);
@@ -2817,13 +2835,18 @@
         el("pBuscar").hidden=true; el("pTarjeta").hidden=false;
         el("pTarjeta").innerHTML='<div class="ct-nom">'+(x.codigo?'<span class="ct-cod">'+esc(x.codigo)+'</span>':'')+esc(p.nombre)+'</div>'
           +'<div class="ct-saldo"><span>'+(s<0?"Saldo a mi favor":"Le debo")+'</span><b>'+money(Math.abs(s))+'</b></div>'
-          +(fac?'<div class="queda aviso">🧾 Pagando <b>'+esc(fac.titulo)+'</b> · le falta <b>'+money(fac.pendiente)+'</b></div>':'')
           +'<button type="button" class="ct-cambiar" id="pCambiar">Cambiar</button>';
-        el("pCambiar").onclick=function(){ elegido=null; el("pTarjeta").hidden=true; el("pBuscar").hidden=false; el("pProv").value=""; el("pProv").focus(); pintar(); };
+        cargarFacturas(p);
+        el("pCambiar").onclick=function(){ elegido=null; facSel=null; el("pFacBox").hidden=true; el("pTarjeta").hidden=true; el("pBuscar").hidden=false; el("pProv").value=""; el("pProv").focus(); pintar(); };
         pintar(); setTimeout(function(){ el("pMonto").focus(); }, 60);
       }
       el("pProv").addEventListener("change", function(){ var p=buscarPorNombre(provs, this.value); if(p) elegir(p); });
       conectarMonto("pMonto", pintar);
+      el("pFac").onchange=function(){
+        var k=this.value; facSel=k ? facturas.filter(function(x){ return x.clave===k; })[0]||null : null;
+        if(facSel){ ponerMonto("pMonto", Number(facSel.pendiente||0)); }
+        pintar();
+      };
       el("pTodo").onclick=function(){ ponerMonto("pMonto", saldo()); pintar(); };
       el("pMitad").onclick=function(){ ponerMonto("pMonto", saldo()/2); pintar(); };
       conectarSegm("pCajas", function(c){ caja=c; });
@@ -2831,9 +2854,10 @@
       el("pGuardar").onclick=function(){
         var p=elegido, m=leerPlata(el("pMonto").value), nota=el("pNota").value.trim(), fecha=leerFecha("pFecha");
         if(!p || !(m>0)) return;
-        var resumen="Pago a "+p.nombre+(fac?" ("+fac.titulo+")":"")+": "+money(m)+" · "+(caja?nombreCaja(caja):"por fuera de caja")+(nota?" · "+nota:"")+textoFecha(fecha);
+        var tf = facSel ? (facSel.titulo || tituloFactura(facSel,"P")) : "";
+        var resumen="Pago a "+p.nombre+(tf?" ("+tf+")":"")+": "+money(m)+" · "+(caja?nombreCaja(caja):"por fuera de caja")+(nota?" · "+nota:"")+textoFecha(fecha);
         var btn=this; btn.disabled=true; btn.textContent="Enviando…";
-        enviarSolicitud("pago_proveedor", resumen, { proveedor_id:Number(p.id), monto:m, caja:caja, nota:nota||(fac?fac.titulo:""), fecha:fecha, factura_clave: fac?fac.clave:"" }).then(function(){
+        enviarSolicitud("pago_proveedor", resumen, { proveedor_id:Number(p.id), monto:m, caja:caja, nota:nota||tf, fecha:fecha, factura_clave: facSel?facSel.clave:"" }).then(function(){
           var queda=saldo()-m;
           hojaHecha(o, "Pago enviado", money(m), [esc(p.nombre)+" · "+esc(caja?nombreCaja(caja):"Por fuera de caja"), "Le quedas debiendo: <b>"+money(Math.max(0,queda))+"</b>"], null, null);
         }, function(e){ btn.disabled=false; pintar(); say(e.message); });
