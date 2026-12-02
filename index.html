@@ -612,6 +612,9 @@
 .inv-bajo{ border-color:var(--bad); background:var(--bad-bg); color:var(--bad) }
 .vp-tabla tr.vp-dia{ cursor:pointer }
 .vp-tabla .chev{ color:var(--muted); text-align:right }
+
+/* 1.4.69: al cambiar de día lo de antes queda atenuado mientras llega el nuevo (no se encoge la página) */
+.recargando{opacity:.5;pointer-events:none;transition:opacity .12s}
 </style>
 </head>
 <body>
@@ -1410,18 +1413,36 @@
     if(puestos.length) el("fcQuitar").onclick=function(){ var nf=filtrosTrans(); delete nf[col]; guardarFiltrosTrans(nf); o.cerrar(); pintarTrans(); };
   }
 
+  // 1.4.69 (pedido del dueño: "al cambiar de día se mueve todo"): antes la sección entera pasaba a "Cargando…" (la
+  // página se encogía y volvía a crecer) al cambiar de día y cada 30 s con el de hoy. Ahora: un día ya visto sale AL
+  // INSTANTE de la memoria y se actualiza por detrás; uno nuevo deja lo de antes atenuado mientras llega; la recarga
+  // del mismo día no se nota (y conserva el desplazamiento). Los filtros (tipo, buscar, columnas) siguen como estaban.
+  // Además se trae de una vez el día anterior para que ◀ sea inmediato.
   function loadTrans(){
-    var host=sec("trans"); host.innerHTML='<div class="loading">Cargando…</div>';
-    var fecha=state.fecha;
+    var host=sec("trans"), fecha=state.fecha;
+    var dias=state.cache.transDia||(state.cache.transDia={});
+    var mismo = state.transPintada===fecha && host.querySelector(".tiles");
+    if(!mismo){
+      if(dias[fecha]){ state.cache.trans=conPendientes(dias[fecha], state.cache.transPend||[], state.cache.transCat||{}, fecha); pintarTrans(); state.transPintada=fecha; }
+      else if(host.querySelector(".tiles")) host.classList.add("recargando");
+      else host.innerHTML='<div class="loading">Cargando…</div>';
+    }
     Promise.all([
       base("transacciones").eq("fecha", fecha).order("momento",{ascending:false}),
       cargarPendientes(), cargarCatalogo().catch(function(){ return {}; })
     ]).then(function(r){
+      host.classList.remove("recargando");
       if(state.section!=="trans" || state.fecha!==fecha) return;
-      state.cache.transCat=r[2]||{};
-      state.cache.trans=conPendientes((r[0] && r[0].data)||[], r[1], r[2]||{}, fecha);
-      pintarTrans();
-    });
+      var filas=(r[0] && r[0].data)||[];
+      dias[fecha]=filas; state.cache.transPend=r[1]||[]; state.cache.transCat=r[2]||{};
+      state.cache.trans=conPendientes(filas, r[1], r[2]||{}, fecha);
+      var y=window.scrollY;
+      pintarTrans(); state.transPintada=fecha;
+      if(mismo || dias[fecha]) try{ window.scrollTo(0,y); }catch(e){}
+      // el día anterior, para que ◀ salga al instante
+      var ant=parseISO(fecha); ant.setDate(ant.getDate()-1); var fa=iso(ant);
+      if(!dias[fa]) base("transacciones").eq("fecha", fa).order("momento",{ascending:false}).then(function(x){ if(x && !x.error) dias[fa]=x.data||[]; }, function(){});
+    }, function(){ host.classList.remove("recargando"); });
   }
   function pintarTrans(){
     var host=sec("trans"), todas=state.cache.trans||[];
