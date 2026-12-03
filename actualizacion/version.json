@@ -1,11 +1,11 @@
 {
-    "version":  "1.4.71",
-    "url":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.71/PescaFacil-Actualizacion-1.4.71.exe",
-    "sha256":  "d5ddcad0e3327169e3eb1cb51e2d915041559c99fc87b6d06320a1fa333c2199",
-    "url_carni":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.71/CarniFacil-Actualizacion-1.4.71.exe",
-    "sha256_carni":  "c183d2d2c1541ed52be2113bccf16351c5db73e284ec560fa5b386d5e49340ba",
-    "url_pollo":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.71/PolloFacil-Actualizacion-1.4.71.exe",
-    "sha256_pollo":  "323ab0bdf193fa4346d811bcf1dc4f55ed70264ac14968f9c6a3cd0031068012",
-    "notas":  "Cierre de caja: el efectivo guardado de días anteriores se cuenta junto con el de hoy sin descuadrar (casilla Unir el efectivo guardado); cartera separada en facturas electrónicas y normales; el logo de la empresa llega al panel de soporte",
+    "version":  "1.4.72",
+    "url":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.72/PescaFacil-Actualizacion-1.4.72.exe",
+    "sha256":  "d6a3a59c6545815f95cdc1497b5914660129838c255868012dcd8971a1e0437f",
+    "url_carni":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.72/CarniFacil-Actualizacion-1.4.72.exe",
+    "sha256_carni":  "e693b0e8046073ee6f748813287d2136e97579e9d6996313d4ec3bd151844a7a",
+    "url_pollo":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.72/PolloFacil-Actualizacion-1.4.72.exe",
+    "sha256_pollo":  "9f3efd24897dc173828cee6fe7421f73e0e4f3bca529ca4de2cb614851750eb6",
+    "notas":  "Venta: la forma de pago ya no se queda fija después de una venta a crédito; copias a Google Drive que fallaban en la raíz G:\\; la actualización se descarga aunque un intento anterior siga abierto; menos avisos de error repetidos",
     "fecha":  "2026-12-03"
 }
