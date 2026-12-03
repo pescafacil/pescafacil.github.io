@@ -1,11 +1,11 @@
 {
-    "version":  "1.4.70",
-    "url":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.70/PescaFacil-Actualizacion-1.4.70.exe",
-    "sha256":  "3ad6df30b1e94801f307b7bec7b3c925359d4f1c7848d37d2e5e556c67843b0f",
-    "url_carni":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.70/CarniFacil-Actualizacion-1.4.70.exe",
-    "sha256_carni":  "99853dc2a24d97b7cac252fdbb9d0713ac6e0f461c87a2449909f4302bdd7376",
-    "url_pollo":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.70/PolloFacil-Actualizacion-1.4.70.exe",
-    "sha256_pollo":  "091e1156fe6b4ec833cd2465380355a44bbcf1f162ab03750ba788906bb4dbab",
-    "notas":  "El pago mixto se puede escoger antes de poner los productos o el valor (venta, venta rápida, abono y editar factura); al guardar revisa que lo anotado no se pase del total",
-    "fecha":  "2026-12-02"
+    "version":  "1.4.71",
+    "url":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.71/PescaFacil-Actualizacion-1.4.71.exe",
+    "sha256":  "d5ddcad0e3327169e3eb1cb51e2d915041559c99fc87b6d06320a1fa333c2199",
+    "url_carni":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.71/CarniFacil-Actualizacion-1.4.71.exe",
+    "sha256_carni":  "c183d2d2c1541ed52be2113bccf16351c5db73e284ec560fa5b386d5e49340ba",
+    "url_pollo":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.71/PolloFacil-Actualizacion-1.4.71.exe",
+    "sha256_pollo":  "323ab0bdf193fa4346d811bcf1dc4f55ed70264ac14968f9c6a3cd0031068012",
+    "notas":  "Cierre de caja: el efectivo guardado de días anteriores se cuenta junto con el de hoy sin descuadrar (casilla Unir el efectivo guardado); cartera separada en facturas electrónicas y normales; el logo de la empresa llega al panel de soporte",
+    "fecha":  "2026-12-03"
 }
