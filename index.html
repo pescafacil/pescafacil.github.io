@@ -1158,7 +1158,7 @@
 
     h+='<div class="card">'
       +'<div class="row"><div class="main"><div class="name">📥 Venta de contado + abonos</div>'
-      +'<div class="meta">Contado '+money(c.venta_contado)+' · Abonos '+money(c.abonos)+(Number(c.base_ayer)?' · Base de ayer '+money(c.base_ayer)+' (se descuenta)':'')+'</div></div>'
+      +'<div class="meta">Contado '+money(c.venta_contado)+' · Abonos '+money(c.abonos)+(Number(c.base_ayer)?' · Base de ayer'+(Number(c.guardado)?' + guardado':'')+' '+money(c.base_ayer)+' (se descuenta)':'')+'</div></div>'
       +'<div class="amt num">'+money(esperado)+'</div></div></div>';
 
     h+='<div class="tiles" style="margin-top:12px">'
@@ -5313,7 +5313,7 @@
           : x.estado==="cerrado" ? '<span class="pill good">● Ya está cerrado en el computador</span>'
           : x.estado==="avance" ? '<span class="pill warn">● Hay un avance (sin cerrar)</span>' : '<span class="pill">● Nuevo</span>')+'</div>'
         +'<div class="cm-debe"><div><span>Venta de contado</span><b class="num">'+money(x.venta_contado)+'</b></div><div><span>Abonos</span><b class="num">'+money(x.abonos)+'</b></div>'
-        +(baseAyer?'<div><span>Base de ayer (se descuenta)</span><b class="num">'+money(baseAyer)+'</b></div>':'')
+        +(baseAyer?'<div><span>Base de ayer'+(Number(x.guardado)?' + guardado de días anteriores':'')+' (se descuenta)</span><b class="num">'+money(baseAyer)+'</b></div>':'')
         +'<div class="cm-total"><span>Debe cuadrar con</span><b class="num">'+money(esperado)+'</b></div></div>'
         +'<label class="hoja-lab">💵 Billetes</label>'+BILLETES.map(function(b){ return fila3("$ "+b.toLocaleString("es-CO"), "cmB"+b, ini["b"+b]); }).join("")
         +'<label class="hoja-lab">🪙 Monedas</label>'+MONEDAS.map(function(m){ return fila3("$ "+m.toLocaleString("es-CO"), "cmM"+m, ini["m"+m]); }).join("")
@@ -5368,7 +5368,7 @@
         var est=dif===0?["✅ CUADRE PERFECTO","good"]:dif>0?["➕ SOBRA DINERO","info"]:["➖ FALTA DINERO","bad"];
         var c=el("cmCuadre"); c.className="cuadre-grande "+est[1];
         c.innerHTML='<div class="cg-lab">'+est[0]+'</div><div class="cg-val num">'+money(Math.abs(dif))+'</div>'
-          +'<div class="cg-sub">Contado '+money(ef+d.nequi+d.transferencia+d.daviplata)+(gastos+pagos?' + gastos/pagos '+money(gastos+pagos):'')+(baseAyer?' − base de ayer '+money(baseAyer):'')+' − debe '+money(esperado)+'</div>';
+          +'<div class="cg-sub">Contado '+money(ef+d.nequi+d.transferencia+d.daviplata)+(gastos+pagos?' + gastos/pagos '+money(gastos+pagos):'')+(baseAyer?' − base de ayer'+(Number(x.guardado)?' y guardado':'')+' '+money(baseAyer):'')+' − debe '+money(esperado)+'</div>';
         el("cmCerrar").disabled = ent<0;
         el("cmCerrar").textContent = ent<0 ? "La base es mayor que el efectivo" : "✅ Cerrar caja";
       }
