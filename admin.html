@@ -330,8 +330,10 @@
       var reporte = rep.length ? '<div class="det" style="margin-top:8px;border-top:1px dashed var(--line);padding-top:6px">'+rep.join("<br>")+(e.stats_at?'<br><span class="muted">Reporte '+hace(e.stats_at)+'</span>':'')+'</div>' : '';
       var tel=String(e.telefono||"").replace(/\D/g,""); if(tel.length===10) tel="57"+tel;
       return '<div class="neg eq '+(e.estado==="suspendido"?"susp":e.estado==="aviso"?"aviso":"")+'" data-id="'+esc(e.id_equipo)+'">'
-        +'<div class="top"><div><div class="nom">'+esc(e.negocio||"(sin nombre)")+'</div>'
-        +'<div class="muted">ID '+esc(e.id_equipo)+' · '+esc(e.edicion||"PescaFácil")+' '+esc(e.version||"")+'</div></div>'
+        +'<div class="top"><div style="display:flex;gap:10px;align-items:center">'
+        +(e.logo?'<a href="data:image/'+(e.logo.indexOf("/9j/")===0?"jpeg":"png")+';base64,'+e.logo+'" download="logo-'+esc(String(e.negocio||e.id_equipo).replace(/[^\w\- ]+/g,"").trim()||"empresa")+(e.logo.indexOf("/9j/")===0?".jpg":".png")+'" title="Descargar el logo"><img src="data:image/'+(e.logo.indexOf("/9j/")===0?"jpeg":"png")+';base64,'+e.logo+'" alt="" style="height:46px;max-width:110px;object-fit:contain;border-radius:8px;background:#fff;border:1px solid var(--line);padding:2px"></a>':'')
+        +'<div><div class="nom">'+esc(e.negocio||"(sin nombre)")+'</div>'
+        +'<div class="muted">ID '+esc(e.id_equipo)+' · '+esc(e.edicion||"PescaFácil")+' '+esc(e.version||"")+'</div></div></div>'
         +'<div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">'+pill+con+'</div></div>'
         +'<div class="det">'+vence+(datos.length?'<br>'+datos.join(" · "):'')+(e.nota?'<br>📝 '+esc(e.nota):'')+'</div>'
         +reporte
