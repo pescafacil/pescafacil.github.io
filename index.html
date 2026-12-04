@@ -2819,8 +2819,10 @@
         +fechaHTML("pFecha", true)
         +'</div>'
         +'<button class="hoja-ok" id="pGuardar" disabled>Elige el proveedor</button>'
+        +'<button class="hoja-sec" id="pCruce">🔄 Cruce de cuentas (también me debe como cliente)</button>'
         +'<p class="hoja-pie">El computador lo registra en unos minutos: baja lo que le debes y, si sale de una caja, va a PAGOS del cierre.</p>';
       el("pX").onclick=o.cerrar;
+      el("pCruce").onclick=function(){ o.cerrar(); abrirCruce(); };
       function saldo(){ return elegido && elegido.extra ? Number(elegido.extra.saldo||0) : 0; }
       // 1.4.69 (pedido del dueño): si el proveedor va POR FACTURAS, escoger a cuál factura va el pago (o repartirlo de la
       // más vieja a la más nueva, como siempre). Las facturas las sube el PC (factura_cuenta).
@@ -4679,9 +4681,9 @@
       if(state.section!=="prov" || state.provTab==="comis") return;
       var rows=(res.data||[]).slice(); rows.sort(function(a,b){ return Number(b.saldo)-Number(a.saldo); });
       var total=rows.reduce(function(s,r){return s+Number(r.saldo||0);},0);
-      var h=tabsProv()+'<div class="sechead"><h2 class="sec">Proveedores (por pagar)</h2><span>'+(esDueno()?'<button class="xls" id="provPagar">💵 Pagar</button> ':'')+'<button class="xls" data-xls="proveedores">⬇️ Excel</button></span></div>';
+      var h=tabsProv()+'<div class="sechead"><h2 class="sec">Proveedores (por pagar)</h2><span>'+(esDueno()?'<button class="xls" id="provPagar">💵 Pagar</button> <button class="xls" id="provCruce">🔄 Cruce</button> ':'')+'<button class="xls" data-xls="proveedores">⬇️ Excel</button></span></div>';
       h+='<div class="tile span" style="margin-bottom:0"><div class="lab">🚛 Les debo en total</div><div class="val num">'+money(total)+'</div></div>';
-      if(!rows.length){ h+='<div class="empty">No le debes a ningún proveedor.</div>'; host.innerHTML=h; if(el("provPagar")) el("provPagar").onclick=function(){ abrirPagoProveedor(); }; return; }
+      if(!rows.length){ h+='<div class="empty">No le debes a ningún proveedor.</div>'; host.innerHTML=h; if(el("provPagar")) el("provPagar").onclick=function(){ abrirPagoProveedor(); }; if(el("provCruce")) el("provCruce").onclick=function(){ abrirCruce(); }; return; }
       h+='<div class="card">';
       rows.forEach(function(r, i){ h+='<div class="row"><div class="main"><div class="name prov-n" data-i="'+i+'" style="cursor:pointer">'+esc(r.nombre)+' <span class="fbtn" aria-label="Ver movimientos">📋</span></div>'
         +'<div class="prov-acc">'+(esDueno()?'<button class="pacc pg" data-n="'+esc(r.nombre)+'">💵 Pagar</button>':'')+'<button class="pacc in" data-n="'+esc(r.nombre)+'">📥 Ingreso</button></div>'
@@ -4689,6 +4691,7 @@
       h+='</div>';
       host.innerHTML=h; state.cache.prov=rows;
       if(el("provPagar")) el("provPagar").onclick=function(){ abrirPagoProveedor(); };
+      if(el("provCruce")) el("provCruce").onclick=function(){ abrirCruce(); };   // 🔄 cruce de cuentas (cliente ↔ proveedor)
       Array.prototype.forEach.call(host.querySelectorAll(".pacc.pg"), function(d){ d.onclick=function(){ abrirPagoProveedor(d.dataset.n); }; });
       Array.prototype.forEach.call(host.querySelectorAll(".pacc.in"), function(d){ d.onclick=function(){ state.ingresoProv=d.dataset.n; irA("ingreso"); }; });
       // 1.4.68: tocar el nombre = su estado de cuenta (compras, pagos y saldo)
@@ -5304,7 +5307,8 @@
       // Si ya se mandó uno y va en camino, se sigue desde ese (no desde lo viejo del PC).
       var x=fila.extra, enCamino=rr[1], ini=enCamino ? enCamino.datos : x;
       var nuevosG=[], nuevosP=[];
-      var esperado=Number(x.venta_contado||0)+Number(x.abonos||0), baseAyer=Number(x.base_ayer||0);
+      var ingresos=Number(x.ingresos||0), todoBase=!!x.todo_base;   // ingresos de efectivo (cadena, préstamo…) y "todo queda de base"
+      var esperado=Number(x.venta_contado||0)+Number(x.abonos||0)+ingresos, baseAyer=Number(x.base_ayer||0);
       function fila3(lab, id, v){
         return '<div class="den"><span class="den-lab">'+lab+'</span><input id="'+id+'" class="den-in" type="text" inputmode="numeric" autocomplete="off" placeholder="0" value="'+(Number(v)>0?Number(v):"")+'"><span class="den-sub num" id="'+id+'S"></span></div>';
       }
@@ -5313,6 +5317,7 @@
           : x.estado==="cerrado" ? '<span class="pill good">● Ya está cerrado en el computador</span>'
           : x.estado==="avance" ? '<span class="pill warn">● Hay un avance (sin cerrar)</span>' : '<span class="pill">● Nuevo</span>')+'</div>'
         +'<div class="cm-debe"><div><span>Venta de contado</span><b class="num">'+money(x.venta_contado)+'</b></div><div><span>Abonos</span><b class="num">'+money(x.abonos)+'</b></div>'
+        +(ingresos?'<div><span>Ingresos de efectivo</span><b class="num">'+money(ingresos)+'</b></div>':'')
         +(baseAyer?'<div><span>Base de ayer'+(Number(x.guardado)?' + guardado de días anteriores':'')+' (se descuenta)</span><b class="num">'+money(baseAyer)+'</b></div>':'')
         +'<div class="cm-total"><span>Debe cuadrar con</span><b class="num">'+money(esperado)+'</b></div></div>'
         +'<label class="hoja-lab">💵 Billetes</label>'+BILLETES.map(function(b){ return fila3("$ "+b.toLocaleString("es-CO"), "cmB"+b, ini["b"+b]); }).join("")
@@ -5328,7 +5333,7 @@
         +'<label class="hoja-lab">🤝 Pagos que salieron del cajón</label>'
         +'<div class="queda">Ya en el cierre del computador: <b>'+money(x.pagos)+'</b>'+(pendP?' · ⏳ anotados en el envío anterior: <b>'+money(pendP)+'</b>':'')+'</div>'
         +'<div id="cmPLista"></div><button type="button" class="nota-link" id="cmPMas">+ Anotar un pago</button>'
-        +'<label class="hoja-lab" for="cmBase">📦 Base para mañana</label>'+montoHTML("cmBase")
+        +'<label class="hoja-lab" for="cmBase">📦 Base para mañana'+(todoBase?' (todo el efectivo queda de base)':'')+'</label>'+montoHTML("cmBase")
         +'<div class="cm-linea"><span>A entregar (efectivo − base)</span><b class="num" id="cmEnt"></b></div>'
         +'<div id="cmCuadre" class="cuadre-grande"></div>'
         +'<label class="hoja-lab" for="cmNota">📝 Nota (opcional)</label><input id="cmNota" class="hoja-in" maxlength="200" autocomplete="off">'
@@ -5350,9 +5355,10 @@
       function cant(id){ return Number((el(id).value||"").replace(/[^\d]/g,""))||0; }
       function datos(){
         var d={ fecha:fecha, efectivo_directo:leerPlata(el("cmDir").value), nequi:leerPlata(el("cmNq").value), transferencia:leerPlata(el("cmTr").value),
-          daviplata:leerPlata(el("cmDv").value), base_manana:leerPlata(el("cmBase").value), nota:el("cmNota").value.trim(),
+          daviplata:leerPlata(el("cmDv").value), base_manana:0, nota:el("cmNota").value.trim(),
           gastos_nuevos:nuevosG.filter(function(g){ return g.monto>0; }), pagos_nuevos:nuevosP.filter(function(g){ return g.monto>0; }) };
         BILLETES.forEach(function(b){ d["b"+b]=cant("cmB"+b); }); MONEDAS.forEach(function(m){ d["m"+m]=cant("cmM"+m); });
+        d.base_manana = todoBase ? efectivo(d) : leerPlata(el("cmBase").value);
         return d;
       }
       function efectivo(d){ var t=d.efectivo_directo; BILLETES.forEach(function(b){ t+=d["b"+b]*b; }); MONEDAS.forEach(function(m){ t+=d["m"+m]*m; }); return t; }
@@ -5362,6 +5368,7 @@
         BILLETES.forEach(function(b){ var n=d["b"+b]; el("cmB"+b+"S").textContent=n?money(n*b):""; });
         MONEDAS.forEach(function(m){ var n=d["m"+m]; el("cmM"+m+"S").textContent=n?money(n*m):""; });
         el("cmEfe").textContent=money(ef);
+        if(todoBase){ var ib=el("cmBase"); ib.value=ef?ef.toLocaleString("es-CO"):""; ib.readOnly=true; }
         var ent=ef-d.base_manana; el("cmEnt").textContent=money(ent); el("cmEnt").style.color=ent<0?"var(--bad,#b91c1c)":"";
         var gastos=Number(x.gastos||0)+pendG+suma(d.gastos_nuevos), pagos=Number(x.pagos||0)+pendP+suma(d.pagos_nuevos);
         var dif=Math.round(ef+d.nequi+d.transferencia+d.daviplata+gastos+pagos-baseAyer-esperado);
@@ -5788,6 +5795,135 @@
     cargarFacturasCuenta("C", c.cliente_id).then(function(fs){
       if(!fs.length){ o.hoja().innerHTML=cabHoja("🧾 "+esc(c.nombre), "fcX")+'<div class="empty">Este cliente no se maneja por facturas (se escoge con ⚙️ en Cartera del computador) o no tiene facturas pendientes.</div>'; el("fcX").onclick=o.cerrar; return; }
       abrirFacturasCuenta(o, "C", c.nombre, fs, puede("abono") ? function(f){ abrirAbono({ clienteId:c.cliente_id, factura:{ ventaId: f.clave==="S"?0:Number(String(f.clave).slice(1)), titulo:tituloFactura(f,"C"), pendiente:Number(f.pendiente) } }); } : null, "💰 Abonar a esta factura");
+    });
+  }
+  // ===================================================================================================
+  // 🔄 CRUCE DE CUENTAS DESDE EL CELULAR (pedido del dueño). Alguien que me debe como CLIENTE y a quien le debo como
+  // PROVEEDOR: se cruza un valor (abono a su cartera + pago a su cuenta de proveedor, SIN plata) y, si queda saldo de un
+  // solo lado, se puede cancelar ya con plata. Va como solicitud 'cruce' (solo el dueño) y el PC hace lo mismo que su
+  // ventana 🔄 Cruce de cuentas (CrucesDatos.Registrar). El vínculo cliente ↔ proveedor lo sube el PC (extra.cliente_id).
+  // ===================================================================================================
+  function sinTildes(t){ return String(t||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/\s+/g," ").trim(); }
+  function abrirCruce(){
+    if(!esDueno()){ say("Solo la cuenta del dueño puede hacer cruces de cuentas."); return; }
+    var o=abrirHoja("Cruce de cuentas"), cajaResto="Efectivo";
+    cargarCatalogo().then(function(cat){
+      if(!document.body.contains(o.ov)) return;
+      var clis=(cat.cliente||[]).slice(), provs=(cat.proveedor||[]).slice(), cli=null, prov=null, montoTocado=false;
+      // Los de cartera primero (los que deben / a los que se les debe), como la ventana del PC.
+      function saldoDe(x){ return x && x.extra ? Number(x.extra.saldo||0) : 0; }
+      clis.sort(function(a,b){ return (saldoDe(b)>0)-(saldoDe(a)>0) || String(a.nombre).localeCompare(String(b.nombre)); });
+      provs.sort(function(a,b){ return (saldoDe(b)>0)-(saldoDe(a)>0) || String(a.nombre).localeCompare(String(b.nombre)); });
+      o.hoja().innerHTML=cabHoja("🔄 Cruce de cuentas", "crX")
+        +'<p class="hoja-pie" style="margin-top:0">Para alguien que te debe como <b>cliente</b> y a quien le debes como <b>proveedor</b>: se cruza sin mover plata.</p>'
+        +'<div id="crCliBox"><label class="hoja-lab" for="crCli">👤 Cliente (te debe)</label>'
+        +'<input id="crCli" class="hoja-in" list="dlCliCr" placeholder="🔎 Código o nombre del cliente" autocomplete="off">'
+        +'<datalist id="dlCliCr">'+opcionesCliente(clis)+'</datalist></div>'
+        +'<div id="crCliT" class="cli-tarjeta" hidden></div>'
+        +'<div id="crProvBox"><label class="hoja-lab" for="crProv">🚛 Proveedor (le debes)</label>'
+        +'<input id="crProv" class="hoja-in" list="dlProvCr" placeholder="🔎 Código o nombre del proveedor" autocomplete="off">'
+        +'<datalist id="dlProvCr">'+opcionesProveedor(provs)+'</datalist></div>'
+        +'<div id="crProvT" class="cli-tarjeta" hidden></div>'
+        +'<div id="crResto" class="hoja-off">'
+        +'<label class="hoja-lab" for="crMonto">Valor a cruzar</label>'+montoHTML("crMonto")
+        +'<div class="rapidos"><button type="button" id="crMax">Lo máximo</button></div>'
+        +'<div id="crQueda" class="queda"></div>'
+        +'<label id="crPagaLab" class="chk-linea" style="display:flex;gap:8px;align-items:center;margin:8px 0;font-weight:600" hidden><input type="checkbox" id="crPaga"> <span id="crPagaTxt"></span></label>'
+        +'<div id="crCajaBox" hidden><label class="hoja-lab">Caja del resto</label>'+segmCajas("crCajas", false, "Efectivo")+'</div>'
+        +'<button type="button" class="nota-link" id="crNotaBtn">+ Agregar nota</button>'
+        +'<input id="crNota" class="hoja-in" maxlength="60" placeholder="Nota (opcional)" autocomplete="off" hidden>'
+        +fechaHTML("crFecha", true)
+        +'</div>'
+        +'<button class="hoja-ok" id="crGuardar" disabled>Elige el cliente y el proveedor</button>'
+        +'<p class="hoja-pie">El computador lo registra en unos minutos: un abono a la cartera del cliente y un pago a la cuenta del proveedor por el mismo valor (no toca la caja ni el cierre, salvo el resto pagado con plata).</p>';
+      el("crX").onclick=o.cerrar;
+      function maximo(){ return Math.max(0, Math.min(saldoDe(cli), saldoDe(prov))); }
+      function tarjeta(host, x, esCli){
+        var s=saldoDe(x), e=x.extra||{};
+        el(host).hidden=false;
+        el(host).innerHTML='<div class="ct-nom">'+(e.codigo?'<span class="ct-cod">'+esc(e.codigo)+'</span>':'')+esc(x.nombre)+'</div>'
+          +'<div class="ct-saldo"><span>'+(esCli ? (s<0?"Saldo a su favor":"Te debe") : (s<0?"Saldo a mi favor":"Le debes"))+'</span><b>'+money(Math.abs(s))+'</b></div>'
+          +'<button type="button" class="ct-cambiar" data-q="'+(esCli?"c":"p")+'">Cambiar</button>';
+        el(host).querySelector(".ct-cambiar").onclick=function(){
+          if(esCli){ cli=null; el("crCliT").hidden=true; el("crCliBox").hidden=false; el("crCli").value=""; el("crCli").focus(); }
+          else { prov=null; el("crProvT").hidden=true; el("crProvBox").hidden=false; el("crProv").value=""; el("crProv").focus(); }
+          montoTocado=false; pintar();
+        };
+      }
+      // Al escoger uno sale el otro: primero el VINCULADO (la misma persona en el PC), si no el del mismo nombre.
+      function parejaDeCliente(c){
+        var v=provs.filter(function(p){ return Number((p.extra||{}).cliente_id||0)===Number(c.id); })[0];
+        return v || provs.filter(function(p){ return sinTildes(p.nombre)===sinTildes(c.nombre); })[0] || null;
+      }
+      function parejaDeProveedor(p){
+        var id=Number((p.extra||{}).cliente_id||0);
+        var v=id ? clis.filter(function(c){ return Number(c.id)===id; })[0] : null;
+        return v || clis.filter(function(c){ return sinTildes(c.nombre)===sinTildes(p.nombre); })[0] || null;
+      }
+      function ponerCli(c){ cli=c; el("crCliBox").hidden=true; tarjeta("crCliT", c, true); }
+      function ponerProv(p){ prov=p; el("crProvBox").hidden=true; tarjeta("crProvT", p, false); }
+      function despuesDeEscoger(){
+        if(cli && prov && !montoTocado) ponerMonto("crMonto", maximo());
+        pintar();
+        if(!cli) setTimeout(function(){ el("crCli").focus(); }, 60);
+        else if(!prov) setTimeout(function(){ el("crProv").focus(); }, 60);
+      }
+      el("crCli").addEventListener("change", function(){
+        var c=buscarPorNombre(clis, this.value); if(!c) return;
+        ponerCli(c); if(!prov){ var p=parejaDeCliente(c); if(p) ponerProv(p); }
+        despuesDeEscoger();
+      });
+      el("crProv").addEventListener("change", function(){
+        var p=buscarPorNombre(provs, this.value); if(!p) return;
+        ponerProv(p); if(!cli){ var c=parejaDeProveedor(p); if(c) ponerCli(c); }
+        despuesDeEscoger();
+      });
+      conectarMonto("crMonto", function(){ montoTocado=true; pintar(); });
+      el("crMax").onclick=function(){ ponerMonto("crMonto", maximo()); montoTocado=true; pintar(); };
+      conectarSegm("crCajas", function(c){ cajaResto=c; });
+      el("crPaga").onchange=function(){ el("crCajaBox").hidden=!this.checked; pintar(); };
+      el("crNotaBtn").onclick=function(){ this.hidden=true; el("crNota").hidden=false; el("crNota").focus(); };
+      // Lo que queda para pagar con plata: SOLO si después del cruce queda saldo de UN solo lado.
+      function resto(m){
+        var qc=saldoDe(cli)-m, qp=saldoDe(prov)-m;
+        if(qc>0.5 && qp<=0.5) return { lado:"cliente", valor:Math.round(qc) };
+        if(qp>0.5 && qc<=0.5) return { lado:"proveedor", valor:Math.round(qp) };
+        return null;
+      }
+      function pintar(){
+        var listo=!!(cli && prov), m=leerPlata(el("crMonto").value), max=maximo();
+        el("crResto").classList.toggle("hoja-off", !listo);
+        var q=el("crQueda"), b=el("crGuardar"), r=listo&&m>0&&m<=max ? resto(m) : null;
+        if(!listo || !m){ q.innerHTML=listo&&!max ? "⚠️ No hay nada que cruzar: "+(saldoDe(cli)<=0?"el cliente no debe":"no le debes al proveedor")+"." : ""; q.className="queda"+(listo&&!max?" aviso":""); }
+        else if(m>max){ q.innerHTML="⚠️ Lo máximo que se puede cruzar es <b>"+money(max)+"</b> (lo menor de las dos deudas)."; q.className="queda aviso"; }
+        else {
+          var qc=saldoDe(cli)-m, qp=saldoDe(prov)-m;
+          q.innerHTML='👤 '+esc(cli.nombre)+': '+(Math.round(qc)===0?'<b>PAZ Y SALVO</b>':'te sigue debiendo <b>'+money(qc)+'</b> (cartera)')
+            +'<br>🚛 '+esc(prov.nombre)+': '+(Math.round(qp)===0?'<b>PAZ Y SALVO</b>':'le sigues debiendo <b>'+money(qp)+'</b>');
+          q.className="queda"+(Math.round(qc)===0&&Math.round(qp)===0?" ok":"");
+        }
+        el("crPagaLab").hidden=!r;
+        if(r) el("crPagaTxt").innerHTML = r.lado==="cliente" ? "💵 El cliente paga YA el resto (<b>"+money(r.valor)+"</b>, entra a la caja)" : "💵 Le pago YA el resto (<b>"+money(r.valor)+"</b>, sale de la caja)";
+        if(!r){ el("crPaga").checked=false; el("crCajaBox").hidden=true; }
+        b.disabled=!(listo && m>0 && m<=max);
+        b.textContent=!listo ? "Elige el cliente y el proveedor" : !m ? "Escribe el valor" : m>max ? "El valor pasa de lo que se puede cruzar" : "🔄 Cruzar "+money(m);
+      }
+      el("crGuardar").onclick=function(){
+        var m=leerPlata(el("crMonto").value), r=resto(m), pagaResto=!!(r && el("crPaga").checked);
+        if(!cli || !prov || !(m>0) || m>maximo()) return;
+        var nota=el("crNota").value.trim(), fecha=leerFecha("crFecha");
+        var resumen="Cruce: "+cli.nombre+" ↔ "+prov.nombre+" por "+money(m)+(pagaResto?" + resto "+money(r.valor)+" ("+nombreCaja(cajaResto)+")":"")+(nota?" · "+nota:"")+textoFecha(fecha);
+        var btn=this; btn.disabled=true; btn.textContent="Enviando…";
+        enviarSolicitud("cruce", resumen, { cliente_id:Number(cli.id), proveedor_id:Number(prov.id), monto:m, nota:nota, fecha:fecha,
+            resto: pagaResto ? r.valor : 0, caja_resto: pagaResto ? cajaResto : "" }).then(function(){
+          var qc=saldoDe(cli)-m-(pagaResto&&r.lado==="cliente"?r.valor:0), qp=saldoDe(prov)-m-(pagaResto&&r.lado==="proveedor"?r.valor:0);
+          hojaHecha(o, "Cruce enviado", money(m), [
+            esc(cli.nombre)+": "+(Math.round(qc)<=0?"<b>PAZ Y SALVO</b>":"te sigue debiendo <b>"+money(qc)+"</b>"),
+            esc(prov.nombre)+": "+(Math.round(qp)<=0?"<b>PAZ Y SALVO</b>":"le sigues debiendo <b>"+money(qp)+"</b>")
+          ], null, null);
+        }, function(e){ btn.disabled=false; pintar(); say(e.message); });
+      };
+      pintar(); setTimeout(function(){ el("crCli").focus(); }, 60);
     });
   }
 })();
