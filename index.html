@@ -3422,9 +3422,15 @@
     ov.innerHTML='<div class="imp-card"><h3>📄 Estado de cuenta · '+esc(c.nombre)+'</h3>'
       +'<div class="lab">Desde</div><input type="date" id="ecDesde" value="'+iso(d8)+'" max="'+hoyS+'">'
       +'<div class="lab">Hasta</div><input type="date" id="ecHasta" value="'+hoyS+'" max="'+hoyS+'">'
+      +'<div class="rapidos" style="margin-top:8px"><button type="button" id="ecHoy">Solo hoy</button><button type="button" id="ecAyer">Solo ayer</button><button type="button" id="ecUnDia">Un solo día (el del HASTA)</button></div>'
       +'<p>Sale el saldo que debía antes del DESDE, cada pesada, abono y devolución del rango, y el saldo final a la fecha del HASTA.</p>'
       +'<div class="fac-bar"><button class="imp" id="ecVer">📄 Ver estado de cuenta</button><button class="sec2" id="ecX">✕ Cerrar</button></div></div>';
     el("ecX").onclick=cerrar;
+    // Movimientos de UN solo día (pedido de un cliente): DESDE = HASTA.
+    function unDia(d){ el("ecDesde").value=d; el("ecHasta").value=d; }
+    el("ecHoy").onclick=function(){ unDia(hoyS); };
+    el("ecAyer").onclick=function(){ var a=new Date(); a.setDate(a.getDate()-1); unDia(iso(a)); };
+    el("ecUnDia").onclick=function(){ unDia(el("ecHasta").value||hoyS); };
     el("ecVer").onclick=function(){
       var desde=el("ecDesde").value, hasta=el("ecHasta").value;
       if(!desde || !hasta || desde>hasta){ say("Revisa las fechas: el DESDE va antes del HASTA."); return; }
@@ -3528,6 +3534,20 @@
         });
       }
       y+=8;
+      // Lo que compró en el período en kilos (pedido de un cliente); las cajas/unidades no son kilos y van aparte.
+      (function(){
+        var kg=0, cj=0, und=0, pes=0, dev=0;
+        ec.movs.forEach(function(m){
+          var t=String(m.tipo||""), k=Number(m.kilos||0), pr=String(m.precio||"");
+          if(t==="venta"){ pes++; if(/\scj$/.test(pr)) cj+=k; else if(/\sund?$/.test(pr)) und+=k; else kg+=k; }
+          else if(t==="devolucion") dev+=k;
+        });
+        if(!pes) return;
+        var fmt=function(n){ return Number(n).toLocaleString("es-CO",{maximumFractionDigits:2}); };
+        var txt=(kg||(!cj&&!und) ? fmt(kg)+" kg" : "")+(cj?(kg?" + ":"")+fmt(cj)+" cj":"")+(und?((kg||cj)?" + ":"")+fmt(und)+" und":"");
+        saldoLinea("Compró ("+pes+(pes===1?" pesada":" pesadas")+"):", txt, 24, false, false);
+        if(dev) saldoLinea("Devolvió:", fmt(dev)+" kg", 24, false, false);
+      })();
       saldoLinea("Saldo Final:", num(ec.saldoFin), 29, true, true);
       centro(Number(ec.saldoFin)<0 ? "(saldo a favor del cliente al "+fechaLarga(ec.hasta)+")" : "(lo que debe al "+fechaLarga(ec.hasta)+")",20,false);
       y+=8;
