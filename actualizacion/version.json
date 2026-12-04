@@ -1,11 +1,11 @@
 {
-    "version":  "1.4.73",
-    "url":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.73/PescaFacil-Actualizacion-1.4.73.exe",
-    "sha256":  "91a4ec1c5ac628aa05f07bd2a81d080719967fb798e5f738bba29a32a47e19e3",
-    "url_carni":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.73/CarniFacil-Actualizacion-1.4.73.exe",
-    "sha256_carni":  "1f56b5196004641c6c42e7dd2fccf46f0ccc09bae05349a441c2f0a2ebab2f86",
-    "url_pollo":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.73/PolloFacil-Actualizacion-1.4.73.exe",
-    "sha256_pollo":  "c7ae681e8640c1438cac327ae0fc11e0e191181bb47534d6dccb4778407d2ef5",
-    "notas":  "Ingreso de efectivo a la caja que cuadra en el cierre (cadena, préstamo, plata del dueño); opción para que todo el efectivo quede de base para mañana; cruce de cuentas desde el celular; ¿Electrónica? al corregir una factura; casilla para hacer o no la nota crédito al anular una factura electrónica aceptada.",
+    "version":  "1.4.74",
+    "url":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.74/PescaFacil-Actualizacion-1.4.74.exe",
+    "sha256":  "5a77ebb36fc0a0dba0a8d99448968a2f37ce98af913f247749ff5e3ee44fde6f",
+    "url_carni":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.74/CarniFacil-Actualizacion-1.4.74.exe",
+    "sha256_carni":  "d046b3478829c514a6f862f883ac8f6fd4048b5daf1e4763687b3d6f5afa97f4",
+    "url_pollo":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.74/PolloFacil-Actualizacion-1.4.74.exe",
+    "sha256_pollo":  "06b792a34756440913a2584785d8bc4194b7e09cd2efff5fd01f3bdcd17c4df9",
+    "notas":  "Estado de cuenta del cliente con los KILOS: columna propia en la pantalla y el total comprado en el rango (pantalla, tiquete POS, Excel y celular); botón para imprimir los movimientos de un solo día; en el celular, Solo hoy / Solo ayer / Un solo día.",
     "fecha":  "2026-12-04"
 }
