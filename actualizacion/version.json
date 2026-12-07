@@ -1,11 +1,11 @@
 {
-    "version":  "1.4.74",
-    "url":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.74/PescaFacil-Actualizacion-1.4.74.exe",
-    "sha256":  "5a77ebb36fc0a0dba0a8d99448968a2f37ce98af913f247749ff5e3ee44fde6f",
-    "url_carni":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.74/CarniFacil-Actualizacion-1.4.74.exe",
-    "sha256_carni":  "d046b3478829c514a6f862f883ac8f6fd4048b5daf1e4763687b3d6f5afa97f4",
-    "url_pollo":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.74/PolloFacil-Actualizacion-1.4.74.exe",
-    "sha256_pollo":  "06b792a34756440913a2584785d8bc4194b7e09cd2efff5fd01f3bdcd17c4df9",
-    "notas":  "Estado de cuenta del cliente con los KILOS: columna propia en la pantalla y el total comprado en el rango (pantalla, tiquete POS, Excel y celular); botón para imprimir los movimientos de un solo día; en el celular, Solo hoy / Solo ayer / Un solo día.",
-    "fecha":  "2026-12-04"
+    "version":  "1.4.75",
+    "url":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.75/PescaFacil-Actualizacion-1.4.75.exe",
+    "sha256":  "eda8822e2c33646a974d8a7679e20f32686873c125d03d6fead7080bc03154af",
+    "url_carni":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.75/CarniFacil-Actualizacion-1.4.75.exe",
+    "sha256_carni":  "3db61e1953dc7818ee605da0e69de151863574cdb5a7b269919e6a3b8b0248ae",
+    "url_pollo":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.75/PolloFacil-Actualizacion-1.4.75.exe",
+    "sha256_pollo":  "ee09ef0f74b54c798b9958e0899d3f8913b7fa804b2b583b4f94a4758992ab3e",
+    "notas":  "Gastos por pagar (fletes, arriendo, servicios) como Proveedores: lo que se debe, abonos, vencimientos con aviso, y pestaña Fletes y gastos en Proveedores; categorías y subcategorías de gastos; Reportes → Estado de resultados y balance con Excel para el contador; Configuración → mostrar u ocultar opciones del menú (p. ej. la venta táctil); estado de cuenta del cliente en hoja carta con formato configurable (saldo, kilos, pesadas, forma de pago) y días sin abonar contados desde que volvió a deber.",
+    "fecha":  "2026-12-07"
 }
