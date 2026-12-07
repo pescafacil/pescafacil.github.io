@@ -1,11 +1,11 @@
 {
-    "version":  "1.4.75",
-    "url":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.75/PescaFacil-Actualizacion-1.4.75.exe",
-    "sha256":  "eda8822e2c33646a974d8a7679e20f32686873c125d03d6fead7080bc03154af",
-    "url_carni":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.75/CarniFacil-Actualizacion-1.4.75.exe",
-    "sha256_carni":  "3db61e1953dc7818ee605da0e69de151863574cdb5a7b269919e6a3b8b0248ae",
-    "url_pollo":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.75/PolloFacil-Actualizacion-1.4.75.exe",
-    "sha256_pollo":  "ee09ef0f74b54c798b9958e0899d3f8913b7fa804b2b583b4f94a4758992ab3e",
-    "notas":  "Gastos por pagar (fletes, arriendo, servicios) como Proveedores: lo que se debe, abonos, vencimientos con aviso, y pestaña Fletes y gastos en Proveedores; categorías y subcategorías de gastos; Reportes → Estado de resultados y balance con Excel para el contador; Configuración → mostrar u ocultar opciones del menú (p. ej. la venta táctil); estado de cuenta del cliente en hoja carta con formato configurable (saldo, kilos, pesadas, forma de pago) y días sin abonar contados desde que volvió a deber.",
+    "version":  "1.4.76",
+    "url":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.76/PescaFacil-Actualizacion-1.4.76.exe",
+    "sha256":  "7f2cff2b738935b31ba418979504d40eb87ed95b90d5d8ca9627f2ecc013c60e",
+    "url_carni":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.76/CarniFacil-Actualizacion-1.4.76.exe",
+    "sha256_carni":  "32889c3f4dbad5ec9e2d258bc043b94cc85c90e895b859df78c6f1a89e6af101",
+    "url_pollo":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.76/PolloFacil-Actualizacion-1.4.76.exe",
+    "sha256_pollo":  "a4614785d6b2c2ab3f11d259d433ace054ffeafb0f16acd776fb82c107c6fd13",
+    "notas":  "Estado de cuenta del cliente en HOJA CARTA (boton \u0027En hoja\u0027, con vista previa) con su propia impresora de hojas grandes, aparte de la del tiquete; \u0027Imprimir un dia\u0027 pregunta si en hoja o en el POS; el codigo del cliente sale en la factura.",
     "fecha":  "2026-12-07"
 }
