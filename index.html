@@ -1795,7 +1795,7 @@
           var amt= fav ? ('<div class="amt num fav">−'+money(Math.abs(c.saldo))+'</div>') : ('<div class="amt num">'+money(c.saldo)+'</div>');
           var pill= fav ? '<span class="pill good">a favor</span>'
             : (c.dias_sin_abono!=null ? '<span class="pill '+claseDias(c.dias_sin_abono)+'">'+c.dias_sin_abono+' d</span>' : '');
-          var meta= fav ? "Saldo a favor" : (c.dias_sin_abono!=null ? ("Último abono: hace "+c.dias_sin_abono+" días") : "");
+          var meta= fav ? "Saldo a favor" : (c.dias_sin_abono!=null ? (c.dias_sin_abono+" días sin abonar") : "");
           if(c._pend) meta='<span class="pend-tag">⏳ '+c._pend+' sin sincronizar</span> '+meta;
           b.innerHTML='<div class="main"><div class="name">'+esc(c.nombre)+'</div><div class="meta">'+meta+'</div></div>'
             +'<div class="stk">'+amt+pill+'</div><span class="chev">›</span>';
