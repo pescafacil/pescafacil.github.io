@@ -1,11 +1,11 @@
 {
-    "version":  "1.4.80",
-    "url":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.80/PescaFacil-Actualizacion-1.4.80.exe",
-    "sha256":  "99fa13fe34f3a773fd66655458093d0b557e62ae02310ef6762327a5a5e52658",
-    "url_carni":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.80/CarniFacil-Actualizacion-1.4.80.exe",
-    "sha256_carni":  "64b0b6e15e5e2279777e346dd937e0367c5ce82e4202d69c110f36cafe45833f",
-    "url_pollo":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.80/PolloFacil-Actualizacion-1.4.80.exe",
-    "sha256_pollo":  "75b3ede62011a2714e0a16962d0e2fd41e612ca002bade171757c433721907c7",
-    "notas":  "Impresoras NEOTEK / Xprinter / POS-80: el tiquete ya no se corta a la derecha (el ancho que imprime se pone solo segun la impresora; se ve en Configuracion -\u003e Ajustar posicion y corte como \u002774 (auto)\u0027).",
+    "version":  "1.4.81",
+    "url":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.81/PescaFacil-Actualizacion-1.4.81.exe",
+    "sha256":  "e1b031f8d0663cd7a84e35c23685db0538d9895d1443d53dac22eaf528461e5d",
+    "url_carni":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.81/CarniFacil-Actualizacion-1.4.81.exe",
+    "sha256_carni":  "0d6f31884f5f595a4cd967fcacb412d04de737f6f5e2bda04b18f784fce6cf38",
+    "url_pollo":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.81/PolloFacil-Actualizacion-1.4.81.exe",
+    "sha256_pollo":  "5aaf39add1ffb7ee90304734d7edda62612382ac50a4b654037df1671675eb9e",
+    "notas":  "Imprimir DIRECTO para impresoras termicas de 80 mm (Neotek, Xprinter): usa todo el ancho del papel, sin cortes, casilla en Configuracion - Factura e impresora; ancho automatico reconoce la Neotek HY-E8370 y el papel escogido en el driver; nuevo Manual de contabilidad e informes (Gestion - Soporte - Manuales).",
     "fecha":  "2026-12-09"
 }

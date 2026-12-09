@@ -1,0 +1,399 @@
+<title>Contabilidad e informes</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Instrument+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+  :root{
+    --ground:#F4F7FB; --surface:#FFFFFF; --surface-2:#F1F5F9; --surface-3:#E9EFF6;
+    --ink:#0F172A; --ink-2:#334155; --muted:#64748B; --faint:#94A3B8;
+    --border:#E2E8F0; --border-2:#CBD5E1;
+    --primary:#2563EB; --primary-bright:#3B82F6; --primary-soft:#DBEAFE;
+    --emerald:#059669; --emerald-bright:#10B981; --emerald-soft:#D1FAE5;
+    --red:#DC2626; --red-bright:#EF4444; --red-soft:#FEE2E2;
+    --amber:#D97706; --amber-bright:#F59E0B; --amber-soft:#FEF3C7;
+    --violet:#8B5CF6; --violet-soft:#EDE9FE;
+    --slate:#475569;
+    --shadow:0 1px 2px rgba(15,23,42,.04),0 8px 24px -14px rgba(15,23,42,.14);
+    --shadow-lg:0 2px 4px rgba(15,23,42,.05),0 24px 50px -22px rgba(15,23,42,.22);
+    --radius:16px;
+    --display:"Bricolage Grotesque",system-ui,sans-serif;
+    --body:"Instrument Sans",system-ui,sans-serif;
+    --mono:"IBM Plex Mono",ui-monospace,monospace;
+  }
+  @media (prefers-color-scheme:dark){
+    :root:not([data-theme="light"]){
+      --ground:#0A0F1C; --surface:#0F172A; --surface-2:#141E33; --surface-3:#1B2740;
+      --ink:#F1F5F9; --ink-2:#CBD5E1; --muted:#94A3B8; --faint:#64748B;
+      --border:#1E293B; --border-2:#2C3B54;
+      --primary:#60A5FA; --primary-bright:#3B82F6; --primary-soft:#17233c;
+      --emerald:#34D399; --emerald-bright:#10B981; --emerald-soft:#0f2e26;
+      --red:#F87171; --red-bright:#EF4444; --red-soft:#3a1717;
+      --amber:#FBBF24; --amber-bright:#F59E0B; --amber-soft:#3a2c0d;
+      --violet:#A78BFA; --violet-soft:#241a3d; --slate:#94A3B8;
+      --shadow:0 1px 2px rgba(0,0,0,.4),0 12px 30px -14px rgba(0,0,0,.6);
+      --shadow-lg:0 2px 4px rgba(0,0,0,.5),0 30px 60px -22px rgba(0,0,0,.75);
+    }
+  }
+  :root[data-theme="dark"]{
+    --ground:#0A0F1C; --surface:#0F172A; --surface-2:#141E33; --surface-3:#1B2740;
+    --ink:#F1F5F9; --ink-2:#CBD5E1; --muted:#94A3B8; --faint:#64748B;
+    --border:#1E293B; --border-2:#2C3B54;
+    --primary:#60A5FA; --primary-bright:#3B82F6; --primary-soft:#17233c;
+    --emerald:#34D399; --emerald-bright:#10B981; --emerald-soft:#0f2e26;
+    --red:#F87171; --red-bright:#EF4444; --red-soft:#3a1717;
+    --amber:#FBBF24; --amber-bright:#F59E0B; --amber-soft:#3a2c0d;
+    --violet:#A78BFA; --violet-soft:#241a3d; --slate:#94A3B8;
+    --shadow:0 1px 2px rgba(0,0,0,.4),0 12px 30px -14px rgba(0,0,0,.6);
+    --shadow-lg:0 2px 4px rgba(0,0,0,.5),0 30px 60px -22px rgba(0,0,0,.75);
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  body{margin:0;background:var(--ground);color:var(--ink);font-family:var(--body);font-size:17.5px;line-height:1.62;-webkit-font-smoothing:antialiased}
+  h1,h2,h3,h4{font-family:var(--display);font-weight:800;line-height:1.08;text-wrap:balance;letter-spacing:-.02em;margin:0}
+  p{margin:0 0 1rem;color:var(--ink-2)}
+  a{color:var(--primary)}
+  .mono{font-family:var(--mono)}
+
+  .layout{display:grid;grid-template-columns:270px 1fr;max-width:1280px;margin:0 auto}
+  .side{position:sticky;top:0;height:100vh;overflow-y:auto;padding:28px 20px;border-right:1px solid var(--border);background:var(--surface);scrollbar-width:thin}
+  .side .brand{display:flex;align-items:center;gap:11px;margin-bottom:4px}
+  .brand-mark{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;background:linear-gradient(150deg,var(--primary-bright),var(--primary));color:#fff;font-size:20px;box-shadow:var(--shadow)}
+  .brand-name{font-family:var(--display);font-weight:700;font-size:1.05rem;letter-spacing:-.01em}
+  .brand-name span{color:var(--primary)}
+  .side .sub{font-size:.8rem;color:var(--muted);margin:2px 0 22px}
+  .side nav{display:flex;flex-direction:column;gap:1px}
+  .side nav a{display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:8px;color:var(--ink-2);text-decoration:none;font-size:.9rem;font-weight:500}
+  .side nav a:hover{background:var(--surface-2);color:var(--ink)}
+  .side nav a .num{font-family:var(--mono);font-size:.72rem;color:var(--faint);width:16px;text-align:right;flex:none}
+  .side .navlabel{font-family:var(--mono);font-size:.66rem;letter-spacing:.15em;text-transform:uppercase;color:var(--faint);margin:20px 0 7px 10px}
+
+  .content{min-width:0;padding:0 clamp(20px,5vw,72px)}
+  .content-inner{max-width:770px;margin:0 auto;padding:52px 0 100px}
+
+  .doc-hero{padding:56px 0 38px;border-bottom:1px solid var(--border);margin-bottom:16px}
+  .doc-hero .kicker{font-family:var(--mono);font-size:.76rem;letter-spacing:.2em;text-transform:uppercase;color:var(--primary);font-weight:500;margin-bottom:16px}
+  .doc-hero h1{font-size:clamp(2.4rem,6vw,3.7rem);letter-spacing:-.03em}
+  .doc-hero p{font-size:1.16rem;color:var(--ink-2);max-width:60ch;margin-top:18px}
+  .doc-hero .meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+  .doc-hero .meta span{font-family:var(--mono);font-size:.76rem;padding:5px 11px;border-radius:20px;background:var(--surface-2);border:1px solid var(--border);color:var(--muted)}
+
+  .chapter{padding-top:18px;margin-top:56px;scroll-margin-top:16px}
+  .area-head{scroll-margin-top:16px;margin-top:70px;padding-top:26px;border-top:2px solid var(--border)}
+  .area-head .al{font-family:var(--mono);font-size:.74rem;letter-spacing:.16em;text-transform:uppercase;font-weight:600;color:var(--ac,var(--primary));margin-bottom:8px}
+  .area-head h2{font-size:clamp(1.8rem,4.4vw,2.5rem);letter-spacing:-.025em}
+  .area-head>p{font-size:1.05rem;max-width:62ch;margin-top:10px}
+
+  .chapter>.ctag{font-family:var(--mono);font-size:.75rem;letter-spacing:.13em;text-transform:uppercase;font-weight:600;color:var(--primary);display:inline-flex;align-items:center;gap:9px;margin-bottom:13px}
+  .chapter>.ctag i{width:26px;height:26px;border-radius:8px;background:var(--primary-soft);display:grid;place-items:center;font-style:normal;font-size:14px}
+  .chapter h2{font-size:clamp(1.6rem,4vw,2.25rem);letter-spacing:-.025em;margin-bottom:13px}
+  .chapter>p{font-size:1.05rem;max-width:64ch}
+  h3.sub{font-size:1.18rem;font-weight:700;margin:32px 0 10px}
+
+  .steps{counter-reset:st;display:grid;gap:11px;margin:24px 0}
+  .step{counter-increment:st;display:grid;grid-template-columns:42px 1fr;gap:17px;align-items:start;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:18px 20px;box-shadow:var(--shadow)}
+  .step::before{content:counter(st);font-family:var(--display);font-weight:800;font-size:1.2rem;width:38px;height:38px;border-radius:11px;display:grid;place-items:center;background:linear-gradient(150deg,var(--primary-bright),var(--primary));color:#fff}
+  .step h4{font-size:1.03rem;margin-bottom:4px}
+  .step p{margin:0;font-size:.97rem}
+
+  kbd{font-family:var(--mono);font-size:.85em;font-weight:600;background:var(--surface);border:1px solid var(--border-2);border-bottom-width:2px;border-radius:7px;padding:2px 8px;color:var(--ink)}
+  .shortcuts{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:11px;margin-top:22px}
+  .sc{display:flex;align-items:center;gap:13px;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:13px 15px;box-shadow:var(--shadow)}
+  .sc kbd{font-size:1rem;min-width:44px;text-align:center}
+  .sc .scl{font-weight:600;color:var(--ink);font-size:.96rem}
+  .sc .scd{color:var(--muted);font-size:.82rem;margin-top:1px}
+
+  .tip,.warn,.note{border-radius:13px;padding:15px 19px 15px 17px;margin:20px 0;font-size:.96rem;border:1px solid;display:grid;grid-template-columns:24px 1fr;gap:13px;align-items:start}
+  .tip{background:var(--emerald-soft);border-color:color-mix(in srgb,var(--emerald-bright) 34%,transparent)}
+  .warn{background:var(--amber-soft);border-color:color-mix(in srgb,var(--amber-bright) 38%,transparent)}
+  .note{background:var(--primary-soft);border-color:color-mix(in srgb,var(--primary) 30%,transparent)}
+  .tip .ic,.warn .ic,.note .ic{font-size:1.1rem;line-height:1.35}
+  .tip p,.warn p,.note p{margin:0;color:var(--ink-2)}
+  .tip b,.warn b,.note b{color:var(--ink)}
+
+  /* Module cards */
+  .modcard{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:0;box-shadow:var(--shadow);margin:20px 0;overflow:hidden}
+  .modcard .mh{display:flex;align-items:center;gap:14px;padding:18px 22px;border-left:5px solid var(--mc,var(--primary));background:linear-gradient(90deg,color-mix(in srgb,var(--mc,var(--primary)) 7%,transparent),transparent 60%)}
+  .modcard .mh .mi{width:42px;height:42px;border-radius:11px;flex:none;display:grid;place-items:center;font-size:22px;background:color-mix(in srgb,var(--mc,var(--primary)) 15%,var(--surface))}
+  .modcard .mh h3{font-size:1.18rem;margin:0}
+  .modcard .mh .mp{font-size:.9rem;color:var(--muted);margin:2px 0 0}
+  .modcard .mb{padding:6px 22px 20px}
+  .modcard .mb .what{font-size:1rem;color:var(--ink-2);margin:12px 0 14px}
+  .fns{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+  .fns li{position:relative;padding-left:22px;font-size:.95rem;color:var(--ink-2)}
+  .fns li::before{content:"";position:absolute;left:2px;top:.62em;width:8px;height:8px;border-radius:3px;background:var(--mc,var(--primary))}
+  .fns li b{color:var(--ink);font-weight:600}
+  .badge-new{display:inline-block;font-family:var(--mono);font-size:.64rem;letter-spacing:.08em;font-weight:600;padding:2px 7px;border-radius:20px;background:var(--emerald-soft);color:var(--emerald);border:1px solid color-mix(in srgb,var(--emerald-bright) 40%,transparent);vertical-align:middle;margin-left:8px}
+
+  /* Mockups */
+  .mock{border:1px solid var(--border-2);border-radius:16px;overflow:hidden;box-shadow:var(--shadow-lg);margin:26px 0;background:#F8FAFC}
+  @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .mock{background:#0d1424}}
+  :root[data-theme="dark"] .mock{background:#0d1424}
+  .mock-bar{display:flex;align-items:center;gap:8px;padding:10px 14px;background:linear-gradient(180deg,#3B82F6,#2f74e6)}
+  .mock-bar .mt{color:#fff;font-weight:700;font-size:.9rem;font-family:var(--display);letter-spacing:-.01em}
+  .mock-bar .dots{display:flex;gap:6px;margin-left:auto}
+  .mock-bar .dots i{width:11px;height:11px;border-radius:50%;background:rgba(255,255,255,.5)}
+  .mock-body{padding:16px}
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+  .kpi{border-radius:11px;padding:12px 14px;color:#fff}
+  .kpi .kl{font-size:.64rem;letter-spacing:.06em;text-transform:uppercase;font-weight:600;opacity:.92}
+  .kpi .kv{font-family:var(--display);font-weight:800;font-size:1.24rem;margin-top:5px;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+  .kpi.g{background:linear-gradient(160deg,#10B981,#059669)}
+  .kpi.a{background:linear-gradient(160deg,#F59E0B,#D97706)}
+  .kpi.b{background:linear-gradient(160deg,#3B82F6,#2563EB)}
+  .kpi.r{background:linear-gradient(160deg,#EF4444,#DC2626)}
+  .mrow-tools{display:flex;gap:7px;margin:14px 0 10px;flex-wrap:wrap}
+  .mbtn{font-size:.73rem;font-weight:600;padding:6px 11px;border-radius:8px;color:#fff}
+  .mtable{background:var(--surface);border:1px solid var(--border);border-radius:11px;overflow:hidden;font-size:.8rem}
+  .mtable .th,.mtable .tr{display:grid;grid-template-columns:56px 1.4fr 1fr .8fr .8fr;gap:8px;padding:9px 13px;align-items:center}
+  .mtable .th{background:#1E293B;color:#fff;font-weight:600;font-size:.67rem;letter-spacing:.05em;text-transform:uppercase}
+  .mtable .tr{border-top:1px solid var(--border);color:var(--ink-2)}
+  .mtable .tr:nth-child(even){background:var(--surface-2)}
+  .mtable .tag{font-weight:600;font-size:.71rem;padding:2px 8px;border-radius:20px}
+  .mtable .num{font-variant-numeric:tabular-nums;font-weight:600;color:var(--ink)}
+  .tg-con{background:var(--emerald-soft);color:var(--emerald)}
+  .tg-cre{background:var(--amber-soft);color:var(--amber)}
+  .mcap{font-size:.85rem;color:var(--muted);margin-top:12px;text-align:center;font-style:italic}
+
+  .qs{max-width:430px;margin:22px auto;border:1px solid var(--border-2);border-radius:14px;overflow:hidden;box-shadow:var(--shadow-lg);background:var(--surface)}
+  .qs-h{background:linear-gradient(180deg,#10B981,#059669);color:#fff;padding:12px 18px;font-family:var(--display);font-weight:700;font-size:1rem}
+  .qs-b{padding:18px}
+  .qs-field{margin-bottom:12px}
+  .qs-field label{display:block;font-size:.66rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:600;margin-bottom:5px}
+  .qs-field .inp{border:1px solid var(--border-2);border-radius:9px;padding:9px 12px;font-size:.95rem;color:var(--ink);background:var(--ground);display:flex;align-items:center;justify-content:space-between}
+  .qs-field .inp.focus{border-color:var(--emerald-bright);box-shadow:0 0 0 3px var(--emerald-soft)}
+  .qs-grid{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+  .qs-save{margin-top:6px;background:linear-gradient(150deg,#10B981,#059669);color:#fff;text-align:center;padding:11px;border-radius:10px;font-weight:700;font-family:var(--display)}
+
+  /* Golden rule flow */
+  .golden{background:linear-gradient(150deg,var(--surface),var(--surface-2));border:1px solid var(--border);border-radius:18px;padding:26px;box-shadow:var(--shadow);margin:22px 0}
+  .rule-flow{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .rule-side{border-radius:13px;padding:18px}
+  .rule-side.contado{background:var(--emerald-soft);border:1px solid color-mix(in srgb,var(--emerald-bright) 35%,transparent)}
+  .rule-side.credito{background:var(--amber-soft);border:1px solid color-mix(in srgb,var(--amber-bright) 35%,transparent)}
+  .rule-side .k{font-family:var(--mono);font-size:.68rem;letter-spacing:.14em;text-transform:uppercase;font-weight:600}
+  .rule-side.contado .k{color:var(--emerald)}
+  .rule-side.credito .k{color:var(--amber)}
+  .rule-side h4{font-family:var(--display);font-size:1.15rem;margin:.35rem 0 .4rem;color:var(--ink)}
+  .rule-side p{font-size:.92rem;margin:0}
+
+  hr.sep{border:none;border-top:1px solid var(--border);margin:52px 0}
+  footer{border-top:1px solid var(--border);margin-top:16px;padding:34px 0;color:var(--muted);font-size:.9rem;text-align:center}
+
+  .topbar{display:none}
+  @media (max-width:900px){
+    .layout{grid-template-columns:1fr}
+    .side{display:none}
+    .topbar{display:flex;position:sticky;top:0;z-index:30;align-items:center;gap:11px;padding:12px 18px;background:color-mix(in srgb,var(--ground) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--border)}
+    .kpis{grid-template-columns:repeat(2,1fr)}
+    .mtable .th,.mtable .tr{grid-template-columns:48px 1.3fr .9fr .8fr;}
+    .mtable .col-hide{display:none}
+    .rule-flow{grid-template-columns:1fr}
+  }
+
+/* ---- figuras y animaciones (fuentes/figuras.js) ---- */
+.fig{margin:22px 0 28px}
+.fig .marco{position:relative;display:block;border-radius:12px;overflow:visible;background:#fff;box-shadow:0 10px 30px rgba(15,23,42,.16);border:1px solid #e2e8f0;cursor:zoom-in}
+.fig .marco img{display:block;width:100%;height:auto;border-radius:12px}
+.fig.media{max-width:660px}.fig.angosta{max-width:380px}.fig.cel{max-width:300px}
+.fig.cel .marco{border:10px solid #0f172a;border-radius:34px}.fig.cel .marco img{border-radius:22px}
+.fig figcaption{font-size:.9rem;color:#475569;margin-top:12px;line-height:1.5}
+.fig ol.lp{list-style:none;margin:10px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:6px 18px}
+.fig ol.lp li{display:flex;gap:10px;align-items:flex-start;color:#0f172a}
+.fig ol.lp b.n{flex:none;width:24px;height:24px;border-radius:50%;background:#ef4444;color:#fff;font-size:.78rem;display:grid;place-items:center;margin-top:1px}
+.figs{display:flex;flex-wrap:wrap;gap:22px;align-items:flex-start}.figs .fig{margin:12px 0;flex:1 1 240px}
+.pin{position:absolute;width:24px;height:24px;margin:-12px 0 0 -30px;border-radius:50% 4px 4px 50%;background:#ef4444;color:#fff;font:800 13px/24px "Segoe UI",system-ui,sans-serif;text-align:center;box-shadow:0 0 0 3px #fff,0 4px 10px rgba(0,0,0,.35);animation:latir 2.6s ease-in-out infinite;z-index:2}
+.pin::after{content:"";position:absolute;inset:-3px;border-radius:50%;border:3px solid #ef4444;animation:onda 2.6s ease-out infinite;animation-delay:inherit}
+.pin.d{margin:-12px 0 0 6px;border-radius:4px 50% 50% 4px}
+.zona{position:absolute;border:3px solid #ef4444;border-radius:8px;animation:zona 2.6s ease-in-out infinite;pointer-events:none}
+@keyframes latir{0%,100%{transform:scale(1)}50%{transform:scale(1.14)}}
+@keyframes onda{0%{opacity:.8;transform:scale(1)}100%{opacity:0;transform:scale(2.3)}}
+@keyframes zona{0%,100%{box-shadow:0 0 0 0 rgba(239,68,68,.55)}50%{box-shadow:0 0 0 10px rgba(239,68,68,0)}}
+.anim{margin:22px 0 28px;border-radius:14px;background:linear-gradient(180deg,#f8fafc,#eef2f7);border:1px solid #e2e8f0;padding:14px 14px 10px}
+.anim svg{display:block;width:100%;height:auto;font-family:"Segoe UI",system-ui,sans-serif}
+.anim figcaption{font-size:.9rem;color:#475569;margin:6px 4px 2px}
+.zoom{position:fixed;inset:0;background:rgba(15,23,42,.88);display:grid;place-items:center;z-index:99;cursor:zoom-out;padding:20px}
+.zoom img{max-width:100%;max-height:100%;border-radius:10px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+@media (prefers-reduced-motion:reduce){.pin,.pin::after,.zona{animation:none}}
+@media print{.pin{animation:none}.pin::after{display:none}.fig .marco{box-shadow:none}}
+</style>
+
+<div class="topbar">
+  <div class="brand-mark" style="width:32px;height:32px;font-size:17px;border-radius:9px">📈</div>
+  <div class="brand-name" style="font-size:1rem">Pesca<span>Fácil</span> · Contabilidad e informes para el contador</div>
+</div>
+
+<div class="layout">
+  <aside class="side">
+    <div class="brand">
+      <div class="brand-mark">📈</div>
+      <div><div class="brand-name">Pesca<span>Fácil</span></div></div>
+    </div>
+    <p class="sub">Contabilidad e informes para el contador</p>
+    <nav>
+      <div class="navlabel">La idea</div>
+      <a href="#idea"><span class="num">1</span> Cómo funciona por dentro</a>
+      <a href="#costo"><span class="num">2</span> Costo y utilidad</a>
+      <div class="navlabel">Los informes</div>
+      <a href="#resultados"><span class="num">3</span> Estado de resultados</a>
+      <a href="#balance"><span class="num">4</span> Balance</a>
+      <a href="#excel"><span class="num">5</span> El Excel de resultados y balance</a>
+      <a href="#contador"><span class="num">6</span> Informes para el contador</a>
+      <div class="navlabel">Gastos y deudas</div>
+      <a href="#porpagar"><span class="num">7</span> Gastos por pagar (fletes, arriendo, servicios…)</a>
+      <a href="#categorias"><span class="num">8</span> Categorías de gastos</a>
+      <div class="navlabel">Otras piezas</div>
+      <a href="#cajas"><span class="num">9</span> Cierre de caja y cierre mensual</a>
+      <a href="#facturas"><span class="num">10</span> Proveedores y clientes por facturas</a>
+      <a href="#grupo"><span class="num">11</span> Varias empresas del mismo dueño</a>
+      <div class="navlabel">Con el contador</div>
+      <a href="#mes"><span class="num">12</span> Qué hacer cada mes</a>
+    </nav>
+  </aside>
+
+  <main class="content">
+    <div class="content-inner">
+      <div class="doc-hero">
+        <div class="kicker">Manual de contabilidad</div>
+        <h1>La contabilidad sale sola de lo que se registra todos los días</h1>
+        <p>PescaFácil no le pide llevar una contabilidad aparte: con lo que ya se teclea (ventas, abonos, ingresos de mercancía, pagos, gastos, cierres) arma el estado de resultados, el balance y los informes que pide el contador. Aquí está qué muestra cada pantalla, de dónde sale cada número y cómo se usa con el contador.</p>
+        <div class="meta"><span>Estado de resultados</span><span>Balance</span><span>Gastos por pagar</span><span>Categorías de gastos</span><span>Excel para el contador</span><span>Varias empresas</span></div>
+      </div>
+
+      <section class="chapter" id="idea">
+        <span class="ctag"><i>1</i> La idea</span>
+        <h2>Cómo funciona por dentro</h2>
+        <p>Cada cosa que pasa en el negocio se registra <b>una sola vez</b>, en su pantalla de siempre, y de ahí salen todos los informes. Nunca hay que pasar números a mano de una pantalla a otra.</p>
+        <div class="golden"><div class="rule-flow">
+        <div class="rule-side contado"><div class="k">Regla de oro</div><h4>Contado → caja</h4><p>La venta de contado entra a una caja (Efectivo, Nequi, Transferencia o Daviplata) y aparece en el cierre de ese día.</p></div>
+        <div class="rule-side credito"><div class="k">Regla de oro</div><h4>Crédito → cartera</h4><p>La venta a crédito no toca la caja: sube lo que debe el cliente. Cuando abona, ahí sí entra la plata a la caja.</p></div>
+        </div></div>
+        <ul class="fns" style="--mc:#2563EB">
+        <li><b>La plata</b> vive en las cajas: saldo = base + lo que entra − lo que sale. Cada venta de contado, abono, pago y gasto deja su movimiento.</li>
+        <li><b>La mercancía</b> vive en los viajes (lotes): cada ingreso, venta, préstamo, devolución o ajuste deja su renglón en el kárdex.</li>
+        <li><b>Lo que le deben</b> es la cartera de clientes; <b>lo que usted debe</b>, la cuenta de cada proveedor y los gastos por pagar.</li>
+        <li><b>Nada se borra:</b> lo que se corrige se anula y queda en la auditoría (quién, cuándo, cómo estaba y cómo quedó). Por eso los informes de un mes ya pasado no cambian solos.</li>
+        </ul>
+      </section>
+
+      <section class="chapter" id="costo">
+        <span class="ctag"><i>2</i> La idea</span>
+        <h2>Costo y utilidad</h2>
+        <p>La utilidad de cada venta es <b>lo vendido menos lo que costó esa mercancía</b>. El costo sale del <b>precio de compra del viaje</b> de donde se vendió (el del ingreso, promediado si hubo varios); si el viaje no lo tiene, del precio de compra guardado en el producto.</p>
+        <div class="steps">
+        <div class="step"><div><h4>La unidad de compra manda</h4><p>Si el producto se compra por arroba, el costo se divide entre 12,5 para llevarlo a kilos; por kilo, caja o unidad, no. Se escoge en el producto (Venta diaria → Precios de compra).</p></div></div>
+        <div class="step"><div><h4>Sin precio de compra, sin utilidad</h4><p>Lo vendido de un producto sin precio de compra cuenta como venta pero su utilidad queda en <b>$0</b> (no infla la ganancia). Los informes avisan cuánto se vendió así, para cargarle el precio.</p></div></div>
+        <div class="step"><div><h4>Viajes en COMISIÓN</h4><p>Lo que se vende por cuenta de otro no es mercancía suya: la utilidad es solo el <b>porcentaje de comisión</b>, sus gastos se le descuentan al dueño en la liquidación, y lo que falta por liquidarle es una deuda (aparece en el balance).</p></div></div>
+        <div class="step"><div><h4>Merma y sobrante</h4><p>Durante el mes el inventario solo cambia por movimientos reales. Al final del mes, en el <b>Cierre mensual</b>, se cuenta lo físico: la diferencia (merma o sobrante) se ajusta y entra al costo de ese mes.</p></div></div>
+        </div>
+      </section>
+
+      <section class="chapter" id="resultados">
+        <span class="ctag"><i>3</i> Los informes</span>
+        <h2>Estado de resultados</h2>
+        <p><b>Reportes → 📈 Estado de resultados y balance</b>, pestaña <b>RESULTADOS</b>. Arriba se escoge el período (◀ Mes ▶, este mes, este año o unas fechas) y, si se quiere, <b>Comparar con el anterior</b>.</p>
+        <ul class="fns" style="--mc:#059669">
+        <li><b>Ventas</b> de contado y a crédito − devoluciones = <b>ventas netas</b>.</li>
+        <li>− <b>Costo</b> de lo vendido (y la merma o sobrante del conteo de fin de mes) = <b>utilidad bruta</b>.</li>
+        <li>− <b>Gastos operativos</b>, cada categoría con sus subcategorías y el % sobre las ventas = <b>utilidad operacional</b>.</li>
+        <li>− Gastos no operativos (bancarios) = <b>UTILIDAD NETA</b>.</li>
+        <li>Los <b>retiros del dueño</b> van aparte: no son gasto del negocio. Al final dice cuánto <b>le queda al negocio</b>.</li>
+        </ul>
+        <div class="tip"><span class="ic">🔎</span><p><b>Doble clic en una categoría</b> muestra sus gastos uno por uno. Si alguno quedó mal clasificado, se marca y con <b>🏷️ Pasar los marcados</b> se manda a la categoría correcta.</p></div>
+      </section>
+
+      <section class="chapter" id="balance">
+        <span class="ctag"><i>4</i> Los informes</span>
+        <h2>Balance</h2>
+        <p>Misma pantalla, pestaña <b>BALANCE</b>: lo que el negocio tiene y lo que debe a la fecha final del período.</p>
+        <div class="golden"><div class="rule-flow">
+        <div class="rule-side contado"><div class="k">Activo</div><h4>Lo que tiene</h4><p>Cada caja una por una, cuentas por cobrar (cartera), inventario al costo de hoy y lo que le deben otras empresas del grupo.</p></div>
+        <div class="rule-side credito"><div class="k">Pasivo</div><h4>Lo que debe</h4><p>Proveedores por pagar, gastos por pagar, lo que falta liquidar a comisionistas y lo que le debe a otras empresas del grupo.</p></div>
+        </div></div>
+        <p><b>Patrimonio</b> = lo que venía de antes + la utilidad del período − los retiros. Siempre se cumple <b>pasivo + patrimonio = activo</b>.</p>
+        <div class="note"><span class="ic">🏠</span><p>Para una foto rápida "a hoy" con las cosas personales del dueño (otro efectivo, deudas propias), está <b>Reportes → Patrimonio</b>. Lo personal se anota ahí y nunca se mezcla con las cuentas del negocio.</p></div>
+      </section>
+
+      <section class="chapter" id="excel">
+        <span class="ctag"><i>5</i> Los informes</span>
+        <h2>El Excel de resultados y balance</h2>
+        <p>En la misma pantalla, <b>📊 Excel</b> arma la hoja como la del contador: resultados a la izquierda y balance a la derecha, con código, valor, %, el período anterior y la variación, lista para imprimir en una hoja horizontal. Trae una segunda hoja con los <b>gastos por categoría</b>. Queda en <b>Documentos\PescaFacil\Contador</b>.</p>
+      </section>
+
+      <section class="chapter" id="contador">
+        <span class="ctag"><i>6</i> Los informes</span>
+        <h2>Informes para el contador</h2>
+        <p><b>Reportes → Informes para el contador.</b> Se escogen las fechas (este mes, el anterior, este año o unas fechas) y <b>un solo Excel</b> trae todo lo que el contador necesita para llevar la contabilidad en su programa (Siigo, World Office, Helisa…):</p>
+        <ul class="fns" style="--mc:#7C3AED">
+        <li><b>Resumen:</b> ventas, devoluciones, costo, utilidad bruta, gastos, utilidad operacional y neta, retiros y saldos al corte.</li>
+        <li><b>Ventas factura por factura</b> (número, documento DIAN, cliente con NIT o cédula, medio de pago; las anuladas salen para el consecutivo pero no suman) y <b>ventas por producto</b> con costo y utilidad.</li>
+        <li><b>Recibos de caja</b> (abonos) y <b>devoluciones</b>.</li>
+        <li><b>Compras</b> (cada ingreso con proveedor y NIT, subtotal, IVA, retención y neto) y <b>egresos</b> (pagos a proveedores).</li>
+        <li><b>Cartera por edades</b> y <b>cuentas por pagar por edades</b> a la fecha final.</li>
+        <li><b>Caja y bancos</b> (saldo inicial, entradas, salidas y saldo final de cada caja) con sus movimientos.</li>
+        <li><b>Gastos</b> con total por categoría, <b>inventario al costo</b>, <b>gastos por pagar</b> y <b>cuentas entre empresas</b>.</li>
+        </ul>
+        <div class="tip"><span class="ic">🧾</span><p>Para que las compras y las cuentas por pagar salgan con NIT, póngale el <b>NIT o cédula</b> a cada proveedor (en su ficha) y el <b>N° de factura</b> a cada ingreso de mercancía.</p></div>
+      </section>
+
+      <section class="chapter" id="porpagar">
+        <span class="ctag"><i>7</i> Gastos y deudas</span>
+        <h2>Gastos por pagar (fletes, arriendo, servicios…)</h2>
+        <p><b>Cartera → 🧾 Gastos por pagar</b> (también es una pestaña de Cartera → Proveedores: "Fletes y gastos"). Es como la cuenta de un proveedor, pero para lo que no es mercancía.</p>
+        <div class="steps">
+        <div class="step"><div><h4>Registrar la cuenta</h4><p>A quién, concepto, categoría, valor, fecha y cuándo vence. Ejemplo: flete del 1 de diciembre por $3.000.000. El <b>gasto cuenta ese día</b> en el estado de resultados, aunque no haya salido plata.</p></div></div>
+        <div class="step"><div><h4>Abonar</h4><p>Desde una caja (sale de la caja y va a PAGOS del cierre de ese día) o por fuera de caja. Si se abonan $2.000.000, queda debiendo $1.000.000. El abono <b>no es otro gasto</b>: solo baja la deuda.</p></div></div>
+        <div class="step"><div><h4>Avisos</h4><p>Al entrar al programa avisa las cuentas vencidas y las que vencen en los próximos días (🔔 Avisar N días antes).</p></div></div>
+        </div>
+      </section>
+
+      <section class="chapter" id="categorias">
+        <span class="ctag"><i>8</i> Gastos y deudas</span>
+        <h2>Categorías de gastos</h2>
+        <p>Cada gasto va a una categoría (Nómina, Arrendamiento, Servicios públicos, Transporte y fletes, Hielo y frío, Impuestos…), y algunas tienen subcategorías (Fletes, Combustible, Peajes). Son las líneas del estado de resultados.</p>
+        <ul class="fns" style="--mc:#D97706">
+        <li><b>Se clasifican solas:</b> cada categoría tiene palabras ("flete", "hielo", "luz"…). Al registrar un gasto con F9, el <b>TIPO DE GASTO</b> se pone solo según lo que se escribe en el concepto; se puede cambiar.</li>
+        <li><b>Gastos bancarios</b> son no operativos (van después de la utilidad operacional).</li>
+        <li><b>Retiros del dueño</b> no son gasto: salen aparte en el estado de resultados.</li>
+        <li>Se crean, renombran, ordenan y desactivan en <b>🏷️ Categorías</b> (Gastos por pagar).</li>
+        </ul>
+      </section>
+
+      <section class="chapter" id="cajas">
+        <span class="ctag"><i>9</i> Otras piezas</span>
+        <h2>Cierre de caja y cierre mensual</h2>
+        <p>El <b>cierre de caja</b> de cada día es la prueba de que la plata cuadra: lo contado (efectivo, Nequi, transferencias) más lo que salió en gastos y pagos, menos la base de ayer, tiene que dar lo vendido de contado más los abonos. Los gastos F9, pagos F7, compras de contado y pagos de comisión que salen de la caja llegan solos al cierre.</p>
+        <p>El <b>cierre mensual</b> (Reportes → Cierre mensual) cuenta el inventario físico: la merma o el sobrante se ajusta ahí y entra al costo del mes. Con <b>➡️ Hacer paso a viaje nuevo</b> se pasa lo que queda a un viaje nuevo para empezar el mes limpio.</p>
+      </section>
+
+      <section class="chapter" id="facturas">
+        <span class="ctag"><i>10</i> Otras piezas</span>
+        <h2>Proveedores y clientes por facturas</h2>
+        <p>Por defecto cada cuenta se lleva <b>por movimientos</b> (compras y pagos, ventas y abonos, con el saldo). Con ⚙️ en Proveedores o en Cartera → 🧾 Facturas se puede llevar <b>por facturas</b>, como en Siigo: cada ingreso (o venta a crédito) es una factura con su número, y cada pago o abono se aplica a la que se escoja o, si no, a la más vieja. No cambia ningún saldo: solo muestra qué facturas siguen pendientes y desde hace cuántos días.</p>
+      </section>
+
+      <section class="chapter" id="grupo">
+        <span class="ctag"><i>11</i> Otras piezas</span>
+        <h2>Varias empresas del mismo dueño</h2>
+        <p>Cuando el dueño tiene varias empresas (cada una con su NIT y su PescaFácil), <b>Finanzas → Cuentas entre empresas</b> lleva lo que una paga o le pasa a la otra: un gasto que pagó la empresa A por la B, o plata que le prestó. Cada empresa ve cuánto le deben y cuánto debe a las otras (sale en el balance), y si están unidas en la nube, lo que registra una le llega a la otra para aceptarlo.</p>
+        <div class="note"><span class="ic">🏢</span><p>La utilidad de cada empresa sale de su propio programa: lo que una pagó por otra no le baja la utilidad a la que pagó, porque es plata que le deben.</p></div>
+      </section>
+
+      <section class="chapter" id="mes">
+        <span class="ctag"><i>12</i> Con el contador</span>
+        <h2>Qué hacer cada mes</h2>
+        <div class="steps">
+        <div class="step"><div><h4>Todos los días</h4><p>Registrar ventas, abonos, ingresos (con N° de factura), pagos y gastos, y hacer el cierre de caja.</p></div></div>
+        <div class="step"><div><h4>Al final del mes</h4><p>Hacer el <b>cierre mensual</b> con el conteo físico. Revisar en el estado de resultados que ningún gasto quedó en "Otros gastos" por error.</p></div></div>
+        <div class="step"><div><h4>Para el contador</h4><p>Sacar el Excel de <b>Informes para el contador</b> del mes y, si lo pide, el del <b>Estado de resultados y balance</b>. Si factura electrónicamente, Gestión → Facturación DIAN muestra lo facturado por mes y por cliente.</p></div></div>
+        </div>
+        <div class="warn"><span class="ic">👩‍💼</span><p>Estos informes son de <b>gestión</b>: muestran cómo va el negocio con lo que registra el programa. Las declaraciones de impuestos y la contabilidad oficial las hace su contador; estos archivos le ahorran el trabajo de pasar todo a mano.</p></div>
+      </section>
+
+      <footer>📈 PescaFácil · Contabilidad e informes para el contador · versión 1.4.80 — desarrollado por Kevin Ortiz · También sirve para CarniFácil y PolloFácil</footer>
+    </div>
+  </main>
+</div>
+<script>document.addEventListener('click',function(e){var z=document.querySelector('.zoom');if(z){z.remove();return;}var m=e.target.closest('.fig .marco');if(!m)return;var d=document.createElement('div');d.className='zoom';d.innerHTML='<img src="'+m.querySelector('img').src+'">';document.body.appendChild(d);});</script>
