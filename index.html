@@ -601,6 +601,9 @@
 .rc-wa{ font-size:22px; text-decoration:none; text-align:center }
 #rcFil{ margin-bottom:6px }
 /* 1.4.67 · Foto de la factura */
+.foto-fac-fila{ display:flex; gap:8px; margin:0 0 4px }
+.foto-fac-fila .foto-fac{ flex:1; margin:0 }
+.foto-fac-ayuda{ font-size:12px; color:var(--muted, #64748b); text-align:center; margin:0 0 10px }
 .foto-fac{ display:block; text-align:center; padding:12px; margin:0 0 10px; border:2px dashed var(--coral); border-radius:12px; color:var(--coral-deep); font-weight:700; cursor:pointer; background:var(--info-bg) }
 .ilin.dudoso{ background:var(--warn-bg); border-radius:10px; box-shadow:0 0 0 2px var(--warn) }
 .queda.ok{ color:var(--good) }
@@ -1828,7 +1831,7 @@
     host.onclick=function(e){ if(e.target && e.target.id==="ecImp") abrirEstadoCuenta(c); if(e.target && e.target.id==="ecCobrar") cobrarCliente(c); if(e.target && e.target.id==="ecFact") abrirFacturasCliente(c); };
     // 1.4.68: cliente POR FACTURAS (⚙️ en el PC): botón con sus facturas
     var tieneFact=false;
-    function ponerBtnFact(){ var sp=el("ecFactSpot"); if(sp && tieneFact) sp.innerHTML='<button class="xls" id="ecFact">🧾 Facturas</button> '; }
+    function ponerBtnFact(){ var sp=el("ecFactSpot"); if(sp && (tieneFact || esDueno())) sp.innerHTML='<button class="xls" id="ecFact">🧾 Facturas</button> '; }
     cargarFacturasCuenta("C", c.cliente_id).then(function(fs){ tieneFact=fs.length>0; ponerBtnFact(); });
     function consulta(cols){
       var qy=sb.from("cliente_movimiento").select(cols)
@@ -3901,10 +3904,12 @@
     verForma();
 
     // 📷 Foto de la factura (1.4.67): llena el formulario para REVISAR; lo dudoso queda marcado en amarillo.
-    el("iFoto").addEventListener("change", function(){
-      var f=this.files && this.files[0]; this.value=""; if(!f) return;
-      var msg=el("iFotoMsg"); msg.hidden=false; msg.className="queda"; msg.textContent="⏳ Leyendo la factura… (unos segundos)";
-      leerFacturaConFoto(f).then(function(d){
+    function alEscogerFotos(){
+      var fs=Array.prototype.slice.call(this.files||[]); this.value=""; if(!fs.length) return;
+      var msg=el("iFotoMsg"); msg.hidden=false; msg.className="queda";
+      var sobran=fs.length>MAX_FOTOS_FACTURA; fs=fs.slice(0, MAX_FOTOS_FACTURA);
+      msg.textContent="⏳ Leyendo la factura"+(fs.length>1?" ("+fs.length+" fotos)":"")+"… (unos segundos)"+(sobran?" · solo se leen las primeras "+MAX_FOTOS_FACTURA:"");
+      leerFacturaConFoto(fs).then(function(d){
         if(d.proveedor_id){ prov.value=String(d.proveedor_id); provDelViaje=false; }
         else if(d.proveedor_texto){ prov.value="__nuevo"; el("iProvNombre").value=String(d.proveedor_texto).toUpperCase().slice(0,80); }
         verForma();
@@ -3936,14 +3941,16 @@
         total();
         var cuadra = !Number(d.total) || Math.abs(totalIng+ivaIng()-retencion()-Number(d.total)) < 1000;
         msg.className = dudosos || !cuadra ? "queda aviso" : "queda ok";
-        msg.innerHTML = "📷 Leída: <b>"+(d.lineas||[]).length+"</b> producto(s)"
+        msg.innerHTML = "📷 Leída"+(fs.length>1?" ("+fs.length+" fotos)":"")+": <b>"+(d.lineas||[]).length+"</b> producto(s)"
           +(Number(d.total)?" · total en la factura <b>"+money(d.total)+"</b>"+(cuadra?" ✅ cuadra":" · aquí suma <b>"+money(totalIng+ivaIng()-retencion())+"</b>"):"")
           +(formaLeida?"<br>💳 La factura dice: <b>"+formaLeida+"</b>":(prov.value&&!esComision()?"<br>💳 La factura no dice si es de contado o a crédito: escógelo abajo.":""))
           +(dudosos?"<br>⚠️ Revisa lo marcado en amarillo ("+dudosos+"): producto nuevo o algo que no se leyó bien.":"")
           +(d.observaciones?"<br>📝 "+esc(d.observaciones):"")
           +"<br><small>Revisa todo antes de enviar. Lecturas hoy: "+d.usadas_hoy+" de "+d.tope_dia+".</small>";
       }, function(e){ msg.className="queda aviso"; msg.textContent="⚠️ "+e.message; });
-    });
+    }
+    el("iFoto").addEventListener("change", alEscogerFotos);
+    el("iFotoGal").addEventListener("change", alEscogerFotos);
 
     el("iEnviar").onclick=function(){
       var btn=this, items=[], resumenL=[], tot=0, malo=null;
@@ -5607,10 +5614,13 @@
       img.src=u;
     });
   }
-  // Pide la foto y devuelve lo leído (o lanza con el mensaje para la persona).
-  function leerFacturaConFoto(archivo){
-    return reducirFoto(archivo).then(function(b64){
-      return sb.functions.invoke("leer-factura", { body:{ negocio_id:state.negocioId, imagen:b64, media_type:"image/jpeg" } });
+  // Lee la factura (una foto o hasta 4 de la MISMA factura: páginas o partes, 1.4.77) y devuelve lo leído (o lanza con
+  // el mensaje para la persona). Va "imagen" (la primera) además de "imagenes" para que una función de antes lea algo.
+  var MAX_FOTOS_FACTURA=4;
+  function leerFacturaConFoto(archivos){
+    archivos=[].concat(archivos).slice(0, MAX_FOTOS_FACTURA);
+    return Promise.all(archivos.map(reducirFoto)).then(function(b64s){
+      return sb.functions.invoke("leer-factura", { body:{ negocio_id:state.negocioId, imagen:b64s[0], imagenes:b64s, media_type:"image/jpeg" } });
     }).then(function(r){
       if(r.error){
         var ctx=r.error.context;
@@ -5622,7 +5632,11 @@
     });
   }
   function botonFotoFactura(){
-    return '<label class="foto-fac" for="iFoto">📷 Leer la factura con una foto<input id="iFoto" type="file" accept="image/*" capture="environment" hidden></label>'
+    // 1.4.77 (pedido del dueño): además de la cámara, SUBIR fotos de la galería (la que llegó por WhatsApp, o varias
+    // páginas de una misma factura). Con capture="environment" muchos Android abren solo la cámara: por eso son dos.
+    return '<div class="foto-fac-fila"><label class="foto-fac" for="iFoto">📷 Tomar foto<input id="iFoto" type="file" accept="image/*" capture="environment" hidden></label>'
+      +'<label class="foto-fac" for="iFotoGal">🖼️ Subir fotos<input id="iFotoGal" type="file" accept="image/*" multiple hidden></label></div>'
+      +'<div class="foto-fac-ayuda">Lee la factura del proveedor y llena el ingreso. Puedes subir hasta '+MAX_FOTOS_FACTURA+' fotos de la misma factura (páginas o partes).</div>'
       +'<div id="iFotoMsg" class="queda" hidden></div>';
   }
   // ===================================================================================================
@@ -5695,11 +5709,11 @@
     var o=abrirHoja("Estado de cuenta de "+prov.nombre), filtro="todo";
     o.hoja().innerHTML=cabHoja("🚛 "+esc(prov.nombre), "mpX")+'<div class="loading">Cargando…</div>';
     el("mpX").onclick=o.cerrar;
-    Promise.all([base("proveedor_movimiento").eq("proveedor_id", prov.proveedor_id).order("n",{ascending:true}).limit(200), cargarFacturasCuenta("P", prov.proveedor_id)]).then(function(rr){
-      var r=rr[0], facturas=rr[1]||[];
+    Promise.all([base("proveedor_movimiento").eq("proveedor_id", prov.proveedor_id).order("n",{ascending:true}).limit(200), cargarFacturasCuenta("P", prov.proveedor_id), porFacturasCat("P", prov.proveedor_id)]).then(function(rr){
+      var r=rr[0], facturas=rr[1]||[], porFac=!!rr[2];
       var movs=((r&&!r.error&&r.data)||[]);
       // 1.4.68: proveedor POR FACTURAS: arranca en sus facturas (pagar una = el pago va a ella); "Ver movimientos" vuelve aquí.
-      function verFacturas(){ abrirFacturasCuenta(o, "P", prov.nombre, facturas, esDueno() ? function(f){ abrirPagoProveedor(prov.nombre, { clave:f.clave, titulo:tituloFactura(f,"P"), pendiente:Number(f.pendiente) }); } : null, "💵 Pagar esta factura", pintar); }
+      function verFacturas(){ abrirFacturasCuenta(o, "P", prov.nombre, facturas, esDueno() ? function(f){ abrirPagoProveedor(prov.nombre, { clave:f.clave, titulo:tituloFactura(f,"P"), pendiente:Number(f.pendiente) }); } : null, "💵 Pagar esta factura", pintar, {ambito:"P", id:prov.proveedor_id}); }
       // Saldo después de cada movimiento: el más reciente deja el saldo de hoy.
       var saldo=Number(prov.saldo||0);
       movs.forEach(function(m){ m._saldo=saldo; saldo=saldo-Number(m.cargo||0)+Number(m.abono||0); });
@@ -5729,10 +5743,12 @@
           if(filtro==="todo" && movs.length>=150) h+='<div class="row"><div class="main"><div class="name">◂ Saldo anterior</div><div class="meta">Lo de antes de estos movimientos</div></div><div class="amt num">'+money(saldoAntes)+'</div></div>';
           h+='</div>';
         }
+        if(!facturas.length) h+=botonModoFacturas("P", prov.proveedor_id, porFac);
         h+='<p class="hoja-pie">🧾 compra (le quedo debiendo más) · 💵 pago o gasto descontado (le debo menos). "Queda" = lo que le debía después de ese movimiento.</p>';
         o.hoja().innerHTML=h;
         el("mpX").onclick=o.cerrar;
         if(el("mpFact")) el("mpFact").onclick=verFacturas;
+        conectarModoFacturas(o.hoja(), "P", prov.proveedor_id, prov.nombre, pintar);
         Array.prototype.forEach.call(o.hoja().querySelectorAll("[data-mf]"), function(b){ b.onclick=function(){ filtro=b.dataset.mf; pintar(); }; });
       }
       if(facturas.length) verFacturas(); else pintar();
@@ -5791,12 +5807,14 @@
     return h;
   }
   // Hoja con las facturas de una cuenta. pagar(f) = abre el pago/abono a esa factura (o null si no se puede).
-  function abrirFacturasCuenta(o, ambito, nombre, facturas, pagar, etiqueta, volver){
+  function abrirFacturasCuenta(o, ambito, nombre, facturas, pagar, etiqueta, volver, modo){
     var filtro="pend";
     function lista(){
       o.hoja().innerHTML=cabHoja("🧾 "+esc(nombre), "fcX")+(volver?'<button class="hoja-sec" id="fcVolver" style="margin:0 0 10px">📋 Ver movimientos</button>':'')+listaFacturasHTML(facturas, ambito, filtro)
-        +'<p class="hoja-pie">Un pago sin escoger factura se reparte de la más vieja a la más nueva.</p>';
+        +'<p class="hoja-pie">Un pago sin escoger factura se reparte de la más vieja a la más nueva.</p>'
+        +(modo?botonModoFacturas(modo.ambito, modo.id, true):"");
       el("fcX").onclick=o.cerrar; if(volver) el("fcVolver").onclick=volver;
+      if(modo) conectarModoFacturas(o.hoja(), modo.ambito, modo.id, nombre, lista);
       Array.prototype.forEach.call(o.hoja().querySelectorAll("[data-ff]"), function(b){ b.onclick=function(){ filtro=b.dataset.ff; lista(); }; });
       Array.prototype.forEach.call(o.hoja().querySelectorAll(".fac-row"), function(b){ b.onclick=function(){ var f=facturas.filter(function(x){ return x.clave===b.dataset.k; })[0]; if(f) detalle(f); }; });
     }
@@ -5808,13 +5826,48 @@
     }
     lista();
   }
+  // 1.4.77 (pedido del dueño): el DUEÑO escoge desde el celular si una cuenta va POR FACTURAS (lo mismo que ⚙️ en el
+  // computador): solicitud modo_facturas {ambito P|C, entidad_id, por_facturas}. El computador la marca (si estaba "por
+  // movimientos" pasa a "solo los marcados") y en la siguiente subida manda sus facturas. Lo enviado se recuerda aquí
+  // mientras tanto para no mandarlo dos veces.
+  var modoFacEnviado={};
+  function botonModoFacturas(ambito, id, porFacturas){
+    if(!esDueno()) return "";
+    var k=ambito+id, env=modoFacEnviado[k];
+    if(env!==undefined) return '<div class="queda">⏳ Enviado al computador: '+(env?"se va a manejar POR FACTURAS":"vuelve a ir por movimientos")+". Las facturas salen aquí cuando sincronice (unos minutos).</div>";
+    return porFacturas
+      ? '<button class="hoja-sec" data-modofac="0" style="margin:10px 0 0">📋 Dejar de manejarla por facturas</button>'
+      : '<button class="hoja-sec" data-modofac="1" style="margin:10px 0 0">🧾 Manejar esta cuenta POR FACTURAS</button>'
+        +'<p class="hoja-pie">Por facturas (como Siigo): cada '+(ambito==="P"?"compra":"venta a crédito")+" es una factura y cada "+(ambito==="P"?"pago":"abono")+" se aplica a la que escojas (o se reparte de la más vieja a la más nueva). No cambia lo que se debe.</p>";
+  }
+  function conectarModoFacturas(cont, ambito, id, nombre, alCambiar){
+    Array.prototype.forEach.call(cont.querySelectorAll("[data-modofac]"), function(b){
+      b.onclick=function(){
+        var poner=b.dataset.modofac==="1"; b.disabled=true;
+        enviarSolicitud("modo_facturas", (poner?"🧾 Manejar por facturas: ":"📋 Por movimientos: ")+nombre+(ambito==="P"?" (proveedor)":" (cliente)"),
+          { ambito:ambito, entidad_id:Number(id), por_facturas:poner, nombre:nombre }).then(function(){
+          modoFacEnviado[ambito+id]=poner; say(poner?"✅ Enviado: el computador arma sus facturas al sincronizar":"✅ Enviado: vuelve a ir por movimientos"); if(alCambiar) alCambiar();
+        }, function(e){ b.disabled=false; say("⚠️ "+e.message); });
+      };
+    });
+  }
+  function porFacturasCat(ambito, id){
+    return cargarCatalogo().then(function(cat){ var x=porId(ambito==="P"?cat.proveedor:cat.cliente, id); return !!(x && x.extra && x.extra.por_facturas); }, function(){ return false; });
+  }
   // Cliente: botón "🧾 Facturas" del estado de cuenta (solo si se maneja por facturas en el PC)
   function abrirFacturasCliente(c){
     var o=abrirHoja("Facturas de "+c.nombre);
     o.hoja().innerHTML=cabHoja("🧾 "+esc(c.nombre), "fcX")+'<div class="loading">Cargando…</div>'; el("fcX").onclick=o.cerrar;
-    cargarFacturasCuenta("C", c.cliente_id).then(function(fs){
-      if(!fs.length){ o.hoja().innerHTML=cabHoja("🧾 "+esc(c.nombre), "fcX")+'<div class="empty">Este cliente no se maneja por facturas (se escoge con ⚙️ en Cartera del computador) o no tiene facturas pendientes.</div>'; el("fcX").onclick=o.cerrar; return; }
-      abrirFacturasCuenta(o, "C", c.nombre, fs, puede("abono") ? function(f){ abrirAbono({ clienteId:c.cliente_id, factura:{ ventaId: f.clave==="S"?0:Number(String(f.clave).slice(1)), titulo:tituloFactura(f,"C"), pendiente:Number(f.pendiente) } }); } : null, "💰 Abonar a esta factura");
+    Promise.all([cargarFacturasCuenta("C", c.cliente_id), porFacturasCat("C", c.cliente_id)]).then(function(rr){
+      var fs=rr[0], porFac=rr[1]||fs.length>0;
+      if(!fs.length){
+        var pintarVacio=function(){
+          o.hoja().innerHTML=cabHoja("🧾 "+esc(c.nombre), "fcX")+'<div class="empty">'+(porFac?"Este cliente va por facturas y no tiene facturas todavía.":"Este cliente se maneja por movimientos (como siempre).")+'</div>'+botonModoFacturas("C", c.cliente_id, porFac);
+          el("fcX").onclick=o.cerrar; conectarModoFacturas(o.hoja(), "C", c.cliente_id, c.nombre, pintarVacio);
+        };
+        pintarVacio(); return;
+      }
+      abrirFacturasCuenta(o, "C", c.nombre, fs, puede("abono") ? function(f){ abrirAbono({ clienteId:c.cliente_id, factura:{ ventaId: f.clave==="S"?0:Number(String(f.clave).slice(1)), titulo:tituloFactura(f,"C"), pendiente:Number(f.pendiente) } }); } : null, "💰 Abonar a esta factura", null, {ambito:"C", id:c.cliente_id});
     });
   }
   // ===================================================================================================
