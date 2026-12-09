@@ -248,8 +248,9 @@
       <a href="#cajas"><span class="num">9</span> Cierre de caja y cierre mensual</a>
       <a href="#facturas"><span class="num">10</span> Proveedores y clientes por facturas</a>
       <a href="#grupo"><span class="num">11</span> Varias empresas del mismo dueño</a>
+      <a href="#prestamoplata"><span class="num">12</span> Préstamos de plata (a un empleado o cliente)</a>
       <div class="navlabel">Con el contador</div>
-      <a href="#mes"><span class="num">12</span> Qué hacer cada mes</a>
+      <a href="#mes"><span class="num">13</span> Qué hacer cada mes</a>
     </nav>
   </aside>
 
@@ -381,8 +382,21 @@
         <div class="note"><span class="ic">🏢</span><p>La utilidad de cada empresa sale de su propio programa: lo que una pagó por otra no le baja la utilidad a la que pagó, porque es plata que le deben.</p></div>
       </section>
 
+      <section class="chapter" id="prestamoplata">
+        <span class="ctag"><i>12</i> Otras piezas</span>
+        <h2>Préstamos de plata (a un empleado o cliente)</h2>
+        <p>Cuando se le presta <b>plata</b> a alguien (por ejemplo $200.000 a José, el empleado), se registra en <b>Acciones rápidas → 💵 PRÉSTAMO DE PLATA</b> (o con el botón <b>💵 Prestar PLATA</b> del cuadro de préstamo F8). La persona es un cliente: se busca por código o nombre, o se crea ahí mismo.</p>
+        <ul class="fns" style="--mc:#9D174D">
+        <li><b>La plata sale de la caja</b> escogida y va sola a <b>PAGOS</b> del cierre de ese día, así el cierre cuadra. Si se pagó por fuera de las cajas, se escoge "Por fuera de caja" y no toca la caja.</li>
+        <li><b>La persona queda debiendo</b> en Cartera de clientes: sale en su estado de cuenta como <b>PRÉSTAMO DE PLATA</b>, en la cartera por rango, por edades y en el celular.</li>
+        <li><b>Lo paga con abonos normales</b> (F3): la plata vuelve a entrar a la caja y baja lo que debe.</li>
+        <li>En Transacciones sale como <b>💵 Préstamo $</b>: desde ahí se corrige, se anula o se reimprime el comprobante (con firma de quien recibe).</li>
+        </ul>
+        <div class="note"><span class="ic">💵</span><p>No es un gasto: no baja la utilidad. En el balance la caja baja y las cuentas por cobrar suben lo mismo, así el patrimonio no cambia.</p></div>
+      </section>
+
       <section class="chapter" id="mes">
-        <span class="ctag"><i>12</i> Con el contador</span>
+        <span class="ctag"><i>13</i> Con el contador</span>
         <h2>Qué hacer cada mes</h2>
         <div class="steps">
         <div class="step"><div><h4>Todos los días</h4><p>Registrar ventas, abonos, ingresos (con N° de factura), pagos y gastos, y hacer el cierre de caja.</p></div></div>
@@ -392,7 +406,7 @@
         <div class="warn"><span class="ic">👩‍💼</span><p>Estos informes son de <b>gestión</b>: muestran cómo va el negocio con lo que registra el programa. Las declaraciones de impuestos y la contabilidad oficial las hace su contador; estos archivos le ahorran el trabajo de pasar todo a mano.</p></div>
       </section>
 
-      <footer>📈 PescaFácil · Contabilidad e informes para el contador · versión 1.4.80 — desarrollado por Kevin Ortiz · También sirve para CarniFácil y PolloFácil</footer>
+      <footer>📈 PescaFácil · Contabilidad e informes para el contador · versión 1.4.81 — desarrollado por Kevin Ortiz · También sirve para CarniFácil y PolloFácil</footer>
     </div>
   </main>
 </div>

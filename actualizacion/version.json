@@ -1,11 +1,11 @@
 {
-    "version":  "1.4.81",
-    "url":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.81/PescaFacil-Actualizacion-1.4.81.exe",
-    "sha256":  "e1b031f8d0663cd7a84e35c23685db0538d9895d1443d53dac22eaf528461e5d",
-    "url_carni":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.81/CarniFacil-Actualizacion-1.4.81.exe",
-    "sha256_carni":  "0d6f31884f5f595a4cd967fcacb412d04de737f6f5e2bda04b18f784fce6cf38",
-    "url_pollo":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.81/PolloFacil-Actualizacion-1.4.81.exe",
-    "sha256_pollo":  "5aaf39add1ffb7ee90304734d7edda62612382ac50a4b654037df1671675eb9e",
-    "notas":  "Imprimir DIRECTO para impresoras termicas de 80 mm (Neotek, Xprinter): usa todo el ancho del papel, sin cortes, casilla en Configuracion - Factura e impresora; ancho automatico reconoce la Neotek HY-E8370 y el papel escogido en el driver; nuevo Manual de contabilidad e informes (Gestion - Soporte - Manuales).",
+    "version":  "1.4.82",
+    "url":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.82/PescaFacil-Actualizacion-1.4.82.exe",
+    "sha256":  "0f7934a26ce02f3d43e102e4ceddf6d3778dcd6146129870a6d9565cad392863",
+    "url_carni":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.82/CarniFacil-Actualizacion-1.4.82.exe",
+    "sha256_carni":  "1db6cc55a9b1cc1dc76c33231ac64472178c01cef89b47b5287506fd0de85639",
+    "url_pollo":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.82/PolloFacil-Actualizacion-1.4.82.exe",
+    "sha256_pollo":  "61b0af4bb20abea61eab64edb32382f1c693adb2a322d30c53529b2fa4ecabb3",
+    "notas":  "Prestamo de plata: prestale plata a un empleado o cliente (Acciones rapidas - Prestamo de plata, o el boton Prestar PLATA del prestamo F8). La plata sale de la caja y va a PAGOS del cierre, la persona queda debiendo en la cartera y paga con abonos normales; se ve en Transacciones, estado de cuenta, celular y por facturas. Manual contable con el capitulo de prestamos de plata.",
     "fecha":  "2026-12-09"
 }
