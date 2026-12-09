@@ -5768,6 +5768,7 @@
   }
   function tituloFactura(f, ambito){
     if(f.clave==="S") return "Saldo anterior";
+    if(/^V-/.test(String(f.clave))) return "💵 Préstamo de plata #"+String(f.clave).slice(2);
     if(f.numero) return "Fact. "+f.numero;
     return ambito==="P" ? (f.compra||"Compra") : "Venta #"+String(f.clave).slice(1);
   }
