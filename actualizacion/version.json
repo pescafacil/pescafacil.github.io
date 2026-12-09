@@ -1,11 +1,11 @@
 {
-    "version":  "1.4.79",
-    "url":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.79/PescaFacil-Actualizacion-1.4.79.exe",
-    "sha256":  "f94e235fd0cf7d5c3285c6064d157907ca08957323acbd8671b9dd7fb37f007a",
-    "url_carni":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.79/CarniFacil-Actualizacion-1.4.79.exe",
-    "sha256_carni":  "bc4156b73b5b63ead41406e5f934d46c3cd5dbbd8a2db99549f8beb6404891cd",
-    "url_pollo":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.79/PolloFacil-Actualizacion-1.4.79.exe",
-    "sha256_pollo":  "778b7aff6aacbcf12e15585b8a1469dfbc76639d9e846ea65bbf084e4bfdc104",
-    "notas":  "Reactivar un viaje cerrado: Inventario -\u003e Viajes -\u003e \u0027Ver cerrados\u0027 -\u003e boton \u0027Reactivar\u0027 (no cambia su inventario ni la plata). En Auditoria se ve \u0027Cerro un viaje\u0027 / \u0027Reactivo un viaje\u0027.",
+    "version":  "1.4.80",
+    "url":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.80/PescaFacil-Actualizacion-1.4.80.exe",
+    "sha256":  "99fa13fe34f3a773fd66655458093d0b557e62ae02310ef6762327a5a5e52658",
+    "url_carni":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.80/CarniFacil-Actualizacion-1.4.80.exe",
+    "sha256_carni":  "64b0b6e15e5e2279777e346dd937e0367c5ce82e4202d69c110f36cafe45833f",
+    "url_pollo":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.80/PolloFacil-Actualizacion-1.4.80.exe",
+    "sha256_pollo":  "75b3ede62011a2714e0a16962d0e2fd41e612ca002bade171757c433721907c7",
+    "notas":  "Impresoras NEOTEK / Xprinter / POS-80: el tiquete ya no se corta a la derecha (el ancho que imprime se pone solo segun la impresora; se ve en Configuracion -\u003e Ajustar posicion y corte como \u002774 (auto)\u0027).",
     "fecha":  "2026-12-09"
 }
