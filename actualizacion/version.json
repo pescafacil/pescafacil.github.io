@@ -1,11 +1,11 @@
 {
-    "version":  "1.4.77",
-    "url":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.77/PescaFacil-Actualizacion-1.4.77.exe",
-    "sha256":  "906ce7f92e155024087b1c96e76e9ef3f661a8f285a7001256955c59018b35f6",
-    "url_carni":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.77/CarniFacil-Actualizacion-1.4.77.exe",
-    "sha256_carni":  "9615339d1e646c8e498ce011774c7ca180d99f9bbc5db2f4c78e621f2ed86731",
-    "url_pollo":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.77/PolloFacil-Actualizacion-1.4.77.exe",
-    "sha256_pollo":  "992473566aafc50b2628ced3afed737fc322b7525d4f0273400c0f4668a4e4c5",
-    "notas":  "Hoja de cartera como la de la plaza (media carta, títulos en casillas, saldo final con doble raya, letra más grande); ANCHO QUE IMPRIME en el ajuste del tiquete para impresoras Neotek/Xprinter que cortaban la derecha; el estado de cuenta en POS sale en un solo tiquete; desde el celular: manejar proveedores y clientes por facturas y subir fotos de la factura del proveedor (varias páginas); estado de resultados: la merma del cierre de mes se resta y los gastos de viajes en comisión ya no se restan dos veces",
+    "version":  "1.4.78",
+    "url":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.78/PescaFacil-Actualizacion-1.4.78.exe",
+    "sha256":  "1a29da3ff42f718bf92a94157df7a8f46a75677a4f67745f70e50a333af87a68",
+    "url_carni":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.78/CarniFacil-Actualizacion-1.4.78.exe",
+    "sha256_carni":  "6db42bb0f06a24cb31f2d69278149aeeb2a87dcacb4751df89312386f94382a7",
+    "url_pollo":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.78/PolloFacil-Actualizacion-1.4.78.exe",
+    "sha256_pollo":  "5b42735fee48d8756161237af968fcf245bb977ad8b0100a0af9449dd7ec7e71",
+    "notas":  "Venta: debajo del carrito sale el TOTAL DE KILOS de lo que se va cargando y cuántas pesadas van (cajas y unidades aparte)",
     "fecha":  "2026-12-09"
 }
