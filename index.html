@@ -1774,7 +1774,7 @@
       rows.sort(function(a,b){ return Number(b.saldo)-Number(a.saldo); });
       var porCobrar=rows.filter(function(r){return Number(r.saldo)>0;}).reduce(function(s,r){return s+Number(r.saldo);},0);
       var mora=rows.filter(function(r){ return r.dias_sin_abono!=null && r.dias_sin_abono>21 && Number(r.saldo)>0; }).length;
-      var h='<div class="sechead"><h2 class="sec">Cartera de clientes</h2><span><button class="xls" id="carRuta">📋 Ruta de cobro</button> <button class="xls" data-xls="cartera">⬇️ Excel</button></span></div>';
+      var h='<div class="sechead"><h2 class="sec">Cartera de clientes</h2><span><button class="xls" id="carRuta">📋 Ruta de cobro</button> <button class="xls" id="carHojas">🖨️ Hojas</button> <button class="xls" data-xls="cartera">⬇️ Excel</button></span></div>';
       h+='<div class="tiles"><div class="tile"><div class="lab">👥 Por cobrar</div><div class="val num">'+money(porCobrar)+'</div></div>'
         +'<div class="tile"><div class="lab">🔴 En mora (+21d)</div><div class="val num">'+mora+'</div></div></div>';
       if(!rows.length){ h+='<div class="empty">No hay clientes con saldo.</div>'; host.innerHTML=h; return; }
@@ -1784,6 +1784,7 @@
       h+='<p class="updated">Toca un cliente para ver su estado de cuenta</p>';
       host.innerHTML=h;
       el("carRuta").onclick=function(){ abrirRutaCobro(rows); };
+      el("carHojas").onclick=function(){ abrirHojasCartera(rows, null); };
       var lista=el("cartera-lista");
       // Filtro por nombre (sin tildes ni mayúsculas): repinta solo la lista, el buscador conserva el foco.
       function sinTildes(s){ return String(s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase(); }
@@ -3248,7 +3249,14 @@
       function cargarFacturasCli(c){
         facturas=[]; el("aFacBox").hidden=true;
         if(c.sinCatalogo || !Number(c.id)) return;
+        // 1.4.83 (pedido del dueño): también si la cuenta va por MOVIMIENTOS: las facturas se arman de sus movimientos
+        // (lo que debe son las más nuevas, como en el PC) y el abono se le aplica a la escogida.
         cargarFacturasCuenta("C", Number(c.id)).then(function(fs){
+          if(fs.length) return fs;
+          return movimientosDe([Number(c.id)], "2000-01-01").then(function(ms){
+            return facturasDeMovimientos(ms, Number((c.extra||{}).saldo||0)).filter(function(x){ return /^V\d+$/.test(x.clave); });
+          }, function(){ return []; });
+        }).then(function(fs){
           if(elegido!==c) return;
           facturas=fs.filter(function(x){ return Number(x.pendiente||0)>=1 && x.clave!=="S"; }).sort(function(a,b){ return String(a.fecha).localeCompare(String(b.fecha)); });
           if(!facturas.length){ facSel=null; return; }
@@ -3427,8 +3435,26 @@
       +'<div class="lab">Hasta</div><input type="date" id="ecHasta" value="'+hoyS+'" max="'+hoyS+'">'
       +'<div class="rapidos" style="margin-top:8px"><button type="button" id="ecHoy">Solo hoy</button><button type="button" id="ecAyer">Solo ayer</button><button type="button" id="ecUnDia">Un solo día (el del HASTA)</button></div>'
       +'<p>Sale el saldo que debía antes del DESDE, cada pesada, abono y devolución del rango, y el saldo final a la fecha del HASTA.</p>'
-      +'<div class="fac-bar"><button class="imp" id="ecVer">📄 Ver estado de cuenta</button><button class="sec2" id="ecX">✕ Cerrar</button></div></div>';
+      +'<div class="fac-bar"><button class="imp" id="ecVer">📄 Ver estado de cuenta</button><button class="sec2" id="ecX">✕ Cerrar</button></div>'
+      +'<div class="fac-bar"><button class="prim" id="ecHoja">🖨️ Hoja carta</button><button class="prim" id="ecFact">🧾 Por facturas</button><button class="sec2" id="ecFmt">⚙️ Formato</button></div></div>';
     el("ecX").onclick=cerrar;
+    el("ecFmt").onclick=function(){ abrirFormatoEc(null); };
+    // 🧾 Las facturas del cliente como están HOY (Fact 001: valor, abonado, pendiente), en hoja carta.
+    el("ecFact").onclick=function(){
+      ov.innerHTML='<div class="fac-msg">Armando la hoja de facturas…</div>';
+      hojasFacturas([c], { papel:localStorage.getItem("pf_hoja_papel")||"carta", soloPend:true, resumen:false })
+        .then(function(html){ if(document.body.contains(ov)) mostrarHojas(ov, html, cerrar); })
+        .catch(function(e){ ov.innerHTML='<div class="fac-msg">No se pudo armar la hoja: '+esc(e && e.message || e)+'<br><br><button class="xls" id="ecX4">Cerrar</button></div>'; el("ecX4").onclick=cerrar; });
+    };
+    // En hoja carta / media carta (impresora de la oficina): las mismas fechas.
+    el("ecHoja").onclick=function(){
+      var desde=el("ecDesde").value, hasta=el("ecHasta").value;
+      if(!desde || !hasta || desde>hasta){ say("Revisa las fechas: el DESDE va antes del HASTA."); return; }
+      ov.innerHTML='<div class="fac-msg">Armando la hoja…</div>';
+      hojasCartera([c], desde, hasta, { papel:localStorage.getItem("pf_hoja_papel")||"carta", resumen:false })
+        .then(function(html){ if(document.body.contains(ov)) mostrarHojas(ov, html, cerrar); })
+        .catch(function(e){ ov.innerHTML='<div class="fac-msg">No se pudo armar la hoja: '+esc(e && e.message || e)+'<br><br><button class="xls" id="ecX3">Cerrar</button></div>'; el("ecX3").onclick=cerrar; });
+    };
     // Movimientos de UN solo día (pedido de un cliente): DESDE = HASTA.
     function unDia(d){ el("ecDesde").value=d; el("ecHasta").value=d; }
     el("ecHoy").onclick=function(){ unDia(hoyS); };
@@ -3444,7 +3470,8 @@
       }
       Promise.all([
         consulta("fecha,tipo,detalle,cargo,abono,producto,kilos,precio").then(function(r){ return r.error ? consulta("fecha,tipo,detalle,cargo,abono") : r; }),
-        cargarEmpresa()
+        cargarEmpresa(),
+        cargarCatalogo().catch(function(){ return {}; })
       ]).then(function(r){
         if(!document.body.contains(ov)) return;
         if(r[0].error) throw r[0].error;
@@ -3453,7 +3480,7 @@
         var saldoAnt=Number(c.saldo||0)-todos.reduce(function(s,m){ return s+Number(m.cargo)-Number(m.abono); },0);
         var movs=todos.filter(function(m){ return dia(m)<=hasta; });
         var saldoFin=saldoAnt+movs.reduce(function(s,m){ return s+Number(m.cargo)-Number(m.abono); },0);
-        return dibujarEstadoCuenta({ cliente:c.nombre, desde:desde, hasta:hasta, saldoAnt:saldoAnt, saldoFin:saldoFin, movs:movs }, emp).then(function(cv){
+        return dibujarEstadoCuenta({ cliente:c.nombre, desde:desde, hasta:hasta, saldoAnt:saldoAnt, saldoFin:saldoFin, movs:movs, fmt:formatoEc(r[2]) }, emp).then(function(cv){
           mostrarTiquete(ov, cv, ("Estado-cuenta-"+c.nombre+"-"+desde+"-a-"+hasta).replace(/[^\w\-]+/g,"_")+".png", cerrar);
         });
       }).catch(function(e){
@@ -3479,14 +3506,18 @@
     function fechaCorta(s){ s=String(s); return s.slice(8,10)+"/"+s.slice(5,7)+"/"+s.slice(2,4); }
     function fechaLarga(s){ s=String(s); return s.slice(8,10)+"/"+s.slice(5,7)+"/"+s.slice(0,4); }
     function num(n){ return Math.round(Number(n||0)).toLocaleString("es-CO"); }
+    var fmtEc=ec.fmt||{ encabezado:true, forma_pago:true, kilos:true, pesadas:true };
     function cuerpo(logo){
+      if(!fmtEc.encabezado){ y+=30; logo=null; }
       if(logo){ var tl=tamLogo(logo,W), lw=tl[0], lh=tl[1];
         g.drawImage(logo,(W-lw)/2,y,lw,lh); y+=lh+12; }
-      if(emp.nombre) centro(String(emp.nombre).toUpperCase(),42,true);
-      if(emp.nit) centro("NIT: "+emp.nit,26,false);
-      if(emp.direccion) centro("Dirección: "+emp.direccion,26,false);
-      if(emp.telefono) centro("Teléfono: "+emp.telefono,26,false);
-      linea();
+      if(fmtEc.encabezado){
+        if(emp.nombre) centro(String(emp.nombre).toUpperCase(),42,true);
+        if(emp.nit) centro("NIT: "+emp.nit,26,false);
+        if(emp.direccion) centro("Dirección: "+emp.direccion,26,false);
+        if(emp.telefono) centro("Teléfono: "+emp.telefono,26,false);
+        linea();
+      }
       centro("ESTADO DE CUENTA",30,true);
       // El nombre del cliente grande; si no cabe se achica y, como último recurso, baja a otro renglón.
       (function(){
@@ -3519,7 +3550,7 @@
             precio=String(m.precio||"").replace(/\s@$/,"");   // por arroba sin marca, como el reporte del terminal
             valor=num(m.cargo);
           } else if(tipo==="abono"){
-            prod="ABONO "+String(m.detalle||"").split(" · ")[0].toUpperCase();
+            prod=fmtEc.forma_pago ? "ABONO "+String(m.detalle||"").split(" · ")[0].toUpperCase() : "ABONO";
             valor="-"+num(m.abono);
           } else if(tipo==="devolucion"){
             prod="DEVOL. "+String(m.detalle||"").replace(/^Devolución:\s*/,"");
@@ -3545,10 +3576,10 @@
           if(t==="venta"){ pes++; if(/\scj$/.test(pr)) cj+=k; else if(/\sund?$/.test(pr)) und+=k; else kg+=k; }
           else if(t==="devolucion") dev+=k;
         });
-        if(!pes) return;
+        if(!pes || !fmtEc.kilos) return;
         var fmt=function(n){ return Number(n).toLocaleString("es-CO",{maximumFractionDigits:2}); };
         var txt=(kg||(!cj&&!und) ? fmt(kg)+" kg" : "")+(cj?(kg?" + ":"")+fmt(cj)+" cj":"")+(und?((kg||cj)?" + ":"")+fmt(und)+" und":"");
-        saldoLinea("Compró ("+pes+(pes===1?" pesada":" pesadas")+"):", txt, 24, false, false);
+        saldoLinea(fmtEc.pesadas ? "Compró ("+pes+(pes===1?" pesada":" pesadas")+"):" : "Compró:", txt, 24, false, false);
         if(dev) saldoLinea("Devolvió:", fmt(dev)+" kg", 24, false, false);
       })();
       saldoLinea("Saldo Final:", num(ec.saldoFin), 29, true, true);
@@ -5999,6 +6030,340 @@
       };
       pintar(); setTimeout(function(){ el("crCli").focus(); }, 60);
     });
+  }
+  // ===== 📄 HOJAS DE CARTERA en hoja CARTA o MEDIA CARTA (pedido del dueño: "el contador sube a la oficina y
+  // sería bueno que pueda adelantar desde allá"). Dos formas:
+  //  · 📋 MOVIMIENTOS: la hoja del programa (HojaCarta): encabezado, Cliente / Código / Impreso el / Reporte del,
+  //    Saldo anterior, FECHA · [FACT.] · PRODUCTO · CANT. · VR. UNIT · VR. MTO · SALDO, Saldo final y kilos comprados.
+  //  · 🧾 POR FACTURAS: Fact 001 · valor · abonado · pendiente · días (como Siigo). Si la cuenta va por facturas en el
+  //    PC, con lo que el PC aplicó a cada una; si no, con la regla del PC: lo pendiente son las facturas más nuevas.
+  // Una hoja por cliente (+ hoja de resumen). Los saldos se cuentan hacia atrás desde lo que debe hoy.
+  // ⚙️ FORMATO (pedido del dueño: "no quiero la columna de saldo…"): arranca como el ⚙️ Formato del PC (config
+  // ec_formato) y cada celular / navegador lo puede cambiar; vale para la hoja y para el tiquete del estado de cuenta.
+
+  var EC_DEF={ saldo:true, cant:true, unit:true, factura:false, kilos:true, pesadas:true, forma_pago:true, encabezado:true, final_arriba:false };
+  var EC_ETQ=[
+    ["saldo","Columna SALDO (lo que va debiendo renglón a renglón)"],
+    ["factura","Columna N° FACTURA (Fact 001…)"],
+    ["cant","Columna CANT. (kilos / cajas)"],
+    ["unit","Columna VR. UNIT (el precio)"],
+    ["kilos","Renglón KILOS COMPRADOS al final"],
+    ["pesadas","Decir cuántas pesadas fueron"],
+    ["forma_pago","Forma de pago en los abonos (ABONO NEQUI)"],
+    ["encabezado","Encabezado de la empresa (logo, NIT…) · apágalo si imprimes en hoja con membrete"],
+    ["final_arriba","Saldo final también arriba"]
+  ];
+  function claveFormatoEc(){ return "pf_ec_formato_"+(state.negocioId||""); }
+  function formatoPcEc(cat){ var x=(((cat||{}).config||[]).filter(function(c){ return c.nombre==="factura"; })[0]||{}).extra||{}; return x.ec_formato||{}; }
+  function formatoEc(cat){
+    var pc=formatoPcEc(cat), loc={};
+    try{ loc=JSON.parse(localStorage.getItem(claveFormatoEc())||"{}")||{}; }catch(e){ loc={}; }
+    var f={}; Object.keys(EC_DEF).forEach(function(k){ f[k]= k in loc ? !!loc[k] : (k in pc ? !!pc[k] : EC_DEF[k]); });
+    f._propio=Object.keys(loc).length>0;
+    return f;
+  }
+  function abrirFormatoEc(alGuardar){
+    var o=abrirOverlay(), ov=o.ov, cerrar=o.cerrar;
+    ov.innerHTML='<div class="fac-msg">Cargando…</div>';
+    cargarCatalogo().catch(function(){ return {}; }).then(function(cat){
+      var f=formatoEc(cat);
+      ov.innerHTML='<div class="imp-card"><h3>⚙️ Formato del estado de cuenta</h3>'
+        +'<p>Para la hoja carta y el tiquete que se imprimen desde aquí. '+(f._propio?'<b>Este celular tiene su propio formato.</b>':'Ahora está igual al del PC.')+'</p>'
+        +EC_ETQ.map(function(x){ return '<label class="chk"><input type="checkbox" data-k="'+x[0]+'"'+(f[x[0]]?' checked':'')+'> '+x[1]+'</label>'; }).join("")
+        +'<div class="fac-bar"><button class="imp" id="feOk">💾 Guardar</button><button class="sec2" id="fePc">↺ Igual que el PC</button><button class="sec2" id="feX">✕ Cerrar</button></div></div>';
+      el("feX").onclick=cerrar;
+      el("fePc").onclick=function(){ localStorage.removeItem(claveFormatoEc()); say("Formato igual que el del PC."); cerrar(); if(alGuardar) alGuardar(); };
+      el("feOk").onclick=function(){
+        var n={}; ov.querySelectorAll("input[data-k]").forEach(function(i){ n[i.getAttribute("data-k")]=i.checked; });
+        localStorage.setItem(claveFormatoEc(), JSON.stringify(n)); say("Formato guardado en este celular."); cerrar(); if(alGuardar) alGuardar();
+      };
+    });
+  }
+
+  function abrirHojasCartera(clientes, unSolo){
+    var o=abrirOverlay(), ov=o.ov, cerrar=o.cerrar;
+    var hoy=new Date(), hoyS=isoToday();
+    var mesIni=iso(new Date(hoy.getFullYear(), hoy.getMonth(), 1));
+    var conSaldo=(clientes||[]).filter(function(c){ return Math.abs(saldoNube(c))>=1; });
+    var deben=conSaldo.filter(function(c){ return saldoNube(c)>0; });
+    var papel=localStorage.getItem("pf_hoja_papel")||"carta", modo=localStorage.getItem("pf_hoja_modo")||"mov";
+    var h='<div class="imp-card"><h3>🖨️ '+(unSolo ? 'Hoja de cartera · '+esc(unSolo.nombre) : 'Hojas de cartera')+'</h3>'
+      +'<div class="lab">Cómo</div><select id="hcModo"><option value="mov"'+(modo==="mov"?" selected":"")+'>📋 Movimientos (estado de cuenta)</option>'
+      +'<option value="fact"'+(modo==="fact"?" selected":"")+'>🧾 Por facturas (Fact 001: valor, abonado, pendiente)</option></select>'
+      +'<div id="hcFechas"><div class="lab">Desde</div><input type="date" id="hcDesde" value="'+mesIni+'" max="'+hoyS+'">'
+      +'<div class="lab">Hasta</div><input type="date" id="hcHasta" value="'+hoyS+'" max="'+hoyS+'">'
+      +'<div class="rapidos" style="margin-top:8px"><button type="button" id="hcMes">Este mes</button><button type="button" id="hcAnt">Mes anterior</button><button type="button" id="hcTodo">Toda la historia</button></div></div>'
+      +'<div id="hcFact"><label class="chk"><input type="checkbox" id="hcSoloPend" checked> Solo las facturas que deben algo</label>'
+      +'<p>Las facturas salen como están HOY. Un abono sin factura escogida paga primero las más viejas.</p></div>';
+    if(!unSolo){
+      h+='<div class="lab">Clientes</div><select id="hcQuien">'
+        +'<option value="deben">Los que deben ('+deben.length+')</option>'
+        +'<option value="todos">Todos con saldo, también a favor ('+conSaldo.length+')</option></select>'
+        +'<label class="chk"><input type="checkbox" id="hcResumen" checked> Hoja de RESUMEN de la cartera al comienzo</label>';
+    }
+    h+='<div class="lab">Papel</div><select id="hcPapel"><option value="carta"'+(papel==="carta"?" selected":"")+'>Carta</option><option value="media"'+(papel==="media"?" selected":"")+'>Media carta</option></select>'
+      +'<p>Se abre la vista para imprimir: escoge ahí la impresora (o "Guardar como PDF"). Columnas y encabezado: <b>⚙️ Formato</b>.</p>'
+      +'<div class="fac-bar"><button class="imp" id="hcVer">🖨️ Ver para imprimir</button><button class="sec2" id="hcFmt">⚙️ Formato</button><button class="sec2" id="hcX">✕ Cerrar</button></div></div>';
+    ov.innerHTML=h;
+    function verModo(){ var f=el("hcModo").value==="fact"; el("hcFechas").style.display=f?"none":""; el("hcFact").style.display=f?"":"none"; }
+    el("hcModo").onchange=verModo; verModo();
+    el("hcX").onclick=cerrar;
+    el("hcFmt").onclick=function(){ abrirFormatoEc(null); };
+    el("hcMes").onclick=function(){ el("hcDesde").value=mesIni; el("hcHasta").value=hoyS; };
+    el("hcAnt").onclick=function(){ var a=new Date(hoy.getFullYear(), hoy.getMonth()-1, 1), b=new Date(hoy.getFullYear(), hoy.getMonth(), 0); el("hcDesde").value=iso(a); el("hcHasta").value=iso(b); };
+    el("hcTodo").onclick=function(){ el("hcDesde").value="2000-01-01"; el("hcHasta").value=hoyS; };
+    el("hcVer").onclick=function(){
+      var modoSel=el("hcModo").value, desde=el("hcDesde").value, hasta=el("hcHasta").value;
+      if(modoSel==="mov" && (!desde || !hasta || desde>hasta)){ say("Revisa las fechas: el DESDE va antes del HASTA."); return; }
+      var lista=unSolo ? [unSolo] : (el("hcQuien").value==="todos" ? conSaldo : deben);
+      if(!lista.length){ say("No hay clientes con saldo para imprimir."); return; }
+      var op={ papel:el("hcPapel").value, modo:modoSel, soloPend:el("hcSoloPend").checked, resumen:!unSolo && el("hcResumen").checked };
+      localStorage.setItem("pf_hoja_papel", op.papel); localStorage.setItem("pf_hoja_modo", op.modo);
+      ov.innerHTML='<div class="fac-msg">Armando '+(lista.length===1?'la hoja':'las '+lista.length+' hojas')+'…</div>';
+      (op.modo==="fact" ? hojasFacturas(lista, op) : hojasCartera(lista, desde, hasta, op)).then(function(html){
+        if(!document.body.contains(ov)) return;
+        mostrarHojas(ov, html, cerrar);
+      }).catch(function(e){
+        ov.innerHTML='<div class="fac-msg">No se pudieron armar las hojas: '+esc(e && e.message || e)+'<br><br><button class="xls" id="hcX2">Cerrar</button></div>'; el("hcX2").onclick=cerrar;
+      });
+    };
+  }
+  // El saldo que subió el PC (lo pendiente del celular todavía no tiene sus movimientos en la nube).
+  function saldoNube(c){ return Number(c._saldoNube!=null ? c._saldoNube : (c.saldo||0)); }
+
+  // Movimientos de varios clientes desde el DESDE, de a 1000 (el máximo por consulta de la nube) y de a 80 clientes.
+  function movimientosDe(ids, desde){
+    var todos=[], cols="cliente_id,fecha,tipo,detalle,cargo,abono,producto,kilos,precio,factura,venta_id";
+    function pagina(grupo, i, conCols){
+      return sb.from("cliente_movimiento").select(conCols).eq("negocio_id", state.negocioId).in("cliente_id", grupo)
+        .gte("fecha", desde+"T00:00:00").order("fecha",{ascending:true}).range(i, i+999).then(function(r){
+          if(r.error && conCols===cols) return pagina(grupo, i, "cliente_id,fecha,tipo,detalle,cargo,abono");
+          if(r.error) throw r.error;
+          var d=r.data||[]; todos=todos.concat(d);
+          return d.length===1000 ? pagina(grupo, i+1000, conCols) : null;
+        });
+    }
+    var grupos=[]; for(var k=0;k<ids.length;k+=80) grupos.push(ids.slice(k,k+80));
+    return grupos.reduce(function(p,g){ return p.then(function(){ return pagina(g, 0, cols); }); }, Promise.resolve()).then(function(){ return todos; });
+  }
+  function porFecha(a,b){ return String(a.fecha)<String(b.fecha) ? -1 : String(a.fecha)>String(b.fecha) ? 1 : 0; }
+
+  // Lo común de las dos formas: número, fechas, encabezado, CSS de carta / media carta.
+  function hojaBase(emp, fmt, op){
+    var media=op.papel==="media";
+    var b={
+      media:media,
+      n:function(v){ return Math.round(Number(v||0)).toLocaleString("es-CO"); },
+      fl:function(s){ s=String(s); return s.slice(8,10)+"/"+s.slice(5,7)+"/"+s.slice(0,4); },
+      fc:function(s){ s=String(s); return s.slice(8,10)+"/"+s.slice(5,7)+"/"+s.slice(2,4); },
+      kg:function(v){ return Number(v).toLocaleString("es-CO",{maximumFractionDigits:2}); }
+    };
+    var ah=new Date();
+    b.impreso=ah.toLocaleDateString("es-CO",{day:"2-digit",month:"2-digit",year:"numeric"})+" "+ah.toLocaleTimeString("es-CO",{hour:"numeric",minute:"2-digit"});
+    b.enc=fmt.encabezado
+      ? '<div class="enc">'+(emp.logo_png?'<img src="data:image/png;base64,'+emp.logo_png+'" alt="">':'')
+        +'<div><div class="n">'+esc(String(emp.nombre||"").toUpperCase())+'</div><div class="d">'
+        +[emp.nit?"NIT: "+esc(emp.nit):"", emp.direccion?esc(emp.direccion):"", emp.telefono?"Tel.: "+esc(emp.telefono):""].filter(Boolean).join(" · ")
+        +'</div></div></div>'
+      : '<div class="membrete"></div>';
+    b.css='@page{size:'+(media?'5.5in 8.5in':'letter')+';margin:'+(media?'8mm 8mm':'12mm 14mm')+'}'
+      +'*{box-sizing:border-box}body{font-family:Arial,Helvetica,sans-serif;color:#000;margin:0;font-size:'+(media?'9pt':'10.5pt')+'}'
+      +'.hoja{page-break-after:always;padding:0}.hoja:last-child{page-break-after:auto}'
+      +'.enc{display:flex;align-items:center;gap:14px;border-bottom:2px solid #000;padding-bottom:6px;margin-bottom:6px}'
+      +'.enc img{max-height:'+(media?'48px':'70px')+';max-width:'+(media?'110px':'160px')+'}.enc .n{font-size:'+(media?'12pt':'15pt')+';font-weight:bold}.enc .d{font-size:.9em}'
+      +'.membrete{height:'+(media?'18mm':'25mm')+'}'
+      +'h1{font-size:1.25em;text-align:center;margin:6px 0 8px;letter-spacing:.5px}'
+      +'table.datos{border-collapse:collapse;margin-bottom:4px}table.datos td{padding:1px 10px 1px 0;vertical-align:top}.cli{font-weight:bold;font-size:1.15em}'
+      +'table.m{width:100%;border-collapse:collapse;margin-top:6px}'
+      +'table.m th{border:1px solid #000;padding:3px 4px;font-size:.88em}table.m td{padding:2px 4px;vertical-align:top}'
+      +'table.m thead{display:table-header-group}table.m tr{page-break-inside:avoid}'
+      +'table.m tfoot td{border-top:1.5px solid #000;padding-top:4px}'
+      +'.r{text-align:right;white-space:nowrap}.b{font-weight:bold}.c{text-align:center}'
+      +'.fin{display:flex;justify-content:flex-end;gap:24px;margin-top:8px;font-weight:bold;font-size:1.15em}.fin .v{border-bottom:4px double #000;min-width:110px;text-align:right}'
+      +'.nota{text-align:right;font-size:.85em;margin-top:2px}.kg{margin-top:8px}.vacio{text-align:center;margin:18px 0}'
+      // En pantalla: cada hoja como un papel aparte (al imprimir, una página nueva).
+      +'@media screen{body{background:#e5e7eb;padding:12px}.hoja{background:#fff;max-width:'+(media?'5.5in':'8.5in')+';margin:0 auto 16px;padding:'+(media?'8mm':'12mm 14mm')+';box-shadow:0 1px 4px rgba(0,0,0,.25)}}';
+    b.html=function(titulo, partes){ return '<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>'+esc(titulo)+'</title><style>'+b.css+'</style></head><body>'+partes.join("")+'</body></html>'; };
+    return b;
+  }
+  function codigoCliente(cat, id){ var cc=porId((cat||{}).cliente, id); return cc && cc.extra && cc.extra.codigo || ""; }
+
+  // ---------- 📋 MOVIMIENTOS ----------
+  function hojasCartera(lista, desde, hasta, op){
+    var ids=lista.map(function(c){ return Number(c.cliente_id); });
+    return Promise.all([movimientosDe(ids, desde), cargarEmpresa(), cargarCatalogo().catch(function(){ return {}; })]).then(function(r){
+      var movs=r[0], emp=r[1]||{}, cat=r[2]||{}, fmt=op.formato||formatoEc(cat);
+      var porCli={}; movs.forEach(function(m){ (porCli[m.cliente_id]=porCli[m.cliente_id]||[]).push(m); });
+      var hojas=lista.map(function(c){
+        var todos=(porCli[c.cliente_id]||[]).slice().sort(porFecha);
+        var dia=function(m){ return String(m.fecha).slice(0,10); };
+        var saldoAnt=saldoNube(c)-todos.reduce(function(s,m){ return s+Number(m.cargo||0)-Number(m.abono||0); },0);
+        var enRango=todos.filter(function(m){ return dia(m)<=hasta; });
+        var cargos=0, abonos=0; enRango.forEach(function(m){ cargos+=Number(m.cargo||0); abonos+=Number(m.abono||0); });
+        return { c:c, codigo:codigoCliente(cat, c.cliente_id), saldoAnt:saldoAnt, movs:enRango, cargos:cargos, abonos:abonos, saldoFin:saldoAnt+cargos-abonos };
+      });
+      return armarHtmlHojas(hojas, desde, hasta, emp, op, fmt);
+    });
+  }
+
+  function armarHtmlHojas(hojas, desde, hasta, emp, op, fmt){
+    var B=hojaBase(emp, fmt, op), n=B.n, fl=B.fl, fc=B.fc, kg=B.kg;
+    var reporte=(desde<="2000-01-01" ? "toda la historia" : fl(desde))+" al "+fl(hasta);
+    var out=[];
+    if(op.resumen && hojas.length>1){
+      var tAnt=0, tCar=0, tAbo=0, tFin=0;
+      var filas=hojas.map(function(x,i){ tAnt+=x.saldoAnt; tCar+=x.cargos; tAbo+=x.abonos; tFin+=x.saldoFin;
+        return '<tr><td class="r">'+(i+1)+'</td><td>'+esc(x.codigo)+'</td><td>'+esc(x.c.nombre)+'</td><td class="r">'+n(x.saldoAnt)+'</td><td class="r">'+n(x.cargos)+'</td><td class="r">'+n(x.abonos)+'</td><td class="r b">'+n(x.saldoFin)+'</td></tr>'; }).join("");
+      out.push('<section class="hoja">'+B.enc+'<h1>CARTERA DE CLIENTES</h1>'
+        +'<table class="datos"><tr><td>Impreso el:</td><td>'+B.impreso+'</td></tr><tr><td>Reporte del:</td><td><b>'+reporte+'</b></td></tr><tr><td>Clientes:</td><td>'+hojas.length+'</td></tr></table>'
+        +'<table class="m"><thead><tr><th>#</th><th>CÓD.</th><th>CLIENTE</th><th>SALDO ANT.</th><th>COMPRAS</th><th>ABONOS</th><th>SALDO</th></tr></thead><tbody>'+filas+'</tbody>'
+        +'<tfoot><tr><td></td><td></td><td class="b">TOTAL</td><td class="r b">'+n(tAnt)+'</td><td class="r b">'+n(tCar)+'</td><td class="r b">'+n(tAbo)+'</td><td class="r b">'+n(tFin)+'</td></tr></tfoot></table></section>');
+    }
+    hojas.forEach(function(x){
+      var saldo=x.saldoAnt, kgC=0, cj=0, und=0, pes=0, dev=0;
+      var filas=x.movs.map(function(m){
+        var t=String(m.tipo||""), prod="", cant="", pu="", fac="";
+        if(t==="venta"){
+          prod=m.producto || m.detalle || "Venta"; pes++; fac=m.factura||"";
+          var k=Number(m.kilos||0), pr=String(m.precio||"");
+          cant=k ? kg(k) : ""; pu=pr.replace(/\s@$/,"");
+          if(/\scj$/.test(pr)){ cj+=k; cant+=" cj"; } else if(/\sund?$/.test(pr)){ und+=k; cant+=" und"; } else kgC+=k;
+        } else if(t==="abono") prod=fmt.forma_pago ? "ABONO "+String(m.detalle||"").split(" · ")[0].toUpperCase() : "ABONO";
+        else if(t==="devolucion"){ prod="DEVOL. "+String(m.detalle||"").replace(/^Devolución:\s*/,""); dev+=Number(m.kilos||0); }
+        else if(t==="prestamo") prod="PRÉSTAMO DE PLATA";
+        else prod=t==="saldo_inicial" ? "SALDO INICIAL" : (m.detalle||cap(t));
+        var v=Number(m.cargo||0)-Number(m.abono||0); saldo+=v;
+        return '<tr><td>'+fc(m.fecha)+'</td>'+(fmt.factura?'<td>'+esc(fac)+'</td>':'')+'<td>'+esc(String(prod).toUpperCase())+'</td>'
+          +(fmt.cant?'<td class="r">'+cant+'</td>':'')+(fmt.unit?'<td class="r">'+esc(pu)+'</td>':'')
+          +'<td class="r">'+(v<0?"-":"")+n(Math.abs(v))+'</td>'+(fmt.saldo?'<td class="r">'+n(saldo)+'</td>':'')+'</tr>';
+      }).join("");
+      var cab='<th>FECHA</th>'+(fmt.factura?'<th>FACT.</th>':'')+'<th>PRODUCTO</th>'+(fmt.cant?'<th>CANT.</th>':'')+(fmt.unit?'<th>VR. UNIT</th>':'')+'<th>VR. MTO</th>'+(fmt.saldo?'<th>SALDO</th>':'');
+      var compro=pes ? ((kgC||(!cj&&!und) ? kg(kgC)+" kg" : "")+(cj?(kgC?" + ":"")+kg(cj)+" cj":"")+(und?((kgC||cj)?" + ":"")+kg(und)+" und":"")) : "";
+      out.push('<section class="hoja">'+B.enc+'<h1>ESTADO DE CUENTA</h1>'
+        +'<table class="datos"><tr><td>Cliente:</td><td class="cli">'+esc(String(x.c.nombre||"").toUpperCase())+'</td></tr>'
+        +(x.codigo?'<tr><td>Código:</td><td>'+esc(x.codigo)+'</td></tr>':'')
+        +'<tr><td>Impreso el:</td><td>'+B.impreso+'</td></tr><tr><td>Reporte del:</td><td><b>'+reporte+'</b></td></tr>'
+        +'<tr><td>Saldo Anterior:</td><td><b>'+n(x.saldoAnt)+'</b></td></tr>'
+        +(fmt.final_arriba?'<tr><td>Saldo Final:</td><td><b>'+n(x.saldoFin)+'</b></td></tr>':'')+'</table>'
+        +(x.movs.length
+          ? '<table class="m"><thead><tr>'+cab+'</tr></thead><tbody>'+filas+'</tbody></table>'
+          : '<p class="vacio">(sin movimientos en el período)</p>')
+        +'<div class="fin"><span>Saldo Final:</span><span class="v">'+n(x.saldoFin)+'</span></div>'
+        +'<div class="nota">'+(x.saldoFin<0 ? "(saldo a favor del cliente al "+fl(hasta)+")" : "(lo que debe al "+fl(hasta)+")")+'</div>'
+        +(pes && fmt.kilos?'<div class="kg">KILOS COMPRADOS'+(fmt.pesadas?' ('+pes+(pes===1?' pesada':' pesadas')+')':'')+': <b>'+compro+'</b>'+(dev?' · devolvió '+kg(dev)+' kg':'')+'</div>':'')
+        +'</section>');
+    });
+    return B.html('Cartera '+(emp.nombre||"")+' '+reporte, out);
+  }
+
+  // ---------- 🧾 POR FACTURAS ----------
+  // Facturas de cada cliente, como están HOY. Una cuenta que en el PC va "por facturas" trae su factura_cuenta (con lo
+  // escogido en cada abono); las demás se arman de sus movimientos con la regla del PC: lo que debe se reparte desde la
+  // factura más NUEVA hacia atrás (los abonos pagan primero las viejas) y lo que no explican las facturas es "Saldo anterior".
+  function facturasCuentasDe(ids){
+    var todas=[];
+    var grupos=[]; for(var k=0;k<ids.length;k+=80) grupos.push(ids.slice(k,k+80));
+    return grupos.reduce(function(p,g){ return p.then(function(){
+      return base("factura_cuenta").eq("ambito","C").in("entidad_id", g).then(function(r){ if(r && !r.error) todas=todas.concat(r.data||[]); }, function(){});
+    }); }, Promise.resolve()).then(function(){ return todas; });
+  }
+  function facturasDeMovimientos(movs, saldo){
+    var mapa={}, lista=[];
+    movs.slice().sort(porFecha).forEach(function(m){
+      var t=String(m.tipo||"");
+      if(t==="venta"){
+        // Clave "V<venta>" como la del PC (así se puede abonar a esa factura); sin venta_id (PC viejo) solo se muestra.
+        var k=m.venta_id ? "V"+m.venta_id : "X"+(m.factura || String(m.fecha).slice(0,16));
+        var f=mapa[k];
+        if(!f){ f=mapa[k]={ clave:k, fecha:m.fecha, numero:m.factura||"", total:0, prods:[] }; lista.push(f); }
+        f.total+=Number(m.cargo||0);
+        var p=m.producto||""; if(p && f.prods.indexOf(p)<0) f.prods.push(p);
+      } else if(t==="prestamo") lista.push({ clave:"P"+lista.length, fecha:m.fecha, titulo:"Préstamo de plata", total:Number(m.cargo||0), prods:[] });
+      else if(t==="saldo_inicial" && Number(m.cargo||0)>0) lista.push({ clave:"I", fecha:m.fecha, titulo:"Saldo inicial", total:Number(m.cargo||0), prods:[] });
+    });
+    var resta=Math.max(0, saldo);
+    for(var i=lista.length-1;i>=0;i--){ var pe=Math.max(0, Math.min(lista[i].total, resta)); lista[i].pendiente=pe; lista[i].pagado=lista[i].total-pe; resta-=pe; }
+    if(resta>=1) lista.unshift({ clave:"S", fecha:null, titulo:"Saldo anterior", total:resta, pendiente:resta, pagado:0, prods:[] });
+    var hoy=new Date();
+    lista.forEach(function(f){ f.detalle=(f.prods||[]).join(", "); f.dias=f.fecha ? Math.max(0, Math.floor((hoy-new Date(String(f.fecha).slice(0,10)+"T00:00:00"))/86400000)) : null; });
+    return lista;
+  }
+  function hojasFacturas(lista, op){
+    var ids=lista.map(function(c){ return Number(c.cliente_id); });
+    return Promise.all([movimientosDe(ids, "2000-01-01"), facturasCuentasDe(ids), cargarEmpresa(), cargarCatalogo().catch(function(){ return {}; })]).then(function(r){
+      var movs=r[0], fcs=r[1], emp=r[2]||{}, cat=r[3]||{}, fmt=op.formato||formatoEc(cat);
+      var porCli={}, fcCli={};
+      movs.forEach(function(m){ (porCli[m.cliente_id]=porCli[m.cliente_id]||[]).push(m); });
+      fcs.forEach(function(f){ var p=[]; try{ p=JSON.parse(f.pagos||"[]"); }catch(e){} f._pagos=p; (fcCli[f.entidad_id]=fcCli[f.entidad_id]||[]).push(f); });
+      var hojas=lista.map(function(c){
+        var propias=(fcCli[c.cliente_id]||[]).slice().sort(porFecha), deCuenta=propias.length>0;
+        var facts=deCuenta ? propias : facturasDeMovimientos(porCli[c.cliente_id]||[], saldoNube(c));
+        if(op.soloPend) facts=facts.filter(function(f){ return Number(f.pendiente||0)>=1; });
+        return { c:c, codigo:codigoCliente(cat, c.cliente_id), facts:facts, deCuenta:deCuenta,
+                 pendiente:facts.reduce(function(s,f){ return s+Number(f.pendiente||0); },0), saldo:saldoNube(c) };
+      });
+      return armarHtmlFacturas(hojas, emp, op, fmt);
+    });
+  }
+  function tituloFacturaHoja(f){
+    if(f.titulo) return f.titulo;
+    if(f.clave==="S") return "Saldo anterior";
+    if(/^V-/.test(String(f.clave))) return "Préstamo de plata #"+String(f.clave).slice(2);
+    if(f.numero) return "Fact "+f.numero;
+    return "Venta sin número";
+  }
+  function armarHtmlFacturas(hojas, emp, op, fmt){
+    var B=hojaBase(emp, fmt, op), n=B.n, fc=B.fc, fl=B.fl, hoyS=isoToday();
+    var out=[];
+    if(op.resumen && hojas.length>1){
+      var tot=0;
+      var filas=hojas.map(function(x,i){ tot+=x.pendiente;
+        var pend=x.facts.filter(function(f){ return Number(f.pendiente||0)>=1; });
+        var vieja=pend.filter(function(f){ return f.dias!=null; }).reduce(function(m,f){ return Math.max(m, Number(f.dias||0)); }, 0);
+        return '<tr><td class="r">'+(i+1)+'</td><td>'+esc(x.codigo)+'</td><td>'+esc(x.c.nombre)+'</td><td class="c">'+pend.length+'</td><td class="r">'+(pend.length?vieja+' d':'')+'</td><td class="r b">'+n(x.pendiente)+'</td></tr>'; }).join("");
+      out.push('<section class="hoja">'+B.enc+'<h1>CARTERA POR FACTURAS</h1>'
+        +'<table class="datos"><tr><td>Impreso el:</td><td>'+B.impreso+'</td></tr><tr><td>Facturas al:</td><td><b>'+fl(hoyS)+'</b></td></tr><tr><td>Clientes:</td><td>'+hojas.length+'</td></tr></table>'
+        +'<table class="m"><thead><tr><th>#</th><th>CÓD.</th><th>CLIENTE</th><th>FACTURAS PEND.</th><th>LA MÁS VIEJA</th><th>PENDIENTE</th></tr></thead><tbody>'+filas+'</tbody>'
+        +'<tfoot><tr><td></td><td></td><td class="b">TOTAL</td><td></td><td></td><td class="r b">'+n(tot)+'</td></tr></tfoot></table></section>');
+    }
+    hojas.forEach(function(x){
+      var tTot=0, tPag=0, tPen=0;
+      var filas=x.facts.map(function(f){
+        tTot+=Number(f.total||0); tPag+=Number(f.pagado||0); tPen+=Number(f.pendiente||0);
+        return '<tr><td>'+(f.fecha?fc(f.fecha):'')+'</td><td class="b">'+esc(tituloFacturaHoja(f))+'</td><td>'+esc(String(f.detalle||"").toUpperCase())+'</td>'
+          +'<td class="r">'+n(f.total)+'</td><td class="r">'+(Number(f.pagado)?n(f.pagado):'')+'</td><td class="r b">'+(Number(f.pendiente)>=1?n(f.pendiente):'PAGADA')+'</td>'
+          +'<td class="r">'+(f.dias!=null && Number(f.pendiente)>=1?f.dias:'')+'</td></tr>';
+      }).join("");
+      out.push('<section class="hoja">'+B.enc+'<h1>ESTADO DE CUENTA POR FACTURAS</h1>'
+        +'<table class="datos"><tr><td>Cliente:</td><td class="cli">'+esc(String(x.c.nombre||"").toUpperCase())+'</td></tr>'
+        +(x.codigo?'<tr><td>Código:</td><td>'+esc(x.codigo)+'</td></tr>':'')
+        +'<tr><td>Impreso el:</td><td>'+B.impreso+'</td></tr><tr><td>Facturas al:</td><td><b>'+fl(hoyS)+'</b></td></tr>'
+        +(fmt.final_arriba?'<tr><td>Total que debe:</td><td><b>'+n(x.saldo)+'</b></td></tr>':'')+'</table>'
+        +(x.facts.length
+          ? '<table class="m"><thead><tr><th>FECHA</th><th>FACTURA</th><th>DETALLE</th><th>VALOR</th><th>ABONADO</th><th>PENDIENTE</th><th>DÍAS</th></tr></thead><tbody>'+filas+'</tbody>'
+            +'<tfoot><tr><td></td><td class="b">TOTAL</td><td></td><td class="r b">'+n(tTot)+'</td><td class="r b">'+n(tPag)+'</td><td class="r b">'+n(tPen)+'</td><td></td></tr></tfoot></table>'
+          : '<p class="vacio">(no tiene facturas pendientes)</p>')
+        +'<div class="fin"><span>Total que debe:</span><span class="v">'+n(x.saldo)+'</span></div>'
+        +'<div class="nota">'+(x.saldo<0 ? "(saldo a favor del cliente)" : x.deCuenta ? "(con los abonos aplicados a cada factura)" : "(los abonos pagan primero las facturas más viejas)")+'</div>'
+        +'</section>');
+    });
+    return B.html('Facturas '+(emp.nombre||"")+' '+fl(hoyS), out);
+  }
+
+  // Vista previa dentro de la página (marco) con 🖨️ Imprimir; "Abrir en otra pestaña" sirve en el celular,
+  // donde imprimir un marco a veces imprime la página de atrás.
+  function mostrarHojas(ov, html, cerrar){
+    ov.innerHTML='<div class="fac-bar"><button class="imp" id="hjPrint">🖨️ Imprimir</button><button class="prim" id="hjTab">↗️ Abrir en otra pestaña</button><button class="sec2" id="hjX">✕ Cerrar</button></div>'
+      +'<iframe id="hjFrame" title="Hojas de cartera" style="width:min(100%,900px);height:calc(100vh - 90px);background:#fff;border:0;border-radius:8px;display:block;margin:0 auto"></iframe>';
+    var fr=el("hjFrame"); fr.srcdoc=html;
+    el("hjX").onclick=cerrar;
+    el("hjPrint").onclick=function(){ try{ fr.contentWindow.focus(); fr.contentWindow.print(); }catch(e){ abrirPestana(); } };
+    function abrirPestana(){
+      var url=URL.createObjectURL(new Blob([html],{type:"text/html"}));
+      var w=window.open(url,"_blank"); if(!w) say("El navegador bloqueó la pestaña nueva: permite las ventanas emergentes de esta página.");
+      setTimeout(function(){ URL.revokeObjectURL(url); }, 60000);
+    }
+    el("hjTab").onclick=abrirPestana;
   }
 })();
 </script>
