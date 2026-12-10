@@ -1,11 +1,11 @@
 {
-    "version":  "1.4.83",
-    "url":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.83/PescaFacil-Actualizacion-1.4.83.exe",
-    "sha256":  "2e6a00d0c6cad0884cb8a6090a31e3a54daae03e43a8f06f4ec5c66bbd227612",
-    "url_carni":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.83/CarniFacil-Actualizacion-1.4.83.exe",
-    "sha256_carni":  "03683557d24f70bd5b3d6fadf00eedfa6b2761846d79b6b1f5aa0a1bbe783825",
-    "url_pollo":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.83/PolloFacil-Actualizacion-1.4.83.exe",
-    "sha256_pollo":  "7adfe09e1880da6140518132e6fa5d107ecc1c73ea42ad67021aabce7becdcb5",
-    "notas":  "Pagar a proveedor: retencion en la fuente (baja la cuenta completa, de la caja sale el neto) y Cruce de cuentas como opcion de la lista CAJA. Celular: hojas de cartera en hoja carta o media carta para imprimir desde la oficina (por movimientos o por facturas), formato editable del estado de cuenta (quitar la columna SALDO, poner el numero de factura...) y abonar escogiendo la factura.",
+    "version":  "1.4.84",
+    "url":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.84/PescaFacil-Actualizacion-1.4.84.exe",
+    "sha256":  "13d75a2d588780ea0e80f062b418f0c73603bc7a85bc582984beb06b51511867",
+    "url_carni":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.84/CarniFacil-Actualizacion-1.4.84.exe",
+    "sha256_carni":  "a0de372c547cec411442d24e0209cb892564f727533ad482b7292362e66b1adf",
+    "url_pollo":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.84/PolloFacil-Actualizacion-1.4.84.exe",
+    "sha256_pollo":  "49d0f8bd4ee1ea2aadbab06d26e821ca09bd9ab20e17e1119e2e95d867bc8bfd",
+    "notas":  "Editar viaje: si se creo mal, ahora se le puede cambiar el TIPO (compra, comision o paso de inventario), el PROVEEDOR y el % de comision. La cuenta del proveedor se ajusta sola y antes de guardar se muestra como queda.",
     "fecha":  "2026-12-10"
 }
