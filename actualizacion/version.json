@@ -1,11 +1,11 @@
 {
-    "version":  "1.4.82",
-    "url":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.82/PescaFacil-Actualizacion-1.4.82.exe",
-    "sha256":  "0f7934a26ce02f3d43e102e4ceddf6d3778dcd6146129870a6d9565cad392863",
-    "url_carni":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.82/CarniFacil-Actualizacion-1.4.82.exe",
-    "sha256_carni":  "1db6cc55a9b1cc1dc76c33231ac64472178c01cef89b47b5287506fd0de85639",
-    "url_pollo":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.82/PolloFacil-Actualizacion-1.4.82.exe",
-    "sha256_pollo":  "61b0af4bb20abea61eab64edb32382f1c693adb2a322d30c53529b2fa4ecabb3",
-    "notas":  "Prestamo de plata: prestale plata a un empleado o cliente (Acciones rapidas - Prestamo de plata, o el boton Prestar PLATA del prestamo F8). La plata sale de la caja y va a PAGOS del cierre, la persona queda debiendo en la cartera y paga con abonos normales; se ve en Transacciones, estado de cuenta, celular y por facturas. Manual contable con el capitulo de prestamos de plata.",
-    "fecha":  "2026-12-09"
+    "version":  "1.4.83",
+    "url":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.83/PescaFacil-Actualizacion-1.4.83.exe",
+    "sha256":  "2e6a00d0c6cad0884cb8a6090a31e3a54daae03e43a8f06f4ec5c66bbd227612",
+    "url_carni":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.83/CarniFacil-Actualizacion-1.4.83.exe",
+    "sha256_carni":  "03683557d24f70bd5b3d6fadf00eedfa6b2761846d79b6b1f5aa0a1bbe783825",
+    "url_pollo":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.83/PolloFacil-Actualizacion-1.4.83.exe",
+    "sha256_pollo":  "7adfe09e1880da6140518132e6fa5d107ecc1c73ea42ad67021aabce7becdcb5",
+    "notas":  "Pagar a proveedor: retencion en la fuente (baja la cuenta completa, de la caja sale el neto) y Cruce de cuentas como opcion de la lista CAJA. Celular: hojas de cartera en hoja carta o media carta para imprimir desde la oficina (por movimientos o por facturas), formato editable del estado de cuenta (quitar la columna SALDO, poner el numero de factura...) y abonar escogiendo la factura.",
+    "fecha":  "2026-12-10"
 }
