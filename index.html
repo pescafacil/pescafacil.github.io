@@ -1337,7 +1337,7 @@
       else if(sol.tipo==="devolucion") fila({ tipo:"Devolución", cliente:nomCliPend(cat,d), producto:nomProdPend(cat,d), kilos:Number(d.kilos||0), precio:precioTxt(d.precio,d.tipo_precio), valor:subtotalVenta(d.kilos,d.precio,d.tipo_precio) });
       else if(sol.tipo==="pago_proveedor") fila({ tipo:"Pago Proveedor", cliente:(porId(cat.proveedor,d.proveedor_id)||{}).nombre||"", valor:Number(d.monto||0), pago:d.caja ? nombreCaja(d.caja) : "Por fuera" });
       else if(sol.tipo==="pago_comision"){ var cm=porId(cat.comisionista,d.viaje_id)||{}; fila({ tipo:"Pago Comisión", cliente:(cm.extra||{}).comisionista||cm.nombre||"", viaje:cm.nombre||"", valor:Number(d.monto||0), pago:d.caja ? nombreCaja(d.caja) : "Por fuera" }); }
-      else if(sol.tipo==="prestamo") fila({ tipo:"Préstamo", cliente:nomCliPend(cat,d), producto:nomProdPend(cat,d), kilos:Number(d.kilos||0), detalle:(d.direccion==="DEBEMOS" ? "Me prestaron" : "Presté")+" · 📱 celular" });
+      else if(sol.tipo==="prestamo") fila({ tipo:"Préstamo", cliente:nomCliPend(cat,d), producto:nomProdPend(cat,d), kilos:Number(d.kilos||0)*({Arroba:12.5,Libra:0.5}[d.unidad]||1), detalle:(d.direccion==="DEBEMOS" ? "Me prestaron" : "Presté")+" · 📱 celular" });
       else if(sol.tipo==="ingreso"){
         var pv=porId(cat.proveedor,d.proveedor_id), nomPv=pv ? pv.nombre : d.proveedor_nuevo ? String(d.proveedor_nuevo.nombre||"").toUpperCase() : "";
         var vj=d.viaje_id ? ((porId(cat.viaje,d.viaje_id)||{}).nombre||"") : (d.viaje_nuevo ? String(d.viaje_nuevo.referencia||"") : "");
@@ -3644,6 +3644,7 @@
       // 1.4.46: precios como en el PC (miles solo por arroba) y la fecha de lo que se registra (la decide el negocio).
       PRECIO_SOLO_ARROBA=!!cfgF.precio_solo_arroba; PRECIO_EN_PESOS=!!cfgF.precio_en_pesos;
       FECHA_MODO=cfgF.fecha_modo||""; FECHA_DIAS=Number(cfgF.fecha_dias)||0;
+      PRESTAMO_UNIDAD=!!cfgF.prestamo_unidad;   // 12/12/2026: un PC viejo no entiende la unidad del préstamo
       TITULO_VENTA=cfgF.titulo_venta||"FACTURA DE VENTA";   // 1.4.49: un PC viejo no lo manda
       // 1.4.53: facturación electrónica DIAN del negocio (un PC viejo no la manda: sin selector de documento).
       FE_ACTIVA=!!cfgF.fe_activa; FE_POS=cfgF.fe_pos!==false; FE_SIN=!!cfgF.fe_sin; FE_DOC_CLIENTE=cfgF.fe_doc_cliente!==false; FE_EMISOR=cfgF.fe_emisor||"";
@@ -3667,7 +3668,7 @@
     var ced=String((c && c.extra && c.extra.cedula)||"").split("-")[0].replace(/\D/g,"");
     return FE_DOC_CLIENTE && c && ced.length>=5 ? "FE" : "POS";
   }
-  var LOGO_PCT=100, TIPO_PRED=null, PRECIO_SOLO_ARROBA=false, PRECIO_EN_PESOS=false, FECHA_MODO="", FECHA_DIAS=0;
+  var LOGO_PCT=100, TIPO_PRED=null, PRECIO_SOLO_ARROBA=false, PRECIO_EN_PESOS=false, FECHA_MODO="", FECHA_DIAS=0, PRESTAMO_UNIDAD=false;
 
   // ===== PRECIOS (1.4.46, igual que el PC): por arroba en miles (150 = $150.000); por kilo, libra, caja o unidad
   // completo (12.500), con los puntos de mil mientras se escribe. Un PC viejo no manda la opción: todo en miles.
@@ -4825,14 +4826,22 @@
       +'<label for="pProd">Producto</label><input id="pProd" list="dlProdP" placeholder="Escribe o elige el producto" autocomplete="off">'
       +'<datalist id="dlProdP">'+opcionesProducto(cat.producto)+'</datalist>'
       +'<div id="pProdInfo" style="font-size:.76rem;color:var(--muted);margin-top:4px"></div>'
-      +'<label for="pKg">Kilos</label><input id="pKg" type="text" inputmode="decimal" autocomplete="off" placeholder="Kilos">'
+      +'<label for="pKg">Cantidad</label><div style="display:flex;gap:8px"><input id="pKg" type="text" inputmode="decimal" autocomplete="off" placeholder="Cantidad" style="flex:1">'
+      +'<select id="pUni" style="width:110px'+(PRESTAMO_UNIDAD?'':';display:none')+'">'+["Kilo","Arroba","Libra","Caja","Unidad"].map(function(u){ return '<option>'+u+'</option>'; }).join("")+'</select></div>'
+      +'<div id="pUniInfo" style="font-size:.76rem;color:var(--muted);margin-top:4px"></div>'
       +'<label for="pViaje">Viaje</label><select id="pViaje"><option value="">Automático</option>'
       +(cat.viaje||[]).map(function(v){ return '<option value="'+v.id+'">'+esc(v.nombre)+(v.extra&&v.extra.predeterminado?' ⭐':'')+'</option>'; }).join("")+'</select>'
       +'<label for="pNota">Nota (opcional)</label><input id="pNota" maxlength="100" placeholder="Ej: lo devuelve el sábado">'
       +fechaHTML("prFecha")
       +'</div></div><button class="btn" id="pEnviar" style="margin:0 0 14px">📨 Registrar préstamo</button>';
+    // 12/12/2026: unidad del préstamo (como en el PC). Arranca en caja/unidad si el producto se maneja así; si no, kilo.
+    var uniTocada=false, FAC={Arroba:12.5, Libra:0.5};
+    function equivale(){ var u=el("pUni").value, n=leerNum(el("pKg").value); el("pUniInfo").textContent = FAC[u] && n>0 ? "= "+kilos(n*FAC[u])+" kg" : ""; }
+    el("pUni").addEventListener("change", function(){ uniTocada=true; equivale(); });
+    el("pKg").addEventListener("input", equivale);
     function info(){
       var c=buscarPorNombre(clientes, el("pCli").value), p=buscarPorNombre(cat.producto, el("pProd").value);
+      if(p && !uniTocada){ var up=(p.extra&&p.extra.unidad)||""; el("pUni").value = (up==="Caja"||up==="Unidad") ? up : "Kilo"; equivale(); }
       el("pCliInfo").innerHTML = !el("pCli").value.trim() ? "" : c ? "" : '<span class="nuevo-tag">➕ Cliente nuevo: se crea al registrar</span>';
       el("pProdInfo").innerHTML = !el("pProd").value.trim() ? "" : p ? "" : '<span class="nuevo-tag">➕ Producto nuevo: se crea al registrar</span>';
     }
@@ -4842,10 +4851,10 @@
       var tc=el("pCli").value.trim(), tp=el("pProd").value.trim(), kg=leerNum(el("pKg").value);
       if(!tc){ say("Escribe el cliente."); el("pCli").focus(); return; }
       if(!tp){ say("Escribe el producto."); el("pProd").focus(); return; }
-      if(!(kg>0)){ say("Escribe los kilos."); el("pKg").focus(); return; }
+      if(!(kg>0)){ say("Escribe la cantidad."); el("pKg").focus(); return; }
       var c=buscarPorNombre(clientes, tc), p=buscarPorNombre(cat.producto, tp);
       var cliTxt = c ? c.nombre : tc.toUpperCase()+" (nuevo)", prodTxt = p ? p.nombre : tp.toUpperCase()+" (nuevo)";
-      var resumen = (dir==="NOS_DEBEN" ? "Le presté a " : "Me prestó ")+cliTxt+": "+prodTxt+" "+kilos(kg)+" kg"+(el("pNota").value.trim()?" · "+el("pNota").value.trim():"")+textoFecha(leerFecha("prFecha"));
+      var resumen = (dir==="NOS_DEBEN" ? "Le presté a " : "Me prestó ")+cliTxt+": "+prodTxt+" "+kilos(kg)+" "+({Kilo:"kg",Arroba:"@",Libra:"lb",Caja:"cj",Unidad:"und"}[el("pUni").value]||"kg")+(el("pNota").value.trim()?" · "+el("pNota").value.trim():"")+textoFecha(leerFecha("prFecha"));
       if(!confirm("¿Registrar este préstamo?\n\n"+resumen)) return;
       btn.disabled=true; btn.textContent="Enviando…";
       sb.auth.getSession().then(function(ss){
@@ -4854,7 +4863,7 @@
           negocio_id:state.negocioId, origen:"celular", tipo:"prestamo", estado:"aprobada", creado_por:email, resumen:resumen,
           datos:{ direccion:dir, cliente_id: c ? Number(c.id) : null, cliente_nuevo: c ? null : { nombre:tc.toUpperCase(), telefono:"" },
                   producto_id: p ? Number(p.id) : 0, producto_nuevo: p ? null : { nombre:tp.toUpperCase(), unidad:"Arroba" },
-                  kilos:kg, viaje_id: el("pViaje").value ? Number(el("pViaje").value) : null, nota: el("pNota").value.trim(), fecha:leerFecha("prFecha") }
+                  kilos:kg, unidad: PRESTAMO_UNIDAD ? el("pUni").value : undefined, viaje_id: el("pViaje").value ? Number(el("pViaje").value) : null, nota: el("pNota").value.trim(), fecha:leerFecha("prFecha") }
         });
       }).then(function(res){
         btn.disabled=false; btn.textContent="📨 Registrar préstamo";
@@ -5744,7 +5753,7 @@
       var r=rr[0], facturas=rr[1]||[], porFac=!!rr[2];
       var movs=((r&&!r.error&&r.data)||[]);
       // 1.4.68: proveedor POR FACTURAS: arranca en sus facturas (pagar una = el pago va a ella); "Ver movimientos" vuelve aquí.
-      function verFacturas(){ abrirFacturasCuenta(o, "P", prov.nombre, facturas, esDueno() ? function(f){ abrirPagoProveedor(prov.nombre, { clave:f.clave, titulo:tituloFactura(f,"P"), pendiente:Number(f.pendiente) }); } : null, "💵 Pagar esta factura", pintar, {ambito:"P", id:prov.proveedor_id}); }
+      function verFacturas(){ abrirFacturasCuenta(o, "P", prov.nombre, facturas, esDueno() ? function(f){ abrirPagoProveedor(prov.nombre, { clave:f.clave, titulo:tituloFactura(f,"P"), pendiente:Number(f.pendiente) }); } : null, "💵 Pagar esta factura", pintar, {ambito:"P", id:prov.proveedor_id, porFac:porFac}); }
       // Saldo después de cada movimiento: el más reciente deja el saldo de hoy.
       var saldo=Number(prov.saldo||0);
       movs.forEach(function(m){ m._saldo=saldo; saldo=saldo-Number(m.cargo||0)+Number(m.abono||0); });
@@ -5774,7 +5783,7 @@
           if(filtro==="todo" && movs.length>=150) h+='<div class="row"><div class="main"><div class="name">◂ Saldo anterior</div><div class="meta">Lo de antes de estos movimientos</div></div><div class="amt num">'+money(saldoAntes)+'</div></div>';
           h+='</div>';
         }
-        if(!facturas.length) h+=botonModoFacturas("P", prov.proveedor_id, porFac);
+        if(!facturas.length || !porFac) h+=botonModoFacturas("P", prov.proveedor_id, porFac);
         h+='<p class="hoja-pie">🧾 compra (le quedo debiendo más) · 💵 pago o gasto descontado (le debo menos). "Queda" = lo que le debía después de ese movimiento.</p>';
         o.hoja().innerHTML=h;
         el("mpX").onclick=o.cerrar;
@@ -5782,7 +5791,8 @@
         conectarModoFacturas(o.hoja(), "P", prov.proveedor_id, prov.nombre, pintar);
         Array.prototype.forEach.call(o.hoja().querySelectorAll("[data-mf]"), function(b){ b.onclick=function(){ filtro=b.dataset.mf; pintar(); }; });
       }
-      if(facturas.length) verFacturas(); else pintar();
+      // 12/12/2026: el PC sube las facturas pendientes de TODOS (también los de movimientos); arranca en ellas solo si va por facturas.
+      if(facturas.length && porFac) verFacturas(); else pintar();
     });
   }
   // ===================================================================================================
@@ -5844,7 +5854,7 @@
     function lista(){
       o.hoja().innerHTML=cabHoja("🧾 "+esc(nombre), "fcX")+(volver?'<button class="hoja-sec" id="fcVolver" style="margin:0 0 10px">📋 Ver movimientos</button>':'')+listaFacturasHTML(facturas, ambito, filtro)
         +'<p class="hoja-pie">Un pago sin escoger factura se reparte de la más vieja a la más nueva.</p>'
-        +(modo?botonModoFacturas(modo.ambito, modo.id, true):"");
+        +(modo?botonModoFacturas(modo.ambito, modo.id, modo.porFac!==false):"");
       el("fcX").onclick=o.cerrar; if(volver) el("fcVolver").onclick=volver;
       if(modo) conectarModoFacturas(o.hoja(), modo.ambito, modo.id, nombre, lista);
       Array.prototype.forEach.call(o.hoja().querySelectorAll("[data-ff]"), function(b){ b.onclick=function(){ filtro=b.dataset.ff; lista(); }; });
@@ -5891,7 +5901,16 @@
     var o=abrirHoja("Facturas de "+c.nombre);
     o.hoja().innerHTML=cabHoja("🧾 "+esc(c.nombre), "fcX")+'<div class="loading">Cargando…</div>'; el("fcX").onclick=o.cerrar;
     Promise.all([cargarFacturasCuenta("C", c.cliente_id), porFacturasCat("C", c.cliente_id)]).then(function(rr){
-      var fs=rr[0], porFac=rr[1]||fs.length>0;
+      if(rr[0].length) return rr;
+      // 12/12/2026: un PC anterior solo sube las facturas de las cuentas por facturas: las demás se arman de sus movimientos
+      // (lo que debe son las más nuevas, como en el PC), igual que en el abono.
+      return movimientosDe([Number(c.cliente_id)], "2000-01-01").then(function(ms){
+        var fs=facturasDeMovimientos(ms, Number(c.saldo||0)).filter(function(x){ return Number(x.pendiente||0)>=1; });
+        fs.forEach(function(x){ x._pagos=[]; });
+        return [fs, rr[1]];
+      }, function(){ return rr; });
+    }).then(function(rr){
+      var fs=rr[0], porFac=!!rr[1];
       if(!fs.length){
         var pintarVacio=function(){
           o.hoja().innerHTML=cabHoja("🧾 "+esc(c.nombre), "fcX")+'<div class="empty">'+(porFac?"Este cliente va por facturas y no tiene facturas todavía.":"Este cliente se maneja por movimientos (como siempre).")+'</div>'+botonModoFacturas("C", c.cliente_id, porFac);
@@ -5899,7 +5918,7 @@
         };
         pintarVacio(); return;
       }
-      abrirFacturasCuenta(o, "C", c.nombre, fs, puede("abono") ? function(f){ abrirAbono({ clienteId:c.cliente_id, factura:{ ventaId: f.clave==="S"?0:Number(String(f.clave).slice(1)), titulo:tituloFactura(f,"C"), pendiente:Number(f.pendiente) } }); } : null, "💰 Abonar a esta factura", null, {ambito:"C", id:c.cliente_id});
+      abrirFacturasCuenta(o, "C", c.nombre, fs, puede("abono") ? function(f){ if(!/^(V\d+|S)$/.test(String(f.clave))) return abrirAbono({ clienteId:c.cliente_id }); abrirAbono({ clienteId:c.cliente_id, factura:{ ventaId: f.clave==="S"?0:Number(String(f.clave).slice(1)), titulo:tituloFactura(f,"C"), pendiente:Number(f.pendiente) } }); } : null, "💰 Abonar a esta factura", null, {ambito:"C", id:c.cliente_id, porFac:!!rr[1]});
     });
   }
   // ===================================================================================================
