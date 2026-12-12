@@ -39,6 +39,10 @@
   })();
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- 1.4.86 (revisión de seguridad): la página solo carga código de aquí y de las dos librerías (con su huella, abajo) y solo
+     habla con NUESTRA nube. Si alguien lograra meter código en un dato, no podría mandar la sesión ni los datos a otro lado. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; connect-src 'self' https://phrsccoipcgjxlqlctjl.supabase.co wss://phrsccoipcgjxlqlctjl.supabase.co; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; frame-src 'self' blob: data:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
 <title>PescaFácil Móvil</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0f172a">
@@ -531,7 +535,7 @@
   @media (min-width: 1400px){ .tiles{grid-template-columns:repeat(6, minmax(0,1fr))} }
 
   /* ===== Balances (1.4.57) ===== */
-  .bal-tabs{display:flex; gap:8px; margin:0 0 10px}
+  .bal-tabs{display:flex; flex-wrap:wrap; gap:8px; margin:0 0 10px}
   .bal-tabs button{flex:1; appearance:none; border:1px solid var(--line); background:var(--surface); color:var(--muted); border-radius:12px; padding:9px 6px; font:800 .82rem var(--f-ui, inherit); cursor:pointer}
   .bal-tabs button[aria-pressed="true"]{background:var(--ocean, #0f172a); border-color:var(--ocean, #0f172a); color:#fff}
   .bal-viaje{display:flex; justify-content:space-between; gap:10px; padding:13px 14px; border-top:1px solid var(--line); cursor:pointer}
@@ -618,6 +622,10 @@
 
 /* 1.4.69: al cambiar de día lo de antes queda atenuado mientras llega el nuevo (no se encoge la página) */
 .recargando{opacity:.5;pointer-events:none;transition:opacity .12s}
+
+/* 1.4.86: casilla dentro de una hoja (retención del pago, etc.) */
+.hoja-chk{display:flex;gap:8px;align-items:center;margin:12px 0 6px;font-weight:600}
+.hoja-chk input{width:20px;height:20px}
 </style>
 </head>
 <body>
@@ -738,8 +746,8 @@
 <div id="avisos" class="avisos" hidden></div>
 <div id="toast"></div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.48.1/dist/umd/supabase.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.48.1/dist/umd/supabase.min.js" integrity="sha384-o2Uz8M8jf3RRbNF9dFLYtjA2ohqUgp6vUxr43Uzvt8MJkkLNvpXvLCUVbWh+cadK" crossorigin="anonymous"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js" integrity="sha384-mZT2gIty7ZDdOGkxfP6joZcYdMW1Jvj9dRlfpTmaJAKKXTqzygtB22k7FLe+KZC1" crossorigin="anonymous"></script>
 <script>
 (function(){
   "use strict";
@@ -1128,8 +1136,11 @@
       var h='<div class="sechead"><h2 class="sec">Cierre de caja del día</h2><button class="xls" data-xls="caja">⬇️ Excel</button></div>';
       // 1.4.67: el cierre también se hace desde el celular (dueño o un acceso con permiso 'cierre_caja').
       if(puedeCerrarCaja() && fecha>=diasAtras(7)) h+='<div id="cajaCm"></div><button class="hoja-ok cm-abrir" id="cajaHacer">🧮 '+(c&&c.hecho?(c.borrador?'Seguir el cierre desde el celular':'Cambiar el cierre desde el celular'):'Hacer el cierre desde el celular')+'</button>';
+      // 1.4.86: ingreso de efectivo (cadena, préstamo, plata del dueño) para que el cierre cuadre.
+      if(esDueno() && fecha>=diasAtras(7)) h+='<button class="hoja-sec" id="cajaIngEf" style="margin:0 0 12px">🏧 Ingreso de efectivo (cadena, préstamo…)</button>';
       h+=cierreHtml(c);
       host.innerHTML=h; state.cache.cierre=c;
+      if(el("cajaIngEf")) el("cajaIngEf").onclick=function(){ abrirIngresoEfectivo(fecha); };
       if(el("cajaHacer")){
         el("cajaHacer").onclick=function(){ abrirCierreMovil(fecha); };
         cierreEnCamino(fecha).then(function(s){ if(s && el("cajaCm")) el("cajaCm").innerHTML='<div class="queda aviso">⏳ '+esc(s.resumen||'Cierre enviado desde el celular')+': el computador lo registra en unos minutos.</div>'; });
@@ -1209,7 +1220,11 @@
       .then(function(r){ var d=(r && !r.error && r.data)||[]; state.cache[k]={t:Date.now(), d:d}; return d; }, function(){ return []; });
   }
   // Solo lo que se muestra (nunca las de usuarios: pueden traer la huella de una clave).
-  var TIPOS_PEND=["venta","abono","gasto","devolucion","pago_proveedor","pago_comision","prestamo","ingreso","corregir_venta","anular_venta","editar_pago_proveedor","anular_pago_proveedor","editar_abono","anular_abono"];
+  var TIPOS_PEND=["venta","abono","gasto","devolucion","pago_proveedor","pago_comision","prestamo","ingreso","corregir_venta","anular_venta","editar_pago_proveedor","anular_pago_proveedor","editar_abono","anular_abono",
+    "editar_movimiento","anular_movimiento","editar_devolucion","anular_devolucion","editar_pago_comision","anular_pago_comision","editar_prestamo_plata","anular_prestamo_plata"];
+  // 1.4.86: correcciones de una fila ya registrada (tipo de la fila en Transacciones y el campo con su número)
+  var CORR_FILA={ editar_movimiento:["Gasto","mov_id","monto"], anular_movimiento:["Gasto","mov_id"], editar_devolucion:["Devolución","devolucion_id","valor"], anular_devolucion:["Devolución","devolucion_id"],
+    editar_pago_comision:["Pago Comisión","pago_id","monto"], anular_pago_comision:["Pago Comisión","pago_id"], editar_prestamo_plata:["Préstamo plata","id","monto"], anular_prestamo_plata:["Préstamo plata","id"] };
   function olvidarPendientes(){ delete state.cache["pend_"+state.negocioId]; }
   function datosPend(sol){ var d=sol && sol.datos; if(typeof d==="string"){ try{ d=JSON.parse(d); }catch(e){ d=null; } } return d||{}; }
   var ABREV_TP={"x Arroba":"@","x Kilo":"kg","x Caja":"cj","x Unidad":"un","x Libra":"lb"};
@@ -1314,6 +1329,16 @@
         });
         return;
       }
+      if(CORR_FILA[sol.tipo]){
+        var cf=CORR_FILA[sol.tipo];
+        out.forEach(function(r){
+          if(r.tipo!==cf[0] || idDeFila(r.ref)!==Number(d[cf[1]])) return;
+          r.pend=true;
+          if(!cf[2]){ r.estado="Anulada"; r.pendAnular=true; }
+          else { r.valor=Number(d[cf[2]]||r.valor); if(d.kilos) r.kilos=Number(d.kilos); r.abCorr=true; }
+        });
+        return;
+      }
       if(sol.tipo==="editar_abono" || sol.tipo==="anular_abono"){
         out.concat(nuevas).forEach(function(r){
           var es = Number(d.abono_id) ? (r.tipo==="Abono" && abonoDeRef(r.ref)===Number(d.abono_id))
@@ -1350,7 +1375,7 @@
 
   // ----- Filtros por COLUMNA en Transacciones (como el ▾ del programa): se guardan en el celular por negocio y se quedan
   // puestos al cambiar de día o de sección hasta que se borren. -----
-  var COLS_FILTRO=["Producto","Cliente","Pago","Desde","Quién","Tipo","Viaje"];
+  var COLS_FILTRO=["Producto","Cliente","Pago","Desde","Quién","Tipo","Viaje","Estado","Electrónica","Estado DIAN"];
   function claveFiltrosTrans(){ return "pf_trans_fil_"+(state.negocioId||""); }
   function filtrosTrans(){
     if(state.transFil && state.transFilDe===state.negocioId) return state.transFil;
@@ -1365,7 +1390,10 @@
   function valorColTrans(r, col){
     if(col==="Producto") return String(r.producto || r.detalle || "");
     if(col==="Cliente") return String(r.cliente || "") || "(sin cliente)";
-    if(col==="Pago") return String(r.pago || "");
+    if(col==="Pago") return String(r.caja || r.pago || "");   // 1.4.86: la caja con que se pagó, como el PAGO del PC
+    if(col==="Estado") return String(r.estado || "") || "Activo";
+    if(col==="Electrónica") return String(r.electronica || "") || "No";
+    if(col==="Estado DIAN") return String(r.estado_dian || "") || "—";
     if(col==="Desde") return r.pend ? "⏳ Sin sincronizar" : String(r.detalle||"").indexOf("📱 celular")>=0 ? "📱 Celular" : "💻 PC";
     if(col==="Quién") return quienTrans(r);
     if(col==="Tipo") return String(r.tipo || "");
@@ -1376,6 +1404,13 @@
   function quienTrans(r){
     if(r.pend && r.sol && r.sol.creado_por){ var c=String(r.sol.creado_por); return "📱 "+(c.indexOf("@")>0?c.slice(0,c.indexOf("@")):c); }
     return String(r.quien||"") || "—";
+  }
+  // 1.4.86: DETALLE como en el PC: en una venta solo el 📝 mensaje (título de la factura); en lo demás el detalle si no es lo
+  // mismo que ya sale en PRODUCTO. Sin la marca "· 📱 celular" (eso ya lo dice DESDE).
+  function detalleTrans(r, prod){
+    var d=String(r.detalle||"").replace(/\s*·?\s*📱 celular/g,"").trim();
+    if(r.tipo==="Venta"){ var m=/📝\s*([^·]+)/.exec(d); return m ? m[1].trim() : ""; }
+    return d===String(prod||"").trim() ? "" : d;
   }
   function pasaFiltrosTrans(r){
     var f=filtrosTrans();
@@ -1493,7 +1528,10 @@
     if(!todas.length){ h+='<div class="empty">No hay transacciones este día.</div>'; }
     else if(!filas.length){ h+='<div class="empty">Nada con ese filtro.</div>'; }
     else {
-      h+='<div class="card"><div class="tblwrap"><table class="ttx"><thead><tr><th>Hora</th>'+thF("Producto")+'<th>Kilos</th><th>Precio</th><th>Valor</th>'+thF("Cliente")+thF("Pago")+thF("Desde")+thF("Quién")+thF("Tipo")+thF("Viaje")+'</tr></thead><tbody>';
+      // 1.4.86 (pedido del dueño: "faltan columnas"): N°, unidad junto a los kilos, PAGO = la caja, DETALLE, ESTADO y, con factura
+      // electrónica, el documento y su estado DIAN, como Transacciones del PC.
+      var conDian = todas.some(function(x){ return x.electronica && x.electronica!=="No"; });
+      h+='<div class="card"><div class="tblwrap"><table class="ttx"><thead><tr><th>N°</th><th>Hora</th>'+thF("Producto")+'<th>Kilos</th><th>Precio</th><th>Valor</th>'+thF("Cliente")+thF("Pago")+thF("Desde")+thF("Quién")+thF("Tipo")+thF("Viaje")+'<th>Detalle</th>'+thF("Estado")+(conDian?thF("Electrónica")+thF("Estado DIAN"):'')+'</tr></thead><tbody>';
       filas.forEach(function(r){
         var delCel = r.tipo==="Venta" && String(r.detalle||"").indexOf("📱 celular")>=0;   // venta externa del celular
         var cls = (r.pend ? "pend " : "")+(r.estado==="Anulada" ? "anul" : r.marcada ? "marc" : delCel ? "cel" : r.tipo==="Abono" ? "abo" : r.tipo==="Préstamo" ? "pre"
@@ -1505,14 +1543,17 @@
         // 1.4.52: abono (registrado o todavía en camino): el dueño lo corrige o lo anula
         // 1.4.57: ingreso de mercancía: el dueño lo corrige o lo anula
         var iid = (r.tipo==="Ingreso" && r.estado!=="Anulada" && !r.pend && esDueno()) ? ingresoDeRef(r.ref) : null;
+        var cid = puedeCorregirFila(r) ? String(r.ref) : null;   // 1.4.86: gasto, devolución, pago de comisión, préstamo y préstamo de plata
         var aid = (r.tipo==="Abono" && r.estado!=="Anulada" && esDueno()) ? (abonoDeRef(r.ref) || (r.sol && r.sol.tipo==="abono" ? "s"+r.sol.id : null)) : null;
-        h+='<tr class="'+cls+(vid?' vta" data-v="'+vid:'')+(pid?' vpp" data-p="'+pid:'')+(aid?' vab" data-a="'+aid:'')+(iid?' ving" data-i="'+iid:'')+(psol?' vps" data-s="'+psol:'')+'"><td>'+(r.pend?'⏳ ':'')+esc(r.hora)+'</td><td class="tp">'+(r.marcada?'🚩 ':'')+(delCel?'📱 ':'')+esc(prod)+(r.pendAnular?' <span class="pend-tag">se anula</span>':r.pendCorr?' <span class="pend-tag">corregida</span>':'')+((vid||psol)?' <span class="fbtn" aria-label="Ver factura">🧾</span>':'')+(pid?' <span class="fbtn" aria-label="Corregir pago">✏️</span>':'')+(aid?' <span class="fbtn" aria-label="Corregir abono">✏️</span>':'')+(iid?' <span class="fbtn" aria-label="Corregir ingreso">✏️</span>':'')+(r.abCorr?' <span class="pend-tag">corregido</span>':'')+'</td>'
-          +'<td>'+(Number(r.kilos)?kilos(r.kilos):'')+'</td><td>'+esc(r.precio||'')+'</td>'
+        h+='<tr class="'+cls+(vid?' vta" data-v="'+vid:'')+(pid?' vpp" data-p="'+pid:'')+(aid?' vab" data-a="'+aid:'')+(iid?' ving" data-i="'+iid:'')+(psol?' vps" data-s="'+psol:'')+(cid?' vcor" data-r="'+esc(cid):'')+'"><td class="tn">'+(r.numero?esc(r.numero):'')+'</td><td>'+(r.pend?'⏳ ':'')+esc(r.hora)+'</td><td class="tp">'+(r.marcada?'🚩 ':'')+(delCel?'📱 ':'')+esc(prod)+(r.pendAnular?' <span class="pend-tag">se anula</span>':r.pendCorr?' <span class="pend-tag">corregida</span>':'')+((vid||psol)?' <span class="fbtn" aria-label="Ver factura">🧾</span>':'')+(pid?' <span class="fbtn" aria-label="Corregir pago">✏️</span>':'')+(aid?' <span class="fbtn" aria-label="Corregir abono">✏️</span>':'')+(iid?' <span class="fbtn" aria-label="Corregir ingreso">✏️</span>':'')+(cid?' <span class="fbtn" aria-label="Corregir">✏️</span>':'')+(r.abCorr?' <span class="pend-tag">corregido</span>':'')+'</td>'
+          +'<td>'+(Number(r.kilos)?kilos(r.kilos)+(r.unidad?' <small>'+esc(r.unidad)+'</small>':''):'')+'</td><td>'+esc(r.precio||'')+'</td>'
           +'<td class="tv">'+(Number(r.valor)?money(r.valor):'')+'</td><td class="tc">'+esc(r.cliente)+'</td>'
-          +'<td>'+esc(r.pago)+'</td><td>'+(r.pend ? "⏳ Sin sincronizar" : String(r.detalle||"").indexOf("📱 celular")>=0 ? "📱 Celular" : "💻 PC")+'</td><td>'+esc(quienTrans(r))+'</td><td class="tt">'+(delCel?'📱 ':'')+esc(r.tipo)+'</td><td>'+esc(r.viaje)+'</td></tr>';
+          +'<td>'+esc(r.caja||r.pago)+'</td><td>'+(r.pend ? "⏳ Sin sincronizar" : String(r.detalle||"").indexOf("📱 celular")>=0 ? "📱 Celular" : "💻 PC")+'</td><td>'+esc(quienTrans(r))+'</td><td class="tt">'+(delCel?'📱 ':'')+esc(r.tipo)+'</td><td>'+esc(r.viaje)+'</td>'
+          +'<td class="td">'+esc(detalleTrans(r, prod))+'</td><td>'+esc(r.estado||'Activo')+'</td>'
+          +(conDian?'<td>'+esc(r.electronica||'No')+'</td><td>'+esc(r.estado_dian||'')+'</td>':'')+'</tr>';
       });
       h+='</tbody></table></div></div>';
-      h+='<p class="updated">'+filas.length+' de '+todas.length+' movimientos · desliza la tabla hacia los lados para ver todo · toca una venta (🧾) para su factura'+(esDueno()?' · toca un abono, un pago a proveedor o un ingreso (✏️) para corregirlo':'')+'</p>';
+      h+='<p class="updated">'+filas.length+' de '+todas.length+' movimientos · desliza la tabla hacia los lados para ver todo · toca una venta (🧾) para su factura'+(esDueno()?' · toca lo que tiene ✏️ para corregirlo o anularlo':'')+'</p>';
     }
     host.innerHTML=h;
     Array.prototype.forEach.call(host.querySelectorAll("tr.vta"), function(tr){
@@ -1526,6 +1567,9 @@
     });
     Array.prototype.forEach.call(host.querySelectorAll("tr.ving"), function(tr){
       tr.onclick=function(){ var i=Number(tr.dataset.i); abrirEditarIngreso(i, todas.filter(function(x){ return x.tipo==="Ingreso" && !x.pend && ingresoDeRef(x.ref)===i; })); };
+    });
+    Array.prototype.forEach.call(host.querySelectorAll("tr.vcor"), function(tr){
+      tr.onclick=function(){ var r=todas.filter(function(x){ return String(x.ref)===tr.dataset.r; })[0]; if(r) abrirCorregirFila(r); };
     });
     Array.prototype.forEach.call(host.querySelectorAll("tr.vab"), function(tr){
       tr.onclick=function(){
@@ -1591,12 +1635,15 @@
         h+='<div class="card"><div class="tblwrap"><table class="ttx"><thead><tr><th>Hora</th><th>Caja</th><th>Tipo</th><th>Categoría</th><th>Detalle</th><th>Monto</th></tr></thead><tbody>';
         movs.forEach(function(r){
           var e=r.tipo==="Egreso";
-          h+='<tr><td>'+esc(r.hora)+'</td><td>'+esc(nombreCaja(r.caja))+'</td><td style="font-weight:700;color:'+(e?'var(--bad)':'var(--good)')+'">'+esc(r.tipo)+'</td>'
-            +'<td>'+esc(r.categoria)+'</td><td class="tp">'+esc(r.detalle)+'</td><td class="tv" style="color:'+(e?'var(--bad)':'var(--good)')+'">'+(e?'−':'')+money(r.monto)+'</td></tr>';
+          var mc=movCorregible(r);
+          h+='<tr'+(mc?' data-m="'+esc(r.ref)+'" class="vcor"':'')+'><td>'+esc(r.hora)+'</td><td>'+esc(nombreCaja(r.caja))+'</td><td style="font-weight:700;color:'+(e?'var(--bad)':'var(--good)')+'">'+esc(r.tipo)+'</td>'
+            +'<td>'+esc(r.categoria)+'</td><td class="tp">'+esc(r.detalle)+(mc?' <span class="fbtn" aria-label="Corregir">✏️</span>':'')+'</td><td class="tv" style="color:'+(e?'var(--bad)':'var(--good)')+'">'+(e?'−':'')+money(r.monto)+'</td></tr>';
         });
         h+='</tbody></table></div></div>';
+        if(movs.some(movCorregible)) h+='<p class="updated">Toca un gasto o un ingreso de efectivo (✏️) para corregirlo o anularlo.</p>';
       }
       host.innerHTML=h;
+      conectarBancos1486(host, movs);
     });
   }
 
@@ -1721,7 +1768,7 @@
     }
     if(act.indexOf("__ing")>=0){
       var desdeI=marca("_ing"); if(!desdeI){ marca("_ing", new Date().toISOString()); }
-      else sb.from("solicitud_movil").select("id,tipo,estado,resumen,error,aplicado").eq("negocio_id",neg).eq("origen","celular").in("tipo",["ingreso","usuario","gasto","devolucion","pago_proveedor","pago_comision","corregir_venta","anular_venta","editar_abono","anular_abono","editar_ingreso","anular_ingreso","unificar_productos"]).in("estado",["aplicada","error"]).gt("aplicado",desdeI).order("aplicado",{ascending:true}).then(function(r){
+      else sb.from("solicitud_movil").select("id,tipo,estado,resumen,error,aplicado").eq("negocio_id",neg).eq("origen","celular").in("tipo",["devolver_prestamo","editar_prestamo","anular_prestamo","prestamo_plata","ingreso_efectivo","pago_cxp","estado_viaje","editar_movimiento","anular_movimiento","editar_devolucion","anular_devolucion","editar_pago_comision","anular_pago_comision","editar_prestamo_plata","anular_prestamo_plata","anular_pago_cxp","deshacer_prestamo","editar_cliente","editar_proveedor","ingreso","usuario","gasto","devolucion","pago_proveedor","pago_comision","corregir_venta","anular_venta","editar_abono","anular_abono","editar_ingreso","anular_ingreso","unificar_productos"]).in("estado",["aplicada","error"]).gt("aplicado",desdeI).order("aplicado",{ascending:true}).then(function(r){
         var filas=(r&&r.data)||[];
         filas.forEach(function(s){
           var ic = s.tipo==="usuario" ? "👤 " : s.tipo==="ingreso" ? "📥 " : "";
@@ -1824,12 +1871,12 @@
     var volver=function(){ state.section="cartera"; render(); };
     var fav=Number(c.saldo)<0;
     var cab='<button class="back" id="volver2">‹ Volver a cartera</button>'
-      +'<div class="sechead" style="margin-top:6px"><h2 class="sec">'+esc(c.nombre)+'</h2><span><span id="ecFactSpot"></span>'+(Number(c.saldo)>0?'<button class="xls" id="ecCobrar">💬 Cobrar</button> ':'')+'<button class="xls" id="ecImp">🖨️ Estado de cuenta</button> <button class="xls" data-xls="cliente">⬇️ Excel</button></span></div>'
+      +'<div class="sechead" style="margin-top:6px"><h2 class="sec">'+esc(c.nombre)+'</h2><span><span id="ecFactSpot"></span>'+(esDueno()&&ACC_1486?'<button class="xls" id="ecDatos">✏️ Datos</button> ':'')+(Number(c.saldo)>0?'<button class="xls" id="ecCobrar">💬 Cobrar</button> ':'')+'<button class="xls" id="ecImp">🖨️ Estado de cuenta</button> <button class="xls" data-xls="cliente">⬇️ Excel</button></span></div>'
       +'<div class="tiles"><div class="tile span"><div class="lab">'+(fav?"Saldo a favor":"Debe actualmente")+'</div><div class="val num" style="'+(fav?'color:var(--good)':'')+'">'+(fav?"−":"")+money(Math.abs(c.saldo))+'</div></div></div>';
     host.innerHTML=cab+'<div class="loading">Cargando movimientos…</div>';
     el("volver2").onclick=volver; ponerBtnFact();
     // El botón se vuelve a dibujar con cada carga: se escucha en el contenedor.
-    host.onclick=function(e){ if(e.target && e.target.id==="ecImp") abrirEstadoCuenta(c); if(e.target && e.target.id==="ecCobrar") cobrarCliente(c); if(e.target && e.target.id==="ecFact") abrirFacturasCliente(c); };
+    host.onclick=function(e){ if(e.target && e.target.id==="ecImp") abrirEstadoCuenta(c); if(e.target && e.target.id==="ecCobrar") cobrarCliente(c); if(e.target && e.target.id==="ecDatos") abrirDatosContacto("C", c.cliente_id); if(e.target && e.target.id==="ecFact") abrirFacturasCliente(c); };
     // 1.4.68: cliente POR FACTURAS (⚙️ en el PC): botón con sus facturas
     var tieneFact=false;
     function ponerBtnFact(){ var sp=el("ecFactSpot"); if(sp && (tieneFact || esDueno())) sp.innerHTML='<button class="xls" id="ecFact">🧾 Facturas</button> '; }
@@ -2817,6 +2864,10 @@
         +'<label class="hoja-lab" for="pMonto">Valor del pago</label>'+montoHTML("pMonto")
         +'<div class="rapidos"><button type="button" id="pTodo">Todo</button><button type="button" id="pMitad">Mitad</button></div>'
         +'<div id="pQueda" class="queda"></div>'
+        // 1.4.86: retención en la fuente (como el PC): el pago baja completo la cuenta y de la caja sale el neto.
+        +(ACC_1486?'<label class="hoja-chk"><input type="checkbox" id="pRetChk"> 📄 Retención en la fuente</label>'
+          +'<div id="pRetBox" style="display:none;gap:8px;align-items:center"><input id="pRetPct" class="hoja-in" type="text" inputmode="decimal" value="2,5" style="width:80px"> <span>%</span>'
+          +'<div class="monto-caja" style="flex:1"><span>$</span><input id="pRetVal" type="text" inputmode="numeric" placeholder="0" autocomplete="off"></div></div>':'')
         +'<label class="hoja-lab">Sale de</label>'+segmCajas("pCajas", true, "Efectivo")
         +'<button type="button" class="nota-link" id="pNotaBtn">+ Agregar nota</button>'
         +'<input id="pNota" class="hoja-in" maxlength="60" placeholder="Nota (opcional)" autocomplete="off" hidden>'
@@ -2852,6 +2903,7 @@
         else if(Math.round(s-m)===0){ q.innerHTML="✅ Le quedas debiendo <b>$0</b>"; q.className="queda ok"; }
         else if(s-m<0){ q.innerHTML="Le quedas con saldo a favor de <b>"+money(m-s)+"</b>"; q.className="queda aviso"; }
         else { q.innerHTML="Le quedas debiendo <b>"+money(s-m)+"</b>"; q.className="queda"; }
+        var rt=retencion(m); if(elegido && m && rt>0) q.innerHTML+='<br>📄 Retención '+money(rt)+' → de la caja sale <b>'+money(m-rt)+'</b>';
         if(elegido && m && facSel){ var fp=Number(facSel.pendiente||0); q.innerHTML+='<br>🧾 '+esc(tituloFactura(facSel,"P"))+': '+(m>=fp-0.5?'<b>queda PAGADA</b>'+(m>fp+0.5?' (lo que sobra, '+money(m-fp)+', se reparte en las demás)':''):'le queda faltando <b>'+money(fp-m)+'</b>'); }
         var b=el("pGuardar"); b.disabled=!(elegido && m>0);
         b.textContent = !elegido ? "Elige el proveedor" : !m ? "Escribe el valor" : "💾 Registrar pago de "+money(m);
@@ -2877,16 +2929,28 @@
       el("pTodo").onclick=function(){ ponerMonto("pMonto", saldo()); pintar(); };
       el("pMitad").onclick=function(){ ponerMonto("pMonto", saldo()/2); pintar(); };
       conectarSegm("pCajas", function(c){ caja=c; });
+      // Retención: el % calcula el valor y el valor escrito a mano recalcula el %.
+      var retMano=false;
+      function retencion(m){ if(!el("pRetChk") || !el("pRetChk").checked) return 0; return Math.min(leerPlata(el("pRetVal").value)||0, Math.max(0,(m||0)-1)); }
+      function calcRet(){ if(!el("pRetChk") || retMano) return; var m=leerPlata(el("pMonto").value)||0, pc=leerNum(el("pRetPct").value)||0; ponerMonto("pRetVal", m*pc/100); }
+      if(el("pRetChk")){
+        el("pRetChk").onchange=function(){ el("pRetBox").style.display=this.checked?"flex":"none"; retMano=false; calcRet(); pintar(); };
+        el("pRetPct").addEventListener("input", function(){ retMano=false; calcRet(); pintar(); });
+        el("pRetVal").addEventListener("input", function(){ var v=leerPlata(this.value); this.value=v?v.toLocaleString("es-CO"):""; retMano=true;
+          var m=leerPlata(el("pMonto").value)||0; if(m>0) el("pRetPct").value=String(Math.round(v/m*10000)/100).replace(".",","); pintar(); });
+        el("pMonto").addEventListener("input", function(){ calcRet(); pintar(); });
+      }
       el("pNotaBtn").onclick=function(){ this.hidden=true; el("pNota").hidden=false; el("pNota").focus(); };
       el("pGuardar").onclick=function(){
         var p=elegido, m=leerPlata(el("pMonto").value), nota=el("pNota").value.trim(), fecha=leerFecha("pFecha");
         if(!p || !(m>0)) return;
         var tf = facSel ? (facSel.titulo || tituloFactura(facSel,"P")) : "";
-        var resumen="Pago a "+p.nombre+(tf?" ("+tf+")":"")+": "+money(m)+" · "+(caja?nombreCaja(caja):"por fuera de caja")+(nota?" · "+nota:"")+textoFecha(fecha);
+        var ret=retencion(m), retPct=ret>0 ? (leerNum(el("pRetPct").value)||0) : 0;
+        var resumen="Pago a "+p.nombre+(tf?" ("+tf+")":"")+": "+money(m)+(ret>0?" (retención "+money(ret)+")":"")+" · "+(caja?nombreCaja(caja):"por fuera de caja")+(nota?" · "+nota:"")+textoFecha(fecha);
         var btn=this; btn.disabled=true; btn.textContent="Enviando…";
-        enviarSolicitud("pago_proveedor", resumen, { proveedor_id:Number(p.id), monto:m, caja:caja, nota:nota||tf, fecha:fecha, factura_clave: facSel?facSel.clave:"" }).then(function(){
+        enviarSolicitud("pago_proveedor", resumen, { proveedor_id:Number(p.id), monto:m, caja:caja, nota:nota||tf, fecha:fecha, factura_clave: facSel?facSel.clave:"", retencion: ret>0?ret:0, retencion_pct: retPct }).then(function(){
           var queda=saldo()-m;
-          hojaHecha(o, "Pago enviado", money(m), [esc(p.nombre)+" · "+esc(caja?nombreCaja(caja):"Por fuera de caja"), "Le quedas debiendo: <b>"+money(Math.max(0,queda))+"</b>"], null, null);
+          hojaHecha(o, "Pago enviado", money(m), [esc(p.nombre)+" · "+esc(caja?nombreCaja(caja):"Por fuera de caja")].concat(ret>0?["Retención "+money(ret)+" · salió "+money(m-ret)]:[]).concat(["Le quedas debiendo: <b>"+money(Math.max(0,queda))+"</b>"]), null, null);
         }, function(e){ btn.disabled=false; pintar(); say(e.message); });
       };
       var p0 = nombreProv ? buscarPorNombre(provs, nombreProv) : null;
@@ -3609,7 +3673,7 @@
   // o producto creado en el PC no aparecía hasta recargar la página).
   // 1.4.57 (la app se sentía lenta): el catálogo general YA NO trae las partes pesadas (arqueo con cada movimiento,
   // stock por viaje, balances, patrimonio): esas las baja solo la sección que las usa (cargarCatalogoTipos).
-  var CAT_PESADOS=["arqueo","stock","balance_viaje","patrimonio","cierre_dia"];
+  var CAT_PESADOS=["arqueo","stock","balance_viaje","patrimonio","cierre_dia","estado_resultados"];
   function cargarCatalogoTipos(tipos, forzar){
     var k="catT_"+state.negocioId+"_"+tipos.join(","), c0=state.cache[k];
     if(!forzar && c0 && Date.now()-c0._t < 45000) return Promise.resolve(c0);
@@ -3645,6 +3709,7 @@
       PRECIO_SOLO_ARROBA=!!cfgF.precio_solo_arroba; PRECIO_EN_PESOS=!!cfgF.precio_en_pesos;
       FECHA_MODO=cfgF.fecha_modo||""; FECHA_DIAS=Number(cfgF.fecha_dias)||0;
       PRESTAMO_UNIDAD=!!cfgF.prestamo_unidad;   // 12/12/2026: un PC viejo no entiende la unidad del préstamo
+      ACC_1486=!!cfgF.acciones_1486;   // 1.4.86: un PC viejo dejaría en Error las acciones nuevas
       TITULO_VENTA=cfgF.titulo_venta||"FACTURA DE VENTA";   // 1.4.49: un PC viejo no lo manda
       // 1.4.53: facturación electrónica DIAN del negocio (un PC viejo no la manda: sin selector de documento).
       FE_ACTIVA=!!cfgF.fe_activa; FE_POS=cfgF.fe_pos!==false; FE_SIN=!!cfgF.fe_sin; FE_DOC_CLIENTE=cfgF.fe_doc_cliente!==false; FE_EMISOR=cfgF.fe_emisor||"";
@@ -3668,7 +3733,7 @@
     var ced=String((c && c.extra && c.extra.cedula)||"").split("-")[0].replace(/\D/g,"");
     return FE_DOC_CLIENTE && c && ced.length>=5 ? "FE" : "POS";
   }
-  var LOGO_PCT=100, TIPO_PRED=null, PRECIO_SOLO_ARROBA=false, PRECIO_EN_PESOS=false, FECHA_MODO="", FECHA_DIAS=0, PRESTAMO_UNIDAD=false;
+  var LOGO_PCT=100, TIPO_PRED=null, PRECIO_SOLO_ARROBA=false, PRECIO_EN_PESOS=false, FECHA_MODO="", FECHA_DIAS=0, PRESTAMO_UNIDAD=false, ACC_1486=false;
 
   // ===== PRECIOS (1.4.46, igual que el PC): por arroba en miles (150 = $150.000); por kilo, libra, caja o unidad
   // completo (12.500), con los puntos de mil mientras se escribe. Un PC viejo no manda la opción: todo en miles.
@@ -4418,7 +4483,12 @@
 
   // ===== 🛡️ CAMBIOS: solicitudes del cajero (aprobar/rechazar) + registro de cambios del programa =====
   state.audFiltro="Todo";
-  function tipoSolicitud(t){ return t==="anular_venta"?"🚫 Anular venta": t==="editar_venta"?"✏️ Corregir venta": t==="ingreso"?"📥 Ingreso de mercancía": t==="usuario"?"👤 Usuario": t==="venta"?"🛒 Venta externa": t==="prestamo"?"🤝 Préstamo": t==="abono"?"💰 Abono": t==="cliente"?"👤 Cliente nuevo": t==="producto"?"🐟 Producto nuevo": t==="gasto"?"📤 Gasto": t==="devolucion"?"↩️ Devolución": t==="pago_proveedor"?"🚛 Pago a proveedor": t==="pago_comision"?"💼 Pago a comisionista": t==="corregir_venta"?"✏️ Corregir venta (celular)": t==="editar_pago_proveedor"?"✏️ Corregir pago a proveedor": t==="anular_pago_proveedor"?"🚫 Anular pago a proveedor": t==="editar_abono"?"✏️ Corregir abono": t==="anular_abono"?"🚫 Anular abono": t==="editar_ingreso"?"✏️ Corregir ingreso": t==="anular_ingreso"?"🚫 Anular ingreso": t; }
+  function tipoSolicitud(t){ return t==="anular_venta"?"🚫 Anular venta": t==="editar_venta"?"✏️ Corregir venta": t==="ingreso"?"📥 Ingreso de mercancía": t==="usuario"?"👤 Usuario": t==="venta"?"🛒 Venta externa": t==="prestamo"?"🤝 Préstamo": t==="abono"?"💰 Abono": t==="cliente"?"👤 Cliente nuevo": t==="producto"?"🐟 Producto nuevo": t==="gasto"?"📤 Gasto": t==="devolucion"?"↩️ Devolución": t==="pago_proveedor"?"🚛 Pago a proveedor": t==="pago_comision"?"💼 Pago a comisionista": t==="corregir_venta"?"✏️ Corregir venta (celular)": t==="editar_pago_proveedor"?"✏️ Corregir pago a proveedor": t==="anular_pago_proveedor"?"🚫 Anular pago a proveedor": t==="editar_abono"?"✏️ Corregir abono": t==="anular_abono"?"🚫 Anular abono": t==="editar_ingreso"?"✏️ Corregir ingreso": t==="anular_ingreso"?"🚫 Anular ingreso": NOMBRES_1486[t] || t; }
+  var NOMBRES_1486={ devolver_prestamo:"↩️ Devolución de préstamo", editar_prestamo:"✏️ Corregir préstamo", anular_prestamo:"🚫 Anular préstamo", prestamo_plata:"💵 Préstamo de plata",
+    ingreso_efectivo:"🏧 Ingreso de efectivo", pago_cxp:"🧾 Abono a flete o gasto", estado_viaje:"🔁 Viaje (cerrar / tipo)", editar_movimiento:"✏️ Corregir gasto o ingreso", anular_movimiento:"🚫 Anular gasto o ingreso",
+    editar_devolucion:"✏️ Corregir devolución", anular_devolucion:"🚫 Anular devolución", editar_pago_comision:"✏️ Corregir pago de comisión", anular_pago_comision:"🚫 Anular pago de comisión",
+    editar_prestamo_plata:"✏️ Corregir préstamo de plata", anular_prestamo_plata:"🚫 Anular préstamo de plata", anular_pago_cxp:"🚫 Anular abono a flete", deshacer_prestamo:"↩️ Deshacer préstamo resuelto",
+    editar_cliente:"✏️ Datos de cliente", editar_proveedor:"✏️ Datos de proveedor" };
   var CLASE_COLOR={ Anulaciones:"k-anul", Ediciones:"k-edic", Ingresos:"k-ing", Solicitudes:"k-sol", Otros:"k-otro" };
   function colorTipoSolicitud(t){ return t==="anular_venta"||t==="anular_pago_proveedor"?"k-anul": t==="editar_venta"||t==="editar_pago_proveedor"?"k-edic": t==="ingreso"?"k-ing": t==="venta"?"k-vta": t==="abono"?"k-vta": t==="prestamo"?"k-sol":"k-otro"; }
   function claseAccion(a){ a=String(a||"");
@@ -4726,7 +4796,7 @@
   // PROVEEDORES
   // Proveedores tiene dos pestañas, como en el programa: lo que les debo a los proveedores y a los comisionistas.
   function tabsProv(){
-    return '<div class="tfil ptabs">'+[["prov","🚛 Proveedores"],["comis","💼 Comisionistas"]].map(function(t){
+    return '<div class="tfil ptabs">'+[["prov","🚛 Proveedores"],["comis","💼 Comisionistas"]].concat(esDueno()?[["cxp","🧾 Fletes y gastos"]]:[]).map(function(t){
       return '<button class="tchip ptab'+((state.provTab||"prov")===t[0]?' on':'')+'" data-t="'+t[0]+'">'+t[1]+'</button>'; }).join("")+'</div>';
   }
   document.addEventListener("click", function(e){
@@ -4735,9 +4805,10 @@
   });
   function loadProveedores(){
     if(state.provTab==="comis"){ loadComisionistas(); return; }
+    if(state.provTab==="cxp"){ loadGastosPorPagar(); return; }
     var host=sec("prov"); host.innerHTML=tabsProv()+'<div class="loading">Cargando…</div>';
     base("proveedores").then(function(res){
-      if(state.section!=="prov" || state.provTab==="comis") return;
+      if(state.section!=="prov" || state.provTab==="comis" || state.provTab==="cxp") return;
       var rows=(res.data||[]).slice(); rows.sort(function(a,b){ return Number(b.saldo)-Number(a.saldo); });
       var total=rows.reduce(function(s,r){return s+Number(r.saldo||0);},0);
       var h=tabsProv()+'<div class="sechead"><h2 class="sec">Proveedores (por pagar)</h2><span>'+(esDueno()?'<button class="xls" id="provPagar">💵 Pagar</button> <button class="xls" id="provCruce">🔄 Cruce</button> ':'')+'<button class="xls" data-xls="proveedores">⬇️ Excel</button></span></div>';
@@ -4780,7 +4851,7 @@
     Promise.all([
       base("prestamos"),
       cargarCatalogo().catch(function(){ return null; }),
-      sb.from("solicitud_movil").select("id,creado,resumen,estado,error").eq("negocio_id", state.negocioId).eq("tipo","prestamo").order("id",{ascending:false}).limit(8)
+      sb.from("solicitud_movil").select("id,creado,resumen,estado,error").eq("negocio_id", state.negocioId).in("tipo",["prestamo","devolver_prestamo","editar_prestamo","anular_prestamo","prestamo_plata"]).order("id",{ascending:false}).limit(8)
     ]).then(function(r){
       if(state.section!=="prestamos") return;
       var res=r[0], cat=r[1], enviados=(r[2]&&r[2].data)||[];
@@ -4810,6 +4881,7 @@
       }
       host.innerHTML=h; state.cache.prestamos=rows;
       if(el("pNuevoBtn")) el("pNuevoBtn").onclick=function(){ var f=el("pForm"); f.hidden=!f.hidden; if(!f.hidden && !f.innerHTML) formPrestamo(cat); };
+      conectarPrestamos1486(host, cat);   // 1.4.86: devolver, corregir/anular y préstamo de plata
     });
   }
   // ➕ Préstamo desde el celular: queda en solicitud_movil (tipo 'prestamo', ya aprobada) y el computador
@@ -4895,7 +4967,7 @@
     var h='<div class="sechead" style="margin-top:14px"><h2 class="sec" style="color:'+color+'">'+titulo+'</h2></div><div class="card">';
     rows.forEach(function(r){
       var f=r.fecha?parseISO(r.fecha).toLocaleDateString("es-CO",{day:"numeric",month:"short"}):"";
-      h+='<div class="row"><div class="main"><div class="name">'+esc(r.contacto)+' · '+esc(r.producto)+'</div><div class="meta">'+f+'</div></div><div class="amt num">'+kilos(r.kilos)+' kg</div></div>';
+      h+='<div class="row pr-tap" data-c="'+encodeURIComponent(r.contacto)+'" data-p="'+encodeURIComponent(r.producto)+'"><div class="main"><div class="name">'+esc(r.contacto)+' · '+esc(r.producto)+'</div><div class="meta">'+f+'</div></div><div class="amt num">'+kilos(r.kilos)+' kg</div></div>';
     });
     return h+'</div>';
   }
@@ -4957,14 +5029,23 @@
   function loadBalances(){
     var host=sec("balances"); host.innerHTML='<div class="loading">Cargando…</div>';
     if(!esDueno()){ host.innerHTML='<div class="empty">Los balances solo los ve el dueño.</div>'; return; }
-    cargarCatalogoTipos(["balance_viaje","patrimonio"], !state.balViaje).then(function(cat){
+    cargarCatalogoCon(["balance_viaje","patrimonio","estado_resultados"], !state.balViaje).then(function(cat){
       if(state.section!=="balances") return;
       var viajes=(cat.balance_viaje||[]).slice().sort(function(a,b){ return String((b.extra||{}).fecha||"").localeCompare(String((a.extra||{}).fecha||"")); });
       var pat=((cat.patrimonio||[])[0]||{}).extra||null;
       if(!state.balTab) state.balTab="viajes";
       var h='<div class="sechead"><h2 class="sec">⚖️ Balances</h2></div>'
         +'<div class="bal-tabs"><button type="button" data-t="viajes" aria-pressed="'+(state.balTab==="viajes")+'">🚚 Viajes ('+viajes.length+')</button>'
-        +'<button type="button" data-t="patrimonio" aria-pressed="'+(state.balTab==="patrimonio")+'">💎 Patrimonio</button></div>';
+        +'<button type="button" data-t="patrimonio" aria-pressed="'+(state.balTab==="patrimonio")+'">💎 Patrimonio</button>'
+        // 1.4.86: estado de resultados del mes y los viajes cerrados (reactivar)
+        +'<button type="button" data-t="resultados" aria-pressed="'+(state.balTab==="resultados")+'">📈 Resultados</button>'
+        +'<button type="button" data-t="cerrados" aria-pressed="'+(state.balTab==="cerrados")+'">🔒 Cerrados</button></div>';
+      if(state.balTab==="resultados" || state.balTab==="cerrados"){
+        host.innerHTML=h+(state.balTab==="resultados" ? htmlEstadoResultados(cat.estado_resultados) : htmlViajesCerrados(cat.viaje_cerrado));
+        conectarTabs(); conectarCerrados(host, cat.viaje_cerrado);
+        Array.prototype.forEach.call(host.querySelectorAll("[data-er]"), function(b){ b.onclick=function(){ state.erPer=Number(b.dataset.er); loadBalances(); }; });
+        return;
+      }
       if(!viajes.length && !pat){
         host.innerHTML=h+'<div class="empty">Todavía no hay balances. El computador necesita la versión 1.4.57 y sincronizar.</div>';
         conectarTabs(); return;
@@ -4972,11 +5053,12 @@
       if(state.balTab==="patrimonio") h+=htmlPatrimonio(pat);
       else if(state.balViaje){
         var v=viajes.filter(function(x){ return x.id===state.balViaje; })[0];
-        if(v) h+=htmlBalanceViaje(v); else { state.balViaje=null; h+=htmlListaViajes(viajes); }
+        if(v) h+=accionesViajeHTML(v)+htmlBalanceViaje(v); else { state.balViaje=null; h+=htmlListaViajes(viajes); }
       }
       else h+=htmlListaViajes(viajes);
       host.innerHTML=h;
       conectarTabs();
+      if(state.balViaje){ var vSel=viajes.filter(function(x){ return x.id===state.balViaje; })[0]; if(vSel) conectarAccionesViaje(vSel, cat); }
       Array.prototype.forEach.call(host.querySelectorAll(".bal-viaje[data-id]"), function(c){ c.onclick=function(){ state.balViaje=Number(c.dataset.id); loadBalances(); window.scrollTo(0,0); }; });
       var vol=host.querySelector(".bal-volver"); if(vol) vol.onclick=function(){ state.balViaje=null; loadBalances(); };
       Array.prototype.forEach.call(host.querySelectorAll(".bal-dia[data-f]"), function(fila){
@@ -5097,6 +5179,12 @@
     var lineas=filas.map(function(r){ var p=precioDeTexto(r.precio); return { producto:r.producto, kilos:Number(r.kilos)||0, precio:p.precio, tipo:p.tipo, tipoAntes:p.tipo, valor:Number(r.valor)||0, quitada:false, orig:true }; });
     var total=lineas.reduce(function(s,l){ return s+l.valor; },0);
     var fechaSel=r0.fecha;
+    // 1.4.86 (pedido del dueño: "puse mal el proveedor"): también se corrige el PROVEEDOR y si fue a CRÉDITO o de CONTADO (y de qué caja).
+    var pago0=String(r0.caja||r0.pago||""), esComision=/comisi/i.test(pago0), sinProv=/sin proveedor/i.test(pago0);
+    var formaIni = /cr[ée]dito/i.test(pago0) ? "credito" : "contado";
+    var cajaIni = (CAJAS.filter(function(c){ return pago0.indexOf(c[0])>=0; })[0]||[""])[0];
+    var provIni = sinProv ? "" : String(r0.cliente||""), provSel=provIni, formaSel=formaIni, cajaSel=cajaIni;
+    var conPago = ACC_1486 && !esComision;
     cargarCatalogo().catch(function(){ return {}; }).then(function(cat){
       cat=cat||{};
       function prodDe(nom){ return buscarPorNombre(cat.producto||[], nom); }
@@ -5119,7 +5207,14 @@
             +'</div>';
         });
         h+='<button type="button" class="hoja-sec" id="iAgregar">➕ Agregar otra pesada</button>'
-          +'<p class="hoja-pie" style="margin-top:4px">El proveedor, crédito o contado y la caja quedan como estaban.</p>'
+          +(conPago
+            ? '<label class="hoja-lab" for="iProv">PROVEEDOR</label><input id="iProv" class="hoja-in" list="dlProvIE" placeholder="🔎 Proveedor" autocomplete="off">'
+              +'<datalist id="dlProvIE">'+opcionesProveedor(cat.proveedor)+'</datalist>'
+              +'<label class="hoja-lab">PAGO</label><div class="segm" id="iForma" style="grid-template-columns:repeat(2,1fr)"><button type="button" data-f="credito"'+(formaSel==="credito"?' class="on"':'')+'>📒 A crédito</button>'
+              +'<button type="button" data-f="contado"'+(formaSel==="contado"?' class="on"':'')+'>💵 De contado</button></div>'
+              +'<div id="iCajaBox"'+(formaSel==="contado"?'':' hidden')+'><label class="hoja-lab">Salió de</label>'+segmCajas("iCajas", true, cajaSel)+'</div>'
+              +'<p class="hoja-pie" style="margin-top:4px">A crédito se le carga a la cuenta del proveedor; de contado sale de la caja (va a PAGOS del cierre).</p>'
+            : '<p class="hoja-pie" style="margin-top:4px">'+(esComision?'Ingreso de un viaje en COMISIÓN: no se le carga nada al proveedor.':'El proveedor, crédito o contado y la caja quedan como estaban.')+'</p>')
           +'<label class="hoja-lab" for="iFecha">Fecha del ingreso</label><input id="iFecha" class="hoja-in" type="date" value="'+esc(fechaSel)+'" max="'+isoToday()+'">'
           +'<button class="hoja-ok" id="iGuardar">💾 Guardar corrección</button>'
           +'<button class="hoja-sec e-anular" id="iAnular">🚫 Anular todo el ingreso</button>'
@@ -5127,6 +5222,14 @@
         o.hoja().innerHTML=h;
         el("iX").onclick=o.cerrar;
         el("iFecha").onchange=function(){ fechaSel=this.value||r0.fecha; };
+        if(conPago){
+          el("iProv").value=provSel; el("iProv").addEventListener("input", function(){ provSel=this.value; });
+          Array.prototype.forEach.call(el("iForma").querySelectorAll("button"), function(b){ b.onclick=function(){
+            formaSel=b.dataset.f; Array.prototype.forEach.call(el("iForma").querySelectorAll("button"), function(x){ x.classList.toggle("on", x===b); });
+            el("iCajaBox").hidden = formaSel!=="contado"; if(formaSel==="contado" && !cajaSel) cajaSel="";
+          }; });
+          conectarSegm("iCajas", function(c){ cajaSel=c; });
+        }
         lineas.forEach(function(l, i){
           if(l.quitada) return;
           var n=el("iN"+i); n.value = l.nombreNuevo!=null ? l.nombreNuevo : (l.orig?l.producto:"");
@@ -5176,10 +5279,25 @@
         }
         if(!quedan){ say("Si quitas todas las pesadas, mejor anula el ingreso."); return; }
         var f=fechaSel||r0.fecha;
+        // Proveedor y forma de pago (solo si cambiaron).
+        var extraPago={};
+        if(conPago){
+          var pn=String(provSel||"").trim();
+          if(pn.toUpperCase()!==provIni.toUpperCase()){
+            var pv=buscarPorNombre(cat.proveedor||[], pn);
+            if(!pv){ say(pn ? "No encuentro el proveedor «"+pn+"»: escógelo de la lista." : "Escoge el proveedor."); return; }
+            extraPago.proveedor_id=Number(pv.id); resumen.push("proveedor "+(provIni||"ninguno")+" → "+pv.nombre);
+          }
+          if(formaSel!==formaIni || (formaSel==="contado" && cajaSel!==cajaIni)){
+            if(formaSel==="credito" && !extraPago.proveedor_id && !provIni){ say("Para dejarlo a crédito escoge el proveedor."); return; }
+            extraPago.forma=formaSel; extraPago.caja=formaSel==="contado"?cajaSel:"";
+            resumen.push(formaSel==="credito" ? "pasa a crédito" : "de contado ("+(cajaSel?nombreCaja(cajaSel):"por fuera de caja")+")");
+          }
+        }
         if(!resumen.length && f===r0.fecha){ say("No cambiaste nada."); return; }
         var btn=el("iGuardar"); btn.disabled=true; btn.textContent="Enviando…";
         enviarSolicitud("editar_ingreso", "Corregir ingreso #"+ingresoId+" de "+r0.cliente+(resumen.length?": "+resumen.join(", "):"")+(f!==r0.fecha?" · fecha "+fechaCorta(f):""),
-          { ingreso_id:ingresoId, fecha:f, lineas:cambios }).then(function(){
+          Object.assign({ ingreso_id:ingresoId, fecha:f, lineas:cambios }, extraPago)).then(function(){
           hojaHecha(o, "Corrección enviada", "Ingreso #"+ingresoId, [esc(r0.cliente), resumen.length?esc(resumen.join(" · ")):"Fecha: "+esc(fechaCorta(f))], null, null);
         }, function(e){ btn.disabled=false; btn.textContent="💾 Guardar corrección"; say(e.message); });
       }
@@ -5767,6 +5885,7 @@
           +'<div class="tile"><div class="lab">🧾 Compras</div><div class="val num">'+money(tc)+'</div></div>'
           +'<div class="tile"><div class="lab">💵 Pagos</div><div class="val num">'+money(tp)+'</div></div></div>'
           +(facturas.length?'<button class="hoja-sec" id="mpFact" style="margin:0 0 10px">🧾 Ver por facturas</button>':'')
+          +(esDueno()&&ACC_1486?'<button class="hoja-sec" id="mpDatos" style="margin:0 0 10px">✏️ Datos del proveedor (teléfono, NIT, dirección)</button>':'')
           +'<div class="tfil">'+[["todo","Todo"],["compras","🧾 Compras"],["pagos","💵 Pagos"]].map(function(f){ return '<button class="tchip'+(f[0]===filtro?' on':'')+'" data-mf="'+f[0]+'">'+f[1]+'</button>'; }).join("")+'</div>';
         if(!movs.length) h+='<div class="empty">Todavía no hay movimientos de este proveedor en la nube (el computador los sube al sincronizar).</div>';
         else {
@@ -5788,6 +5907,7 @@
         o.hoja().innerHTML=h;
         el("mpX").onclick=o.cerrar;
         if(el("mpFact")) el("mpFact").onclick=verFacturas;
+        if(el("mpDatos")) el("mpDatos").onclick=function(){ abrirDatosContacto("P", prov.proveedor_id); };
         conectarModoFacturas(o.hoja(), "P", prov.proveedor_id, prov.nombre, pintar);
         Array.prototype.forEach.call(o.hoja().querySelectorAll("[data-mf]"), function(b){ b.onclick=function(){ filtro=b.dataset.mf; pintar(); }; });
       }
@@ -6383,6 +6503,537 @@
       setTimeout(function(){ URL.revokeObjectURL(url); }, 60000);
     }
     el("hjTab").onclick=abrirPestana;
+  }
+  // ===== 1.4.86 (pedido del dueño: "pon todo esto en el celular") =====
+  // Préstamos: devolver (abono de kilos), corregir y anular uno; préstamo de PLATA; ingreso de EFECTIVO; GASTOS POR PAGAR
+  // (fletes, arriendo…) con su abono; ESTADO DE RESULTADOS del mes; cerrar, reactivar y cambiar el tipo de un VIAJE.
+  // Todo va como solicitud ya aprobada (solo la cuenta del dueño, regla de la nube) y el computador lo aplica con la MISMA
+  // función de su pantalla. Un PC anterior a 1.4.86 no avisa "acciones_1486": entonces no se ofrece (quedaría en Error).
+
+  var UNI_PR=["Kilo","Arroba","Libra","Caja","Unidad"], FAC_PR={Arroba:12.5, Libra:0.5};
+  function kgDe(cant, uni){ return Math.round((Number(cant)||0)*(FAC_PR[uni]||1)*100)/100; }
+  function requiere1486(fn){
+    if(!esDueno()){ say("Esto solo lo puede hacer la cuenta del dueño."); return; }
+    cargarCatalogo().then(function(){ if(ACC_1486) fn(); else say("Para esto el computador necesita la versión 1.4.86 (actualízalo y sincroniza)."); });
+  }
+  function selUnidad(id, sel){ return '<select id="'+id+'" class="hoja-in" style="width:120px">'+UNI_PR.map(function(u){ return '<option'+(u===sel?' selected':'')+'>'+u+'</option>'; }).join("")+'</select>'; }
+
+  // ----------------------------------------------------------------- PRÉSTAMOS
+  // Lo llama loadPrestamos al terminar: botón de préstamo de plata, saldos que se tocan para devolver y la lista uno por uno.
+  function conectarPrestamos1486(host, cat){
+    if(!esDueno() || !ACC_1486) return;
+    var items=(cat && cat.prestamo_item)||[];
+    var barra=document.createElement("div");
+    barra.innerHTML='<button class="addl" id="pPlataBtn" style="margin:0 0 12px">💵 Prestar PLATA (a un empleado o cliente)</button>';
+    var ref=host.querySelector("#pNuevoBtn"); if(ref && ref.parentNode) ref.parentNode.insertBefore(barra, ref.nextSibling); else host.insertBefore(barra, host.firstChild.nextSibling);
+    el("pPlataBtn").onclick=function(){ abrirPrestamoPlata(); };
+    Array.prototype.forEach.call(host.querySelectorAll(".pr-tap"), function(r){
+      r.style.cursor="pointer";
+      r.onclick=function(){ abrirPrestamoContacto(decodeURIComponent(r.dataset.c), decodeURIComponent(r.dataset.p), items); };
+    });
+    if(items.length){
+      var lista=document.createElement("div");
+      lista.innerHTML='<div class="sechead" style="margin-top:18px"><h2 class="sec">📋 Préstamos pendientes uno por uno</h2></div><div class="card">'
+        +items.slice().sort(function(a,b){ return String(b.extra.fecha).localeCompare(String(a.extra.fecha)); }).map(function(it){
+          var x=it.extra||{};
+          return '<div class="row pr-item" data-id="'+it.id+'" style="cursor:pointer"><div class="main"><div class="name">'+(x.direccion==="NOS_DEBEN"?"↩️ ":"↪️ ")+esc(it.nombre)+' · '+esc(x.producto)+'</div>'
+            +'<div class="meta">#'+it.id+' · '+fechaCorta(x.fecha)+(x.viaje?' · '+esc(x.viaje):'')+(x.nota?' · '+esc(x.nota):'')+'</div></div>'
+            +'<div class="amt num">'+esc(x.texto||kilos(x.kilos)+' kg')+' ✏️</div></div>';
+        }).join("")+'</div><p class="updated">Toca un saldo para registrar una devolución, o un préstamo para corregirlo o anularlo.</p>';
+      host.appendChild(lista);
+      Array.prototype.forEach.call(lista.querySelectorAll(".pr-item"), function(r){
+        r.onclick=function(){ var it=items.filter(function(x){ return String(x.id)===r.dataset.id; })[0]; if(it) abrirEditarPrestamo(it); };
+      });
+    }
+  }
+
+  // Devolución contra el saldo CRUZADO de un contacto y un producto (como "⚖️ Abonar kilos" del PC).
+  function abrirPrestamoContacto(contacto, producto, items){
+    var suyos=items.filter(function(it){ return it.nombre===contacto && (it.extra||{}).producto===producto; });
+    if(!suyos.length){ say("El computador aún no ha subido el detalle de ese préstamo. Espera la próxima sincronización."); return; }
+    var x0=suyos[0].extra, neto=0;
+    suyos.forEach(function(it){ neto+=(it.extra.direccion==="NOS_DEBEN"?1:-1)*Number(it.extra.kilos||0); });
+    neto=Math.round(neto*100)/100;
+    var meDebe=neto>0, o=abrirHoja("Devolución de préstamo");
+    var uni0=(suyos.filter(function(it){ return it.extra.unidad; })[0]||{extra:{}}).extra.unidad||"Kilo";
+    o.hoja().innerHTML=cabHoja(meDebe?"↩️ Me devolvió":"↪️ Yo devolví", "pdX")
+      +'<div class="cli-tarjeta"><div class="ct-nom">'+esc(contacto)+'</div><div class="ct-saldo"><span>'+esc(producto)+' · '+(meDebe?"me debe":"le debo")+'</span><b>'+kilos(Math.abs(neto))+' kg</b></div></div>'
+      +'<label class="hoja-lab" for="pdCant">¿Cuánto '+(meDebe?"devolvió":"devolví")+'?</label>'
+      +'<div style="display:flex;gap:8px"><input id="pdCant" class="hoja-in" type="text" inputmode="decimal" placeholder="Cantidad" autocomplete="off" style="flex:1">'+selUnidad("pdUni", uni0)+'</div>'
+      +'<div class="rapidos"><button type="button" id="pdTodo">💯 Todo ('+kilos(Math.abs(neto))+' kg)</button></div>'
+      +'<div id="pdQueda" class="queda"></div>'
+      +'<button class="hoja-ok" id="pdOk" disabled>Escribe la cantidad</button>'
+      +'<p class="hoja-pie">Se descuenta del préstamo más viejo al más nuevo. Si devuelve de más, lo que sobra queda como préstamo al revés (igual que en el computador).</p>';
+    el("pdX").onclick=o.cerrar;
+    var todo=false;
+    function pintar(){
+      var kg=todo?Math.abs(neto):kgDe(leerNum(el("pdCant").value), el("pdUni").value), q=el("pdQueda"), b=el("pdOk");
+      if(!(kg>0)){ q.textContent=""; b.disabled=true; b.textContent="Escribe la cantidad"; return; }
+      var resto=Math.round((Math.abs(neto)-kg)*100)/100;
+      q.innerHTML=(el("pdUni").value!=="Kilo" && !todo?"= "+kilos(kg)+" kg · ":"")+(resto===0?"✅ Quedan a paz y salvo":resto>0?(meDebe?"Aún me debe ":"Aún le debo ")+"<b>"+kilos(resto)+" kg</b>":"Devolvió de más: quedan <b>"+kilos(-resto)+" kg</b> al revés");
+      q.className="queda"+(resto===0?" ok":resto<0?" aviso":"");
+      b.disabled=false; b.textContent="💾 Registrar devolución de "+kilos(kg)+" kg";
+    }
+    el("pdCant").addEventListener("input", function(){ todo=false; pintar(); });
+    el("pdUni").onchange=function(){ todo=false; pintar(); };
+    el("pdTodo").onclick=function(){ todo=true; el("pdCant").value=String(Math.abs(neto)).replace(".",","); el("pdUni").value="Kilo"; pintar(); };
+    el("pdOk").onclick=function(){
+      var uni=el("pdUni").value, cant=leerNum(el("pdCant").value), kg=todo?Math.abs(neto):kgDe(cant, uni), btn=this;
+      if(!(kg>0)) return;
+      btn.disabled=true; btn.textContent="Enviando…";
+      enviarSolicitud("devolver_prestamo", (meDebe?"Me devolvió ":"Le devolví a ")+contacto+" "+kilos(kg)+" kg de "+producto,
+        { contacto_tipo:x0.contacto_tipo, contacto_id:Number(x0.contacto_id), producto_id:Number(x0.producto_id), cantidad:todo?Math.abs(neto):cant, unidad:todo?"Kilo":uni, todo:todo }).then(function(){
+        hojaHecha(o, "Devolución enviada", kilos(kg)+" kg", [esc(contacto)+" · "+esc(producto)], null, null);
+      }, function(e){ btn.disabled=false; pintar(); say(e.message); });
+    };
+    pintar(); setTimeout(function(){ el("pdCant").focus(); }, 60);
+  }
+
+  // Corregir (cantidad, unidad, nota, fecha) o anular UN préstamo pendiente (como "✏️ Editar" de Préstamos del PC).
+  function abrirEditarPrestamo(it){
+    var x=it.extra||{}, o=abrirHoja("Corregir préstamo"), uni=x.unidad||"Kilo";
+    o.hoja().innerHTML=cabHoja("✏️ Préstamo #"+it.id, "peX")
+      +'<div class="cli-tarjeta"><div class="ct-nom">'+(x.direccion==="NOS_DEBEN"?"↩️ Le presté a ":"↪️ Me prestó ")+esc(it.nombre)+'</div>'
+      +'<div class="ct-saldo"><span>'+esc(x.producto)+' · '+fechaCorta(x.fecha)+(x.viaje?' · '+esc(x.viaje):'')+'</span><b>'+esc(x.texto||kilos(x.kilos)+' kg')+'</b></div></div>'
+      +'<label class="hoja-lab" for="peCant">Cantidad</label>'
+      +'<div style="display:flex;gap:8px"><input id="peCant" class="hoja-in" type="text" inputmode="decimal" autocomplete="off" style="flex:1">'+selUnidad("peUni", uni)+'</div>'
+      +'<div id="peEq" class="queda"></div>'
+      +'<label class="hoja-lab" for="peNota">Nota</label><input id="peNota" class="hoja-in" maxlength="100" autocomplete="off">'
+      +'<label class="hoja-lab" for="peFecha">Fecha</label><input id="peFecha" class="hoja-in" type="date" max="'+isoToday()+'">'
+      +'<button class="hoja-ok" id="peOk">💾 Guardar corrección</button>'
+      +'<button class="hoja-sec e-anular" id="peAnular">🚫 Anular este préstamo</button>'
+      +'<p class="hoja-pie">El computador lo cambia en unos minutos: el inventario del viaje se ajusta solo. Anular es para uno que nunca debió registrarse (no es una devolución).</p>';
+    el("peX").onclick=o.cerrar;
+    el("peCant").value=String(Number(x.cantidad||x.kilos||0)).replace(".",","); el("peNota").value=x.nota||""; el("peFecha").value=x.fecha||"";
+    function eq(){ var u=el("peUni").value; el("peEq").textContent = u!=="Kilo" && u!=="Caja" && u!=="Unidad" ? "= "+kilos(kgDe(leerNum(el("peCant").value), u))+" kg" : ""; }
+    el("peCant").addEventListener("input", eq); el("peUni").onchange=eq; eq();
+    el("peOk").onclick=function(){
+      var cant=leerNum(el("peCant").value), u=el("peUni").value, nota=el("peNota").value.trim(), f=el("peFecha").value, btn=this;
+      if(!(cant>0)){ say("Escribe la cantidad (para quitarlo, anúlalo)."); return; }
+      var datos={ prestamo_id:Number(it.id), cantidad:cant, unidad:u, nota:nota };
+      if(f && f!==x.fecha) datos.fecha=f;   // solo si se cambió (una fecha vieja pasaría del límite de días)
+      if(kgDe(cant,u)===Number(x.kilos) && u===uni && nota===(x.nota||"") && !datos.fecha){ say("No cambiaste nada."); return; }
+      btn.disabled=true; btn.textContent="Enviando…";
+      enviarSolicitud("editar_prestamo", "Corregir préstamo #"+it.id+" de "+it.nombre+": "+x.producto+" "+(x.texto||kilos(x.kilos)+" kg")+" → "+String(cant).replace(".",",")+" "+u, datos).then(function(){
+        hojaHecha(o, "Corrección enviada", "Préstamo #"+it.id, [esc(it.nombre)+" · "+esc(x.producto)], null, null);
+      }, function(e){ btn.disabled=false; btn.textContent="💾 Guardar corrección"; say(e.message); });
+    };
+    el("peAnular").onclick=function(){
+      if(!confirm("¿Anular el préstamo #"+it.id+" ("+it.nombre+" · "+x.producto+" "+(x.texto||kilos(x.kilos)+" kg")+")?\n\nEl inventario vuelve a como estaba antes del préstamo. Si en realidad le devolvieron la mercancía, usa la devolución.")) return;
+      var btn=this; btn.disabled=true; btn.textContent="Enviando…";
+      enviarSolicitud("anular_prestamo", "Anular préstamo #"+it.id+" de "+it.nombre+" ("+x.producto+")", { prestamo_id:Number(it.id) }).then(function(){
+        hojaHecha(o, "Anulación enviada", "Préstamo #"+it.id, [esc(it.nombre)+" · "+esc(x.producto)], null, null);
+      }, function(e){ btn.disabled=false; btn.textContent="🚫 Anular este préstamo"; say(e.message); });
+    };
+  }
+
+  // 💵 PRÉSTAMO DE PLATA (como el del PC): la persona queda debiendo en la cartera y la plata sale de la caja.
+  function abrirPrestamoPlata(){
+    requiere1486(function(){
+      var o=abrirHoja("Préstamo de plata"), caja="Efectivo";
+      cargarCatalogo().then(function(cat){
+        if(!document.body.contains(o.ov)) return;
+        var clientes=cat.cliente||[], elegido=null;
+        o.hoja().innerHTML=cabHoja("💵 Préstamo de plata", "ppX")
+          +'<label class="hoja-lab" for="ppCli">¿A quién? (cliente o empleado)</label>'
+          +'<input id="ppCli" class="hoja-in" list="dlCliPP" placeholder="🔎 Código o nombre" autocomplete="off"><datalist id="dlCliPP">'+opcionesCliente(clientes)+'</datalist>'
+          +'<div id="ppInfo" class="queda"></div>'
+          +'<label class="hoja-lab" for="ppMonto">Valor prestado</label>'+montoHTML("ppMonto")
+          +'<label class="hoja-lab">Sale de</label>'+segmCajas("ppCajas", true, "Efectivo")
+          +'<label class="hoja-lab" for="ppNota">Nota (opcional)</label><input id="ppNota" class="hoja-in" maxlength="60" placeholder="Ej: adelanto de sueldo" autocomplete="off">'
+          +fechaHTML("ppFecha", true)
+          +'<button class="hoja-ok" id="ppOk" disabled>Elige a quién</button>'
+          +'<p class="hoja-pie">Queda debiendo en su cartera (se paga con abonos normales). Si sale de una caja va a PAGOS del cierre; no es un gasto.</p>';
+        el("ppX").onclick=o.cerrar;
+        function pintar(){
+          var m=leerPlata(el("ppMonto").value), s=elegido?Number((elegido.extra||{}).saldo||0):0, b=el("ppOk");
+          el("ppInfo").innerHTML = elegido ? "Debe hoy <b>"+money(s)+"</b>"+(m?" → quedaría debiendo <b>"+money(s+m)+"</b>":"") : "";
+          b.disabled=!(elegido && m>0); b.textContent=!elegido?"Elige a quién":!m?"Escribe el valor":"💾 Prestar "+money(m);
+        }
+        el("ppCli").addEventListener("change", function(){ elegido=buscarPorNombre(clientes, this.value); if(!elegido && this.value.trim()) say("Escógelo de la lista (si es nuevo, créalo primero como cliente)."); pintar(); });
+        conectarMonto("ppMonto", pintar);
+        conectarSegm("ppCajas", function(c){ caja=c; });
+        el("ppOk").onclick=function(){
+          var m=leerPlata(el("ppMonto").value), nota=el("ppNota").value.trim(), f=leerFecha("ppFecha"), btn=this;
+          if(!elegido || !(m>0)) return;
+          btn.disabled=true; btn.textContent="Enviando…";
+          enviarSolicitud("prestamo_plata", "Préstamo de plata a "+elegido.nombre+": "+money(m)+" · "+(caja?nombreCaja(caja):"por fuera de caja")+(nota?" · "+nota:"")+textoFecha(f),
+            { cliente_id:Number(elegido.id), monto:m, caja:caja, nota:nota, fecha:f }).then(function(){
+            hojaHecha(o, "Préstamo enviado", money(m), [esc(elegido.nombre)+" · "+esc(caja?nombreCaja(caja):"Por fuera de caja"), "Queda debiendo: <b>"+money(Number((elegido.extra||{}).saldo||0)+m)+"</b>"], null, null);
+          }, function(e){ btn.disabled=false; pintar(); say(e.message); });
+        };
+        pintar(); setTimeout(function(){ el("ppCli").focus(); }, 60);
+      });
+    });
+  }
+
+  // ----------------------------------------------------------------- 🏧 INGRESO DE EFECTIVO
+  function abrirIngresoEfectivo(fecha){
+    requiere1486(function(){
+      var o=abrirHoja("Ingreso de efectivo"), caja="Efectivo";
+      o.hoja().innerHTML=cabHoja("🏧 Ingreso de efectivo", "ieX")
+        +'<label class="hoja-lab" for="ieMonto">Valor que entra</label>'+montoHTML("ieMonto")
+        +'<label class="hoja-lab" for="ieCon">¿De dónde sale la plata?</label>'
+        +'<input id="ieCon" class="hoja-in" maxlength="60" placeholder="Ej: Cadena, préstamo, plata del dueño" autocomplete="off">'
+        +'<div class="rapidos chips-gasto">'+["Cadena","Préstamo","Plata del dueño"].map(function(c){ return '<button type="button" data-g="'+c+'">'+c+'</button>'; }).join("")+'</div>'
+        +'<label class="hoja-lab">Entra a</label>'+segmCajas("ieCajas", false, "Efectivo")
+        +fechaHTML("ieFecha", true)
+        +'<button class="hoja-ok" id="ieOk" disabled>Escribe el valor</button>'
+        +'<p class="hoja-pie">No es venta ni abono: cuenta en el cierre de caja de ese día para que cuadre.</p>';
+      el("ieX").onclick=o.cerrar;
+      if(fecha && el("ieFecha")) el("ieFecha").value=fecha;
+      function pintar(){ var m=leerPlata(el("ieMonto").value), b=el("ieOk"); b.disabled=!(m>0); b.textContent=m?"💾 Registrar ingreso de "+money(m):"Escribe el valor"; }
+      conectarMonto("ieMonto", pintar);
+      conectarSegm("ieCajas", function(c){ caja=c; });
+      Array.prototype.forEach.call(o.hoja().querySelectorAll("[data-g]"), function(b){ b.onclick=function(){ el("ieCon").value=b.dataset.g; }; });
+      el("ieOk").onclick=function(){
+        var m=leerPlata(el("ieMonto").value), con=el("ieCon").value.trim()||"Ingreso de efectivo", f=leerFecha("ieFecha"), btn=this;
+        if(!(m>0)) return;
+        btn.disabled=true; btn.textContent="Enviando…";
+        enviarSolicitud("ingreso_efectivo", "Ingreso de efectivo "+money(m)+" · "+con+" · "+nombreCaja(caja)+textoFecha(f), { monto:m, caja:caja, concepto:con, fecha:f }).then(function(){
+          hojaHecha(o, "Ingreso enviado", money(m), [esc(con)+" · "+esc(nombreCaja(caja)), "Cuenta en el cierre de ese día"], null, null);
+        }, function(e){ btn.disabled=false; pintar(); say(e.message); });
+      };
+      setTimeout(function(){ el("ieMonto").focus(); }, 60);
+    });
+  }
+
+  // ----------------------------------------------------------------- 🧾 GASTOS POR PAGAR (pestaña de Proveedores)
+  function loadGastosPorPagar(){
+    var host=sec("prov"); host.innerHTML=tabsProv()+'<div class="loading">Cargando…</div>';
+    if(!esDueno()){ host.innerHTML=tabsProv()+'<div class="empty">Los gastos por pagar solo los ve el dueño.</div>'; return; }
+    delete state.cache["cat_"+state.negocioId];
+    cargarCatalogo().then(function(cat){
+      if(state.section!=="prov" || state.provTab!=="cxp") return;
+      var h=tabsProv();
+      if(!ACC_1486){ host.innerHTML=h+'<div class="empty">El computador necesita la versión 1.4.86 para mostrar los gastos por pagar.</div>'; return; }
+      var cuentas=cat.cxp||[], porAcr={}, hoy=isoToday();
+      cuentas.forEach(function(c){ var x=c.extra||{}, a=porAcr[x.acreedor_id]||(porAcr[x.acreedor_id]={id:Number(x.acreedor_id), nombre:c.nombre, debe:0, vencidas:0, cuentas:[]});
+        a.debe+=Number(x.debe||0); if(x.vence && x.vence<hoy) a.vencidas++; a.cuentas.push(c); });
+      var acrs=Object.keys(porAcr).map(function(k){ return porAcr[k]; }).sort(function(a,b){ return b.debe-a.debe; });
+      var total=acrs.reduce(function(s,a){ return s+a.debe; },0), venc=acrs.reduce(function(s,a){ return s+a.vencidas; },0);
+      h+='<div class="tiles"><div class="tile accent span"><div class="lab">🧾 Fletes y gastos · les debo</div><div class="val num">'+money(total)+'</div></div>'
+        +'<div class="tile"><div class="lab">Cuentas pendientes</div><div class="val num">'+cuentas.length+'</div></div>'
+        +'<div class="tile"><div class="lab">⚠️ Vencidas</div><div class="val num" style="color:'+(venc?'var(--bad)':'inherit')+'">'+venc+'</div></div></div>';
+      if(!acrs.length) h+='<div class="empty">No se le debe nada a nadie por fletes ni gastos. 🎉</div>';
+      acrs.forEach(function(a){
+        h+='<div class="card"><div class="row"><div class="main"><div class="name">'+esc(a.nombre)+(a.vencidas?' <span class="pill bad">⚠️ '+a.vencidas+' vencida'+(a.vencidas>1?'s':'')+'</span>':'')+'</div>'
+          +'<div class="meta">'+a.cuentas.length+' cuenta'+(a.cuentas.length>1?'s':'')+' pendiente'+(a.cuentas.length>1?'s':'')+'</div></div><div class="amt num">'+money(a.debe)+'</div></div>';
+        a.cuentas.sort(function(x,y){ return String((x.extra||{}).vence||x.extra.fecha).localeCompare(String((y.extra||{}).vence||y.extra.fecha)); }).forEach(function(c){
+          var x=c.extra||{}, vencida=x.vence && x.vence<hoy;
+          h+='<div class="row" style="padding-left:14px"><div class="main"><div class="name" style="font-weight:600">'+esc(x.concepto||"Cuenta")+(x.numero?' · N° '+esc(x.numero):'')+'</div>'
+            +'<div class="meta">'+fechaCorta(x.fecha)+(x.categoria?' · '+esc(x.categoria):'')+(x.viaje?' · '+esc(x.viaje):'')+(x.vence?' · <span style="color:'+(vencida?'var(--bad)':'inherit')+'">vence '+fechaCorta(x.vence)+'</span>':'')
+            +'<br>Valor '+money(x.valor)+(Number(x.abonado)?' · abonado '+money(x.abonado):'')+'</div></div>'
+            +'<div style="text-align:right"><div class="amt num">'+money(x.debe)+'</div><button type="button" class="hoja-sec" data-cxp="'+c.id+'" style="width:auto;margin:4px 0 0;padding:4px 10px">💵 Abonar</button></div></div>';
+        });
+        if(a.cuentas.length>1) h+='<button type="button" class="hoja-sec" data-acr="'+a.id+'" style="margin:6px 0 4px">💵 Abonar a '+esc(a.nombre)+' (de la que vence primero)</button>';
+        h+='</div>';
+      });
+      var pagosCxp=cat.cxp_pago||[];
+      h+=htmlAbonosCxp(pagosCxp);
+      h+='<p class="updated">Las cuentas nuevas (un flete, el arriendo…) se crean en el computador: Cartera → Gastos por pagar.</p>';
+      host.innerHTML=h;
+      conectarAbonosCxp(host, pagosCxp);
+      Array.prototype.forEach.call(host.querySelectorAll("[data-cxp]"), function(b){ b.onclick=function(){
+        var c=cuentas.filter(function(x){ return String(x.id)===b.dataset.cxp; })[0]; if(c) abrirAbonoCxp(porAcr[c.extra.acreedor_id], c); }; });
+      Array.prototype.forEach.call(host.querySelectorAll("[data-acr]"), function(b){ b.onclick=function(){ abrirAbonoCxp(porAcr[b.dataset.acr], null); }; });
+    });
+  }
+  function abrirAbonoCxp(acr, cuenta){
+    var o=abrirHoja("Abonar a un gasto por pagar"), caja="Efectivo", debe=cuenta?Number(cuenta.extra.debe||0):acr.debe;
+    o.hoja().innerHTML=cabHoja("💵 Abonar", "cxX")
+      +'<div class="cli-tarjeta"><div class="ct-nom">'+esc(acr.nombre)+'</div><div class="ct-saldo"><span>'+(cuenta?esc(cuenta.extra.concepto||"Cuenta")+' · '+fechaCorta(cuenta.extra.fecha):'Todas sus cuentas (de la que vence primero)')+'</span><b>'+money(debe)+'</b></div></div>'
+      +'<label class="hoja-lab" for="cxMonto">Valor del abono</label>'+montoHTML("cxMonto")
+      +'<div class="rapidos"><button type="button" id="cxTodo">💯 Todo</button><button type="button" id="cxMitad">Mitad</button></div>'
+      +'<div id="cxQueda" class="queda"></div>'
+      +'<label class="hoja-lab">Sale de</label>'+segmCajas("cxCajas", true, "Efectivo")
+      +'<label class="hoja-lab" for="cxNota">Nota (opcional)</label><input id="cxNota" class="hoja-in" maxlength="60" autocomplete="off">'
+      +fechaHTML("cxFecha", true)
+      +'<button class="hoja-ok" id="cxOk" disabled>Escribe el valor</button>'
+      +'<p class="hoja-pie">Si sale de una caja va a PAGOS del cierre de ese día (el gasto ya se contó el día de la cuenta).</p>';
+    el("cxX").onclick=o.cerrar;
+    function pintar(){
+      var m=leerPlata(el("cxMonto").value), q=el("cxQueda"), b=el("cxOk");
+      if(!m){ q.textContent=""; q.className="queda"; } else if(m>debe+0.5){ q.innerHTML="Solo se le deben <b>"+money(debe)+"</b>"; q.className="queda aviso"; }
+      else { q.innerHTML=Math.round(debe-m)===0?"✅ Queda <b>pagada</b>":"Le quedas debiendo <b>"+money(debe-m)+"</b>"; q.className="queda"+(Math.round(debe-m)===0?" ok":""); }
+      b.disabled=!(m>0 && m<=debe+0.5); b.textContent=m?"💾 Abonar "+money(m):"Escribe el valor";
+    }
+    conectarMonto("cxMonto", pintar);
+    el("cxTodo").onclick=function(){ ponerMonto("cxMonto", debe); pintar(); };
+    el("cxMitad").onclick=function(){ ponerMonto("cxMonto", debe/2); pintar(); };
+    conectarSegm("cxCajas", function(c){ caja=c; });
+    el("cxOk").onclick=function(){
+      var m=leerPlata(el("cxMonto").value), nota=el("cxNota").value.trim(), f=leerFecha("cxFecha"), btn=this;
+      btn.disabled=true; btn.textContent="Enviando…";
+      enviarSolicitud("pago_cxp", "Abono a "+acr.nombre+(cuenta?" ("+(cuenta.extra.concepto||"cuenta")+")":"")+": "+money(m)+" · "+(caja?nombreCaja(caja):"por fuera de caja")+textoFecha(f),
+        { acreedor_id:acr.id, cuenta_id:cuenta?Number(cuenta.id):0, monto:m, caja:caja, nota:nota, fecha:f }).then(function(){
+        hojaHecha(o, "Abono enviado", money(m), [esc(acr.nombre)+" · "+esc(caja?nombreCaja(caja):"Por fuera de caja"), "Le quedas debiendo: <b>"+money(Math.max(0,debe-m))+"</b>"], null, null);
+      }, function(e){ btn.disabled=false; pintar(); say(e.message); });
+    };
+    setTimeout(function(){ el("cxMonto").focus(); }, 60);
+  }
+
+  // ----------------------------------------------------------------- 📈 ESTADO DE RESULTADOS (pestaña de Balances)
+  function htmlEstadoResultados(lista){
+    if(!lista || !lista.length) return '<div class="empty">El computador necesita la versión 1.4.86 y sincronizar para mostrar el estado de resultados.</div>';
+    var per=Number(state.erPer||1), r=lista.filter(function(x){ return Number(x.id)===per; })[0]||lista[0], x=r.extra||{};
+    var h='<div class="tfil">'+lista.slice().sort(function(a,b){ return a.id-b.id; }).map(function(p){
+      return '<button class="tchip'+(Number(p.id)===Number(r.id)?' on':'')+'" data-er="'+p.id+'">'+esc(p.nombre)+'</button>'; }).join("")+'</div>';
+    var u=Number(x.utilidad||0);
+    h+='<div class="tiles"><div class="tile accent span"><div class="lab">📈 Utilidad '+fechaCorta(x.desde)+' – '+fechaCorta(x.hasta)+'</div><div class="val num" style="color:'+(u<0?'var(--bad)':'inherit')+'">'+money(u)+'</div></div>'
+      +'<div class="tile"><div class="lab">Activos</div><div class="val num">'+money(x.activos)+'</div></div>'
+      +'<div class="tile"><div class="lab">Pasivos</div><div class="val num">'+money(x.pasivos)+'</div></div>'
+      +'<div class="tile"><div class="lab">Patrimonio</div><div class="val num">'+money(x.patrimonio)+'</div></div></div>';
+    function bloque(titulo, filas, conPct){
+      var b='<div class="card bal-cab"><div class="name">'+titulo+'</div>';
+      (filas||[]).forEach(function(f){
+        var v=f.v==null?'':money(f.v), extra=(conPct && f.p!=null?' <small>'+String(f.p).replace(".",",")+'%</small>':'')+(f.a!=null?'<br><small style="opacity:.7">antes '+money(f.a)+'</small>':'');
+        if(f.t==="Titulo"||f.t==="Seccion") b+='<div class="bal-fila" style="margin-top:8px"><span><b>'+esc(f.n)+'</b></span><b class="num">'+v+'</b></div>';
+        else if(f.t==="Nota") b+='<div class="hoja-pie" style="margin:4px 0">'+esc(f.n)+'</div>';
+        else b+='<div class="bal-fila'+(f.t==="Total"||f.t==="GranTotal"?' total':'')+'"'+(f.t==="Sub"?' style="padding-left:16px;font-size:.92em"':'')+'><span>'+esc(f.n)+'</span><b class="num" style="text-align:right">'+v+extra+'</b></div>';
+      });
+      return b+'</div>';
+    }
+    h+=bloque("📊 Estado de resultados", x.resultados, true)+bloque("⚖️ Balance", x.balance, false);
+    return h+'<p class="updated">El mismo cálculo de Reportes → Estado de resultados del computador (al '+esc(x.al||"")+'). El % es sobre las ventas netas.</p>';
+  }
+
+  // ----------------------------------------------------------------- 🚚 VIAJES: cerrar, cambiar el tipo, reactivar
+  function accionesViajeHTML(v){
+    if(!ACC_1486) return "";
+    return '<div style="display:flex;gap:8px;margin:0 0 10px"><button type="button" class="hoja-sec" id="vjTipo" style="margin:0">🔁 Tipo / proveedor</button>'
+      +'<button type="button" class="hoja-sec e-anular" id="vjCerrar" style="margin:0">🔒 Cerrar viaje</button></div>';
+  }
+  function conectarAccionesViaje(v, cat){
+    if(!el("vjCerrar")) return;
+    var vi=(cat.viaje||[]).filter(function(x){ return Number(x.id)===Number(v.id); })[0];
+    if(vi && vi.extra && vi.extra.sistema){ el("vjCerrar").parentNode.hidden=true; return; }
+    el("vjCerrar").onclick=function(){
+      var x=v.extra||{}, cp=x.compra||{}, quedan=Number(cp.kilos_disp||(x.comision||{}).stock||0);
+      if(!confirm("¿Cerrar el viaje "+v.nombre+"?"+(quedan?"\n\nOjo: todavía le quedan "+kilos(quedan)+" kg.":"")+"\n\nYa no sale para vender ni para ingresos. Se puede reactivar después.")) return;
+      var btn=this; btn.disabled=true;
+      enviarSolicitud("estado_viaje", "Cerrar viaje "+v.nombre, { viaje_id:Number(v.id), accion:"cerrar" }).then(function(){ say("✅ Enviado: el computador cierra el viaje en unos minutos."); }, function(e){ btn.disabled=false; say(e.message); });
+    };
+    el("vjTipo").onclick=function(){ abrirTipoViaje(v, vi, cat); };
+  }
+  function abrirTipoViaje(v, vi, cat){
+    var x=(vi&&vi.extra)||v.extra||{}, o=abrirHoja("Cambiar tipo de viaje");
+    var tipo0=String(x.tipo_viaje||"COMPRA").toUpperCase(), tipo=tipo0==="PROCESO"?"COMPRA":tipo0, provs=cat.proveedor||[];
+    var prov0=provs.filter(function(p){ return Number(p.id)===Number(x.proveedor_id); })[0];
+    o.hoja().innerHTML=cabHoja("🔁 "+esc(v.nombre), "vtX")
+      +'<label class="hoja-lab">TIPO</label><div class="segm" id="vtTipo" style="grid-template-columns:repeat(3,1fr)">'
+      +[["COMPRA","🛒 Compra"],["COMISION","💼 Comisión"],["PASO","🔁 Paso"]].map(function(t){ return '<button type="button" data-t="'+t[0]+'"'+(t[0]===tipo?' class="on"':'')+'>'+t[1]+'</button>'; }).join("")+'</div>'
+      +'<div id="vtProvBox"><label class="hoja-lab" for="vtProv">PROVEEDOR</label><input id="vtProv" class="hoja-in" list="dlProvVT" placeholder="🔎 Proveedor" autocomplete="off"><datalist id="dlProvVT">'+opcionesProveedor(provs)+'</datalist></div>'
+      +'<div id="vtPctBox"><label class="hoja-lab" for="vtPct">% DE COMISIÓN</label><input id="vtPct" class="hoja-in" type="text" inputmode="decimal" placeholder="Vacío = el de Configuración"></div>'
+      +'<div id="vtAviso" class="queda aviso"></div>'
+      +'<button class="hoja-ok" id="vtOk">💾 Guardar cambio</button>'
+      +'<p class="hoja-pie">No toca el inventario, las ventas ni los gastos. El computador revisa que se pueda (por ejemplo, un ingreso de contado ya pagado de la caja lo impide) y, si no, lo deja en error con la explicación.</p>';
+    el("vtX").onclick=o.cerrar;
+    el("vtProv").value=prov0?prov0.nombre:(x.proveedor||"");
+    if(Number(x.comision_pct)) el("vtPct").value=String(x.comision_pct).replace(".",",");
+    function pintar(){
+      el("vtProvBox").hidden = tipo==="PASO"; el("vtPctBox").hidden = tipo!=="COMISION";
+      el("vtAviso").textContent = tipo===tipo0 ? "" : tipo==="COMPRA" ? "Pasa a COMPRA: cada ingreso del viaje se le carga A CRÉDITO al proveedor."
+        : tipo0==="COMPRA" ? "Deja de ser COMPRA: las compras de sus ingresos se le quitan a la cuenta del proveedor." : "";
+    }
+    Array.prototype.forEach.call(el("vtTipo").querySelectorAll("button"), function(b){ b.onclick=function(){
+      tipo=b.dataset.t; Array.prototype.forEach.call(el("vtTipo").querySelectorAll("button"), function(y){ y.classList.toggle("on", y===b); }); pintar(); }; });
+    el("vtOk").onclick=function(){
+      var pn=el("vtProv").value.trim(), pv=tipo==="PASO"?null:buscarPorNombre(provs, pn), pct=leerNum(el("vtPct").value);
+      if(tipo!=="PASO" && pn && !pv){ say("Escoge el proveedor de la lista."); return; }
+      if(tipo==="COMISION" && !pv){ say("Un viaje en comisión necesita el proveedor (el comisionista)."); return; }
+      if(tipo===tipo0 && (pv?Number(pv.id):0)===Number(x.proveedor_id||0) && (tipo!=="COMISION" || (pct||0)===Number(x.comision_pct||0))){ say("No cambiaste nada."); return; }
+      var btn=this; btn.disabled=true; btn.textContent="Enviando…";
+      enviarSolicitud("estado_viaje", "Viaje "+v.nombre+": "+tipo+(pv?" · "+pv.nombre:"")+(tipo==="COMISION"&&pct?" "+pct+"%":""),
+        { viaje_id:Number(v.id), accion:"cambiar", tipo:tipo, proveedor_id:pv?Number(pv.id):0, comision_pct:tipo==="COMISION"&&pct>0?pct:null }).then(function(){
+        hojaHecha(o, "Cambio enviado", esc(v.nombre), [tipo+(pv?" · "+esc(pv.nombre):"")], null, null);
+      }, function(e){ btn.disabled=false; btn.textContent="💾 Guardar cambio"; say(e.message); });
+    };
+    pintar();
+  }
+  function htmlViajesCerrados(lista){
+    if(!ACC_1486) return '<div class="empty">El computador necesita la versión 1.4.86 para esto.</div>';
+    if(!lista || !lista.length) return '<div class="empty">No hay viajes cerrados en los últimos 4 meses.</div>';
+    return '<div class="card">'+lista.slice().sort(function(a,b){ return String(b.extra.fecha).localeCompare(String(a.extra.fecha)); }).map(function(v){
+      var x=v.extra||{};
+      return '<div class="row"><div class="main"><div class="name">'+(x.tipo_viaje==="COMISION"?'💼 ':'🚚 ')+esc(v.nombre)+'</div><div class="meta">'+esc(x.codigo||"")+' · '+fechaCorta(x.fecha)+(x.proveedor?' · '+esc(x.proveedor):'')
+        +(Number(x.kilos_disp)?' · le quedan '+kilos(x.kilos_disp)+' kg':'')+'</div></div><button type="button" class="hoja-sec" data-reac="'+v.id+'" style="width:auto;margin:0;padding:6px 10px">🔓 Reactivar</button></div>';
+    }).join("")+'</div><p class="updated">Reactivar no toca el inventario ni la plata: el viaje vuelve a salir para vender e ingresar.</p>';
+  }
+  function conectarCerrados(host, lista){
+    Array.prototype.forEach.call(host.querySelectorAll("[data-reac]"), function(b){ b.onclick=function(){
+      var v=(lista||[]).filter(function(x){ return String(x.id)===b.dataset.reac; })[0]; if(!v) return;
+      if(!confirm("¿Reactivar el viaje "+v.nombre+"?")) return;
+      b.disabled=true;
+      enviarSolicitud("estado_viaje", "Reactivar viaje "+v.nombre, { viaje_id:Number(v.id), accion:"reactivar" }).then(function(){ b.textContent="⏳ Enviado"; say("✅ Enviado: el computador lo reactiva en unos minutos."); }, function(e){ b.disabled=false; say(e.message); });
+    }; });
+  }
+  // ===== 1.4.86 (pedido del dueño: "que en el cel pueda corregir y anular todo") =====
+  // Desde Transacciones: GASTO, DEVOLUCIÓN, PAGO DE COMISIÓN, PRÉSTAMO DE PLATA y PRÉSTAMO (pendiente = corregir/anular;
+  // ya devuelto/facturado/comprado = deshacer). Desde Cuentas y bancos: GASTOS e INGRESOS DE EFECTIVO. En Fletes y gastos:
+  // anular un ABONO. En el estado de cuenta: los DATOS del cliente o del proveedor. Solo el dueño (regla de la nube) y con
+  // un PC que avise acciones_1486. El computador aplica cada uno con la MISMA función de su "Editar"/"Anular".
+
+  var TIPOS_CORR={ "Gasto":1, "Devolución":1, "Pago Comisión":1, "Préstamo plata":1, "Préstamo":1 };
+  function idDeFila(ref){ var m=/-(\d+)-\d+$/.exec(String(ref||"")); return m?Number(m[1]):0; }
+  function puedeCorregirFila(r){ return esDueno() && ACC_1486 && !r.pend && r.estado!=="Anulada" && TIPOS_CORR[r.tipo] && idDeFila(r.ref)>0; }
+  function sinMarca(t){ return String(t||"").replace(/^📤\s*/,"").replace(/\s*·\s*📱\s*celular/g,"").trim(); }
+  function cajaClave(nombre){ var c=CAJAS.filter(function(x){ return x[0]===nombre || x[2]===nombre; })[0]; return c?c[0]:""; }
+
+  // Hoja común: monto (y kilos en una devolución), texto, fecha; Guardar y Anular.
+  function hojaCorregir(op){
+    var o=abrirHoja(op.titulo), caja=op.caja;
+    o.hoja().innerHTML=cabHoja(op.titulo, "crX")
+      +'<div class="cli-tarjeta"><div class="ct-nom">'+esc(op.quien||"")+'</div><div class="ct-saldo"><span>'+esc(op.sub||"")+'</span><b>'+money(op.monto)+'</b></div></div>'
+      +(op.kilos!=null?'<label class="hoja-lab" for="crKg">Kilos</label><input id="crKg" class="hoja-in" type="text" inputmode="decimal" autocomplete="off">':'')
+      +'<label class="hoja-lab" for="crMonto">'+esc(op.etMonto||"Valor")+'</label>'+montoHTML("crMonto")
+      +(op.conCaja?'<label class="hoja-lab">Sale de</label>'+segmCajas("crCajas", true, caja):'')
+      +'<label class="hoja-lab" for="crTxt">'+esc(op.etTexto||"Nota")+'</label><input id="crTxt" class="hoja-in" maxlength="80" autocomplete="off"'+(op.texto==null?' placeholder="(déjalo vacío para no cambiarla)"':'')+'>'
+      +'<label class="hoja-lab" for="crFecha">Fecha</label><input id="crFecha" class="hoja-in" type="date" max="'+isoToday()+'">'
+      +'<button class="hoja-ok" id="crOk">💾 Guardar corrección</button>'
+      +'<button class="hoja-sec e-anular" id="crAnular">🚫 '+esc(op.txtAnular||"Anular")+'</button>'
+      +'<p class="hoja-pie">'+esc(op.pie||"El computador lo corrige en unos minutos, con lo que esto mueve (caja, cierre, cartera o inventario).")+'</p>';
+    el("crX").onclick=o.cerrar;
+    if(op.kilos!=null) el("crKg").value=String(Number(op.kilos||0)).replace(".",",");
+    ponerMonto("crMonto", op.monto); el("crTxt").value=op.texto||""; el("crFecha").value=op.fecha||"";
+    conectarMonto("crMonto", function(){});
+    if(op.conCaja) conectarSegm("crCajas", function(c){ caja=c; });
+    el("crOk").onclick=function(){
+      var m=leerPlata(el("crMonto").value), kg=op.kilos!=null?leerNum(el("crKg").value):null, t=el("crTxt").value.trim(), f=el("crFecha").value, btn=this;
+      if(op.kilos!=null && !(kg>0)){ say("Escribe los kilos (para quitarla, anúlala)."); return; }
+      if(!(m>0) && !op.ceroOk){ say("Escribe el valor (para quitarlo, anúlalo)."); return; }
+      var cambio = m!==Math.round(op.monto) || (kg!=null && kg!==Number(op.kilos)) || (t && t!==(op.texto||"")) || (f && f!==op.fecha) || (op.conCaja && caja!==op.caja);
+      if(!cambio){ say("No cambiaste nada."); return; }
+      var datos=op.datos(m, kg, t, caja);
+      if(f && f!==op.fecha) datos.fecha=f;
+      btn.disabled=true; btn.textContent="Enviando…";
+      enviarSolicitud(op.tipoEditar, op.titulo+": "+money(op.monto)+" → "+money(m)+(kg!=null?" · "+kilos(kg)+" kg":"")+(f && f!==op.fecha?" · "+fechaCorta(f):""), datos).then(function(){
+        hojaHecha(o, "Corrección enviada", money(m), [esc(op.quien||""), "El computador la aplica al sincronizar"], null, null);
+      }, function(e){ btn.disabled=false; btn.textContent="💾 Guardar corrección"; say(e.message); });
+    };
+    el("crAnular").onclick=function(){
+      if(!confirm(op.confirmar)) return;
+      var btn=this; btn.disabled=true; btn.textContent="Enviando…";
+      enviarSolicitud(op.tipoAnular, "Anular: "+op.titulo+" · "+money(op.monto), op.datosAnular).then(function(){
+        hojaHecha(o, "Anulación enviada", money(op.monto), [esc(op.quien||""), "El computador la aplica al sincronizar"], null, null);
+      }, function(e){ btn.disabled=false; btn.textContent="🚫 "+(op.txtAnular||"Anular"); say(e.message); });
+    };
+  }
+
+  function abrirCorregirFila(r){
+    requiere1486(function(){
+      var id=idDeFila(r.ref), f=r.fecha||state.fecha;
+      if(r.tipo==="Gasto") return corregirMovimiento(id, "Gasto", Number(r.valor), sinMarca(r.detalle||r.producto), f, r.caja||r.pago);
+      if(r.tipo==="Devolución") return hojaCorregir({ titulo:"↩️ Devolución #"+id, quien:r.cliente, sub:(r.producto||"")+" · "+kilos(r.kilos)+" kg",
+        monto:Number(r.valor), kilos:Number(r.kilos), etMonto:"Valor que se le descuenta", texto:null, fecha:f, ceroOk:true,
+        tipoEditar:"editar_devolucion", tipoAnular:"anular_devolucion", datosAnular:{ devolucion_id:id }, txtAnular:"Anular la devolución",
+        datos:function(m, kg, t){ var d={ devolucion_id:id, kilos:kg, valor:m }; if(t) d.nota=t; return d; },
+        confirmar:"¿Anular la devolución #"+id+" de "+r.cliente+"?\n\nEl cliente vuelve a deber "+money(r.valor)+" y la mercancía sale otra vez del inventario.",
+        pie:"Si tiene nota crédito electrónica ya enviada a la DIAN, el valor no se puede cambiar (el computador lo rechaza y lo dice)." });
+      if(r.tipo==="Pago Comisión") return hojaCorregir({ titulo:"💼 Pago de comisión #"+id, quien:r.cliente||r.viaje, sub:r.viaje||"",
+        monto:Number(r.valor), texto:null, fecha:f, tipoEditar:"editar_pago_comision", tipoAnular:"anular_pago_comision", datosAnular:{ pago_id:id },
+        datos:function(m, kg, t){ var d={ pago_id:id, monto:m }; if(t) d.nota=t; return d; }, txtAnular:"Anular el pago",
+        confirmar:"¿Anular el pago de comisión #"+id+" ("+money(r.valor)+")?\n\nSe le vuelve a deber al comisionista y la plata vuelve a la caja." });
+      if(r.tipo==="Préstamo plata"){ var cj=cajaClave(r.caja||r.pago); return hojaCorregir({ titulo:"💵 Préstamo de plata #"+id, quien:r.cliente, sub:cj?nombreCaja(cj):"Por fuera de caja",
+        monto:Number(r.valor), texto:null, fecha:f, conCaja:true, caja:cj, tipoEditar:"editar_prestamo_plata", tipoAnular:"anular_prestamo_plata", datosAnular:{ id:id },
+        datos:function(m, kg, t, caja){ var d={ id:id, monto:m, caja:caja }; if(t) d.nota=t; return d; }, txtAnular:"Anular el préstamo",
+        confirmar:"¿Anular el préstamo de plata #"+id+" a "+r.cliente+" ("+money(r.valor)+")?\n\nDeja de deberlo y la plata vuelve a la caja." }); }
+      if(r.tipo==="Préstamo") return corregirPrestamo(id, r);
+    });
+  }
+
+  // GASTO o INGRESO DE EFECTIVO (un movimiento de caja): desde Transacciones y desde Cuentas y bancos.
+  function corregirMovimiento(id, que, monto, concepto, fecha, caja){
+    hojaCorregir({ titulo:(que==="Gasto"?"📤 Gasto #":"🏧 "+que+" #")+id, quien:concepto, sub:caja?nombreCaja(cajaClave(caja)||caja):"Por fuera de caja",
+      monto:monto, texto:concepto, etTexto:que==="Gasto"?"Concepto":"¿De dónde salió la plata?", fecha:fecha,
+      tipoEditar:"editar_movimiento", tipoAnular:"anular_movimiento", datosAnular:{ mov_id:id }, txtAnular:"Anular este "+(que==="Gasto"?"gasto":"ingreso"),
+      datos:function(m, kg, t){ var d={ mov_id:id, monto:m }; if(t && t!==concepto) d.concepto=t; return d; },
+      confirmar:"¿Anular "+(que==="Gasto"?"el gasto":"el ingreso")+" #"+id+" ("+money(monto)+" · "+concepto+")?\n\nSe quita de la caja y del cierre de ese día.",
+      pie:"También se corrige solo en el cierre de caja de ese día. Un gasto de un flete por pagar o un préstamo de plata se corrige desde su propia pantalla." });
+  }
+
+  // PRÉSTAMO: pendiente = la corrección de siempre (✏️ / 🚫); ya resuelto = deshacer la devolución, la factura o la compra.
+  function corregirPrestamo(id, r){
+    cargarCatalogoTipos(["prestamo_item"]).then(function(cat){
+      var it=((cat&&cat.prestamo_item)||[]).filter(function(x){ return Number(x.id)===id; })[0];
+      if(it){ abrirEditarPrestamo(it); return; }
+      var o=abrirHoja("Préstamo #"+id);
+      o.hoja().innerHTML=cabHoja("🤝 Préstamo #"+id, "dpX")
+        +'<div class="cli-tarjeta"><div class="ct-nom">'+esc(r.cliente)+'</div><div class="ct-saldo"><span>'+esc(r.producto||"")+'</span><b>'+(Number(r.kilos)?kilos(r.kilos)+' kg':'')+'</b></div></div>'
+        +'<p class="hoja-pie" style="margin-top:6px">Este préstamo ya está <b>resuelto</b> ('+esc(sinMarca(r.detalle)||"devuelto, facturado o comprado")+'). Para corregirlo se deshace esa resolución y vuelve a quedar PENDIENTE; ahí lo corriges, lo anulas o lo vuelves a resolver.</p>'
+        +'<button class="hoja-ok" id="dpOk">↩️ Deshacer y dejarlo pendiente</button>'
+        +'<p class="hoja-pie">Devuelto: el inventario vuelve a como estaba. Facturado: se anula esa venta y baja la cartera. Comprado: se devuelve la plata a la cuenta del contacto.</p>';
+      el("dpX").onclick=o.cerrar;
+      el("dpOk").onclick=function(){
+        var btn=this; btn.disabled=true; btn.textContent="Enviando…";
+        enviarSolicitud("deshacer_prestamo", "Deshacer la resolución del préstamo #"+id+" ("+r.cliente+" · "+(r.producto||"")+")", { prestamo_id:id }).then(function(){
+          hojaHecha(o, "Enviado", "Préstamo #"+id, [esc(r.cliente), "Vuelve a quedar pendiente al sincronizar"], null, null);
+        }, function(e){ btn.disabled=false; btn.textContent="↩️ Deshacer y dejarlo pendiente"; say(e.message); });
+      };
+    });
+  }
+
+  // Cuentas y bancos: gastos e ingresos de efectivo que el dueño corrige o anula (ref "M<id>" del movimiento de caja).
+  var CAT_CORR={ "Gasto":1, "Ingreso de efectivo":1, "Otro ingreso":1, "Préstamo recibido":1 };
+  function movCorregible(r){ return esDueno() && ACC_1486 && r.clase==="mov" && CAT_CORR[r.categoria] && /^M\d+$/.test(String(r.ref||"")); }
+  function conectarBancos1486(host, movs){
+    Array.prototype.forEach.call(host.querySelectorAll("tr[data-m]"), function(tr){
+      tr.onclick=function(){ var r=movs.filter(function(x){ return x.ref===tr.dataset.m; })[0];
+        if(r) requiere1486(function(){ corregirMovimiento(Number(r.ref.slice(1)), r.categoria, Number(r.monto), sinMarca(r.detalle), r.fecha, r.caja); }); };
+    });
+  }
+
+  // Fletes y gastos: los abonos de 30 días, cada uno con 🚫 (si quedó mal se anula y se vuelve a abonar).
+  function htmlAbonosCxp(pagos){
+    if(!pagos.length) return "";
+    var h='<div class="sechead" style="margin-top:14px"><h2 class="sec">Abonos de los últimos 30 días</h2></div><div class="card">';
+    pagos.sort(function(a,b){ return String(b.extra.fecha).localeCompare(String(a.extra.fecha)); }).forEach(function(p){
+      var x=p.extra||{};
+      h+='<div class="row"><div class="main"><div class="name">'+esc(p.nombre)+' · '+esc(x.concepto||"Cuenta")+'</div><div class="meta">'+fechaCorta(x.fecha)+' · '+esc(x.caja?nombreCaja(x.caja):"Por fuera de caja")+(x.nota?' · '+esc(x.nota):'')+'</div></div>'
+        +'<div style="text-align:right"><div class="amt num">'+money(x.monto)+'</div><button type="button" class="hoja-sec e-anular" data-cxpa="'+p.id+'" style="width:auto;margin:4px 0 0;padding:4px 10px">🚫 Anular</button></div></div>';
+    });
+    return h+'</div>';
+  }
+  function conectarAbonosCxp(host, pagos){
+    Array.prototype.forEach.call(host.querySelectorAll("[data-cxpa]"), function(b){ b.onclick=function(){
+      var p=pagos.filter(function(x){ return String(x.id)===b.dataset.cxpa; })[0]; if(!p) return;
+      if(!confirm("¿Anular el abono de "+money(p.extra.monto)+" a "+p.nombre+" ("+(p.extra.concepto||"cuenta")+")?\n\nSe le vuelve a deber y, si salió de una caja, la plata vuelve a ella y sale de PAGOS del cierre.")) return;
+      b.disabled=true; b.textContent="Enviando…";
+      enviarSolicitud("anular_pago_cxp", "Anular abono #"+p.id+" a "+p.nombre+" · "+money(p.extra.monto), { pago_id:Number(p.id) }).then(function(){
+        b.textContent="⏳ Se anula al sincronizar"; say("Listo: el computador anula ese abono al sincronizar.");
+      }, function(e){ b.disabled=false; b.textContent="🚫 Anular"; say(e.message); });
+    }; });
+  }
+
+  // DATOS de un cliente o un proveedor (nombre, teléfono, cédula/NIT, dirección, correo). Nunca el saldo.
+  function abrirDatosContacto(ambito, id){
+    requiere1486(function(){
+      cargarCatalogo().then(function(cat){
+        var lista=(ambito==="C"?cat.cliente:cat.proveedor)||[], c=lista.filter(function(x){ return Number(x.id)===Number(id); })[0];
+        if(!c){ say("No lo encuentro en lo que subió el computador."); return; }
+        var x=c.extra||{}, o=abrirHoja("Datos"), campos = ambito==="C"
+          ? [["nombre","Nombre",c.nombre],["telefono","Teléfono / celular",x.telefono],["cedula","Cédula o NIT",x.cedula],["direccion","Dirección",x.direccion],["correo","Correo",x.correo]]
+          : [["nombre","Nombre",c.nombre],["telefono","Teléfono / celular",x.telefono],["nit","NIT o cédula",x.nit],["direccion","Dirección",x.direccion]];
+        o.hoja().innerHTML=cabHoja("✏️ Datos de "+esc(c.nombre), "dcX")
+          +campos.map(function(k){ return '<label class="hoja-lab" for="dc_'+k[0]+'">'+k[1]+'</label><input id="dc_'+k[0]+'" class="hoja-in" maxlength="'+(k[0]==="direccion"?120:80)+'" autocomplete="off"'+(k[0]==="telefono"?' inputmode="tel"':k[0]==="correo"?' inputmode="email"':'')+'>'; }).join("")
+          +'<button class="hoja-ok" id="dcOk">💾 Guardar datos</button><p class="hoja-pie">Solo cambia los datos (salen en la factura y en el estado de cuenta). El saldo no se toca.</p>';
+        el("dcX").onclick=o.cerrar;
+        campos.forEach(function(k){ el("dc_"+k[0]).value=k[2]||""; });
+        el("dcOk").onclick=function(){
+          var datos={}, cambio=false, btn=this;
+          datos[ambito==="C"?"cliente_id":"proveedor_id"]=Number(id);
+          campos.forEach(function(k){ var v=el("dc_"+k[0]).value.trim(); if(v!==String(k[2]||"")){ cambio=true; datos[k[0]]=v; } });
+          if(datos.nombre===""){ say("El nombre no puede quedar vacío."); return; }
+          if(datos.correo && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(datos.correo)){ say("Revisa el correo."); return; }
+          if(!cambio){ say("No cambiaste nada."); return; }
+          btn.disabled=true; btn.textContent="Enviando…";
+          enviarSolicitud(ambito==="C"?"editar_cliente":"editar_proveedor", "Datos de "+c.nombre+(datos.nombre?" → "+datos.nombre:""), datos).then(function(){
+            delete state.cache["cat_"+state.negocioId];
+            hojaHecha(o, "Datos enviados", esc(datos.nombre||c.nombre), ["El computador los guarda al sincronizar"], null, null);
+          }, function(e){ btn.disabled=false; btn.textContent="💾 Guardar datos"; say(e.message); });
+        };
+      });
+    });
   }
 })();
 </script>
