@@ -1,11 +1,11 @@
 {
-    "version":  "1.4.86",
-    "url":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.86/PescaFacil-Actualizacion-1.4.86.exe",
-    "sha256":  "b43217b111718f3a00e6a41b96001307e3dd50f0ca303bd256fbed246a8b9b39",
-    "url_carni":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.86/CarniFacil-Actualizacion-1.4.86.exe",
-    "sha256_carni":  "f7d040722609530d1a63be609105e8f3e09e4157756066a9491e08341518af42",
-    "url_pollo":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.86/PolloFacil-Actualizacion-1.4.86.exe",
-    "sha256_pollo":  "1ca09469520818266e36023c9c5efede77c910c1efaa32fbbdf788678f5ea971",
-    "notas":  "Desde el celular: corregir y anular gastos, ingresos de efectivo, devoluciones, pagos de comisión, préstamos y préstamos de plata, abonos a fletes y los datos de clientes y proveedores; devolver préstamos, prestar plata, ingreso de efectivo, retención en el pago, fletes y gastos por pagar, estado de resultados y cerrar o cambiar el tipo de un viaje; corregir el proveedor y crédito/contado de un ingreso; Transacciones con todas las columnas; más seguridad.",
+    "version":  "1.4.87",
+    "url":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.87/PescaFacil-Actualizacion-1.4.87.exe",
+    "sha256":  "4570893018d2caac1552a8a898cbf7819bf669e4c8cf346bfe5594595de61278",
+    "url_carni":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.87/CarniFacil-Actualizacion-1.4.87.exe",
+    "sha256_carni":  "1e9eb18b4db56e36bc19c641645dd5a4f1415bb64993457b1c064af853464334",
+    "url_pollo":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.87/PolloFacil-Actualizacion-1.4.87.exe",
+    "sha256_pollo":  "c3616a3cb6b186ab66f774117295584e54ebcf031edfbc141b04bccee912a17a",
+    "notas":  "Si PescaFácil se cierra solo, ahora se sabe por qué: el reporte de soporte incluye los cierres que anota Windows.",
     "fecha":  "2026-12-12"
 }
