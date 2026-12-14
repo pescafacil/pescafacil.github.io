@@ -1768,7 +1768,7 @@
     }
     if(act.indexOf("__ing")>=0){
       var desdeI=marca("_ing"); if(!desdeI){ marca("_ing", new Date().toISOString()); }
-      else sb.from("solicitud_movil").select("id,tipo,estado,resumen,error,aplicado").eq("negocio_id",neg).eq("origen","celular").in("tipo",["devolver_prestamo","editar_prestamo","anular_prestamo","prestamo_plata","ingreso_efectivo","pago_cxp","estado_viaje","editar_movimiento","anular_movimiento","editar_devolucion","anular_devolucion","editar_pago_comision","anular_pago_comision","editar_prestamo_plata","anular_prestamo_plata","anular_pago_cxp","deshacer_prestamo","editar_cliente","editar_proveedor","ingreso","usuario","gasto","devolucion","pago_proveedor","pago_comision","corregir_venta","anular_venta","editar_abono","anular_abono","editar_ingreso","anular_ingreso","unificar_productos"]).in("estado",["aplicada","error"]).gt("aplicado",desdeI).order("aplicado",{ascending:true}).then(function(r){
+      else sb.from("solicitud_movil").select("id,tipo,estado,resumen,error,aplicado").eq("negocio_id",neg).eq("origen","celular").in("tipo",["devolver_prestamo","editar_prestamo","anular_prestamo","prestamo_plata","ingreso_efectivo","pago_cxp","estado_viaje","editar_movimiento","anular_movimiento","editar_devolucion","anular_devolucion","editar_pago_comision","anular_pago_comision","editar_prestamo_plata","anular_prestamo_plata","anular_pago_cxp","deshacer_prestamo","editar_cliente","editar_proveedor","cxp_nueva","categoria_gasto","ingreso","usuario","gasto","devolucion","pago_proveedor","pago_comision","corregir_venta","anular_venta","editar_abono","anular_abono","editar_ingreso","anular_ingreso","unificar_productos"]).in("estado",["aplicada","error"]).gt("aplicado",desdeI).order("aplicado",{ascending:true}).then(function(r){
         var filas=(r&&r.data)||[];
         filas.forEach(function(s){
           var ic = s.tipo==="usuario" ? "👤 " : s.tipo==="ingreso" ? "📥 " : "";
@@ -2344,7 +2344,12 @@
   var CFG_IMP="pf_impresora";
   function cfgImpresora(){
     var o={}; try{ o=JSON.parse(localStorage.getItem(CFG_IMP)||"{}")||{}; }catch(e){}
-    return { papel: o.papel==="80"?"80":"58", modo: o.modo==="app"?"app":"bt", nombre: o.nombre||"" };
+    // 14/12/2026: "pc" = la impresora instalada en ESTE computador (la POS por USB, con su driver de Windows), con el
+    // cuadro de imprimir del navegador. De entrada en un computador (pantalla ancha sin táctil) es esa y en 80 mm.
+    var esPc = !(("ontouchstart" in window) || navigator.maxTouchPoints>0) && window.innerWidth>=900;
+    var modo = o.modo==="app"||o.modo==="bt"||o.modo==="pc" ? o.modo : (esPc?"pc":"bt");
+    var papel = o.papel==="80"||o.papel==="58" ? o.papel : (esPc?"80":"58");
+    return { papel: papel, modo: modo, nombre: o.nombre||"" };
   }
   function guardarCfgImpresora(c){ try{ localStorage.setItem(CFG_IMP, JSON.stringify(c)); }catch(e){} }
   // Puntos de ancho a 203 ppp: el papel de 58 mm imprime 48 mm (384 puntos) y el de 80 mm, 72 mm (576).
@@ -2434,9 +2439,39 @@
       }, "image/png");
     });
   }
+  // IMPRESORA DEL COMPUTADOR: el tiquete va como imagen a un marco escondido con su ancho en milímetros (72 mm en el
+  // papel de 80, 48 mm en el de 58) y sin márgenes, y se abre el cuadro de imprimir del navegador: ahí se escoge la POS.
+  // En el cuadro: Márgenes "Ninguno" y sin "Encabezados y pies de página" (Chrome los recuerda después de la primera vez).
+  function imprimirEnPc(cv, nombre){
+    var mm = cfgImpresora().papel==="80" ? 72 : 48, url=cv.toDataURL("image/png");
+    var f=document.createElement("iframe"); f.setAttribute("aria-hidden","true"); f.title="Imprimir";
+    f.style.cssText="position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden";
+    document.body.appendChild(f);
+    var d=f.contentDocument || f.contentWindow.document;
+    d.open();
+    d.write('<!doctype html><html><head><meta charset="utf-8"><title>'+esc(nombre.replace(/\.png$/i,""))+'</title><style>'
+      +'@page{margin:0}html,body{margin:0;padding:0;background:#fff}'
+      +'img{display:block;width:'+mm+'mm;height:auto;margin:0 auto;image-rendering:pixelated}</style></head>'
+      +'<body><img alt="" src="'+url+'"></body></html>');
+    d.close();
+    return new Promise(function(ok){
+      var img=d.querySelector("img"), hecho=false;
+      function ir(){
+        if(hecho) return; hecho=true;
+        setTimeout(function(){
+          try{ f.contentWindow.focus(); f.contentWindow.print(); }
+          catch(e){ say("No se pudo abrir el cuadro de imprimir: "+(e && e.message || e)); }
+          setTimeout(function(){ f.remove(); ok(); }, 1500);
+        }, 60);
+      }
+      if(img.complete) ir(); else { img.onload=ir; img.onerror=ir; }
+    });
+  }
   // Imprime un tiquete (canvas de 576 px) con la impresora de este celular, al ancho de su papel.
   function imprimirCanvas(cv, nombre){
-    var cfg=cfgImpresora(), img=escalarParaPapel(cv, cfg.papel);
+    var cfg=cfgImpresora();
+    if(cfg.modo==="pc") return imprimirEnPc(cv, nombre);
+    var img=escalarParaPapel(cv, cfg.papel);
     if(cfg.modo==="app") return compartirCanvas(img, nombre, true);
     say("🖨️ Imprimiendo…");
     return btEnviar(canvasAEscPos(img)).then(function(){
@@ -2469,17 +2504,19 @@
     ov.addEventListener("click", function(e){ if(e.target===ov) cerrar(); });
     function pintar(){
       var c=cfgImpresora();
-      var ayuda = c.modo==="bt"
+      var ayuda = c.modo==="pc"
+        ? 'Para la impresora que está <b>conectada a este computador</b> (la POS por USB, con su driver de Windows). Al imprimir sale el cuadro de imprimir: escoge la POS y, la primera vez, en <b>Más opciones</b> pon Márgenes <b>Ninguno</b> y quita <b>Encabezados y pies de página</b> (el navegador lo recuerda). Si sale cortado o muy angosto, cambia el ancho del papel.'
+        : c.modo==="bt"
         ? (navigator.bluetooth
             ? 'Prende la impresora y toca <b>Elegir impresora</b> la primera vez (después la recuerda mientras esté abierta esta página).'+(c.nombre?' Última usada: <b>'+esc(c.nombre)+'</b>.':'')
               +' Si no aparece o no imprime, usa <b>App de la impresora</b>.'
             : '⚠️ Este navegador no maneja Bluetooth: abre el tablero en <b>Chrome</b> (Android) o usa <b>App de la impresora</b>.')
         : 'Al imprimir se comparte la imagen del tiquete: elige <b>RawBT</b> (gratis en Play Store, conecta casi cualquier impresora térmica) o la app que trajo tu impresora.';
-      ov.innerHTML='<div class="imp-card"><h3>🖨️ Impresora de este celular</h3>'
+      ov.innerHTML='<div class="imp-card"><h3>🖨️ Impresora de este equipo</h3>'
         +'<div class="lab">Ancho del papel</div><div class="fac-bar">'
         +'<button class="tog'+(c.papel==="58"?' on':'')+'" data-p="58">58 mm (portátil)</button><button class="tog'+(c.papel==="80"?' on':'')+'" data-p="80">80 mm</button></div>'
         +'<div class="lab">Cómo imprime</div><div class="fac-bar">'
-        +'<button class="tog'+(c.modo==="bt"?' on':'')+'" data-m="bt">Bluetooth directo</button><button class="tog'+(c.modo==="app"?' on':'')+'" data-m="app">App de la impresora</button></div>'
+        +'<button class="tog'+(c.modo==="pc"?' on':'')+'" data-m="pc">🖥️ Impresora del computador</button><button class="tog'+(c.modo==="bt"?' on':'')+'" data-m="bt">Bluetooth directo</button><button class="tog'+(c.modo==="app"?' on':'')+'" data-m="app">App de la impresora</button></div>'
         +'<p>'+ayuda+'</p>'
         +'<div class="fac-bar">'+(c.modo==="bt"?'<button class="sec2" id="impBuscar">🔎 Elegir impresora</button>':'')
         +'<button class="imp" id="impPrueba">🧾 Imprimir prueba</button><button class="sec2" id="impListo">✓ Listo</button></div></div>';
@@ -2732,6 +2769,7 @@
         +'<label class="hoja-lab" for="gProv">Descontar de la cuenta de un proveedor (opcional)</label>'
         +'<input id="gProv" class="hoja-in" list="dlProvG" placeholder="🔎 Proveedor" autocomplete="off"><datalist id="dlProvG">'+opcionesProveedor(cat.proveedor)+'</datalist>'
         +'</div>'
+        +htmlTipoGasto(cat, "gCat")
         +fechaHTML("gFecha", true)
         +'<button class="hoja-ok" id="gGuardar" disabled>Escribe el valor</button>'
         +'<p class="hoja-pie">Si sale de una caja, el computador lo pone también en GASTOS del cierre de ese día.</p>';
@@ -2745,6 +2783,7 @@
       conectarSegm("gCajas", function(c){ caja=c; pintar(); });
       Array.prototype.forEach.call(o.ov.querySelectorAll(".chips-gasto button"), function(b){ b.onclick=function(){ el("gCon").value=b.dataset.g; }; });
       el("gMasBtn").onclick=function(){ this.hidden=true; el("gMas").hidden=false; };
+      var tipoGasto=conectarTipoGasto(cat, "gCat", "gCon");   // 1.4.88: el tipo de gasto (sigue al concepto como F9)
       setTimeout(function(){ el("gMonto").focus(); }, 60);
       el("gGuardar").onclick=function(){
         var m=leerPlata(el("gMonto").value); if(!(m>0)) return;
@@ -2755,7 +2794,7 @@
         var fecha=leerFecha("gFecha");
         var resumen="Gasto "+money(m)+" · "+con+" · "+(caja?nombreCaja(caja):"por fuera de caja")+(vNom?" · viaje "+vNom:"")+(prov?" · descontado a "+prov.nombre:"")+textoFecha(fecha);
         var btn=this; btn.disabled=true; btn.textContent="Enviando…";
-        enviarSolicitud("gasto", resumen, { monto:m, concepto:con, caja:caja, viaje_id:vId, proveedor_id: prov ? Number(prov.id) : 0, fecha:fecha }).then(function(){
+        enviarSolicitud("gasto", resumen, { monto:m, concepto:con, caja:caja, viaje_id:vId, proveedor_id: prov ? Number(prov.id) : 0, fecha:fecha, categoria_id: tipoGasto() }).then(function(){
           hojaHecha(o, "Gasto enviado", money(m), [esc(con), esc(caja?nombreCaja(caja):"Por fuera de caja")+(prov?" · descontado a "+esc(prov.nombre):"")], "📤 Registrar otro gasto", abrirGasto);
         }, function(e){ btn.disabled=false; pintar(); say(e.message); });
       };
@@ -3709,7 +3748,7 @@
       PRECIO_SOLO_ARROBA=!!cfgF.precio_solo_arroba; PRECIO_EN_PESOS=!!cfgF.precio_en_pesos;
       FECHA_MODO=cfgF.fecha_modo||""; FECHA_DIAS=Number(cfgF.fecha_dias)||0;
       PRESTAMO_UNIDAD=!!cfgF.prestamo_unidad;   // 12/12/2026: un PC viejo no entiende la unidad del préstamo
-      ACC_1486=!!cfgF.acciones_1486;   // 1.4.86: un PC viejo dejaría en Error las acciones nuevas
+      ACC_1486=!!cfgF.acciones_1486; ACC_1488=!!cfgF.acciones_1488;   // 1.4.88: cuentas por pagar y categorías desde el celular   // 1.4.86: un PC viejo dejaría en Error las acciones nuevas
       TITULO_VENTA=cfgF.titulo_venta||"FACTURA DE VENTA";   // 1.4.49: un PC viejo no lo manda
       // 1.4.53: facturación electrónica DIAN del negocio (un PC viejo no la manda: sin selector de documento).
       FE_ACTIVA=!!cfgF.fe_activa; FE_POS=cfgF.fe_pos!==false; FE_SIN=!!cfgF.fe_sin; FE_DOC_CLIENTE=cfgF.fe_doc_cliente!==false; FE_EMISOR=cfgF.fe_emisor||"";
@@ -3733,7 +3772,7 @@
     var ced=String((c && c.extra && c.extra.cedula)||"").split("-")[0].replace(/\D/g,"");
     return FE_DOC_CLIENTE && c && ced.length>=5 ? "FE" : "POS";
   }
-  var LOGO_PCT=100, TIPO_PRED=null, PRECIO_SOLO_ARROBA=false, PRECIO_EN_PESOS=false, FECHA_MODO="", FECHA_DIAS=0, PRESTAMO_UNIDAD=false, ACC_1486=false;
+  var LOGO_PCT=100, TIPO_PRED=null, PRECIO_SOLO_ARROBA=false, PRECIO_EN_PESOS=false, FECHA_MODO="", FECHA_DIAS=0, PRESTAMO_UNIDAD=false, ACC_1486=false, ACC_1488=false;
 
   // ===== PRECIOS (1.4.46, igual que el PC): por arroba en miles (150 = $150.000); por kilo, libra, caja o unidad
   // completo (12.500), con los puntos de mil mientras se escribe. Un PC viejo no manda la opción: todo en miles.
@@ -4484,7 +4523,7 @@
   // ===== 🛡️ CAMBIOS: solicitudes del cajero (aprobar/rechazar) + registro de cambios del programa =====
   state.audFiltro="Todo";
   function tipoSolicitud(t){ return t==="anular_venta"?"🚫 Anular venta": t==="editar_venta"?"✏️ Corregir venta": t==="ingreso"?"📥 Ingreso de mercancía": t==="usuario"?"👤 Usuario": t==="venta"?"🛒 Venta externa": t==="prestamo"?"🤝 Préstamo": t==="abono"?"💰 Abono": t==="cliente"?"👤 Cliente nuevo": t==="producto"?"🐟 Producto nuevo": t==="gasto"?"📤 Gasto": t==="devolucion"?"↩️ Devolución": t==="pago_proveedor"?"🚛 Pago a proveedor": t==="pago_comision"?"💼 Pago a comisionista": t==="corregir_venta"?"✏️ Corregir venta (celular)": t==="editar_pago_proveedor"?"✏️ Corregir pago a proveedor": t==="anular_pago_proveedor"?"🚫 Anular pago a proveedor": t==="editar_abono"?"✏️ Corregir abono": t==="anular_abono"?"🚫 Anular abono": t==="editar_ingreso"?"✏️ Corregir ingreso": t==="anular_ingreso"?"🚫 Anular ingreso": NOMBRES_1486[t] || t; }
-  var NOMBRES_1486={ devolver_prestamo:"↩️ Devolución de préstamo", editar_prestamo:"✏️ Corregir préstamo", anular_prestamo:"🚫 Anular préstamo", prestamo_plata:"💵 Préstamo de plata",
+  var NOMBRES_1486={ cxp_nueva:"🧾 Cuenta por pagar nueva", categoria_gasto:"🏷️ Categoría de gastos", devolver_prestamo:"↩️ Devolución de préstamo", editar_prestamo:"✏️ Corregir préstamo", anular_prestamo:"🚫 Anular préstamo", prestamo_plata:"💵 Préstamo de plata",
     ingreso_efectivo:"🏧 Ingreso de efectivo", pago_cxp:"🧾 Abono a flete o gasto", estado_viaje:"🔁 Viaje (cerrar / tipo)", editar_movimiento:"✏️ Corregir gasto o ingreso", anular_movimiento:"🚫 Anular gasto o ingreso",
     editar_devolucion:"✏️ Corregir devolución", anular_devolucion:"🚫 Anular devolución", editar_pago_comision:"✏️ Corregir pago de comisión", anular_pago_comision:"🚫 Anular pago de comisión",
     editar_prestamo_plata:"✏️ Corregir préstamo de plata", anular_prestamo_plata:"🚫 Anular préstamo de plata", anular_pago_cxp:"🚫 Anular abono a flete", deshacer_prestamo:"↩️ Deshacer préstamo resuelto",
@@ -6705,7 +6744,7 @@
     delete state.cache["cat_"+state.negocioId];
     cargarCatalogo().then(function(cat){
       if(state.section!=="prov" || state.provTab!=="cxp") return;
-      var h=tabsProv();
+      var h=tabsProv()+(ACC_1488?'<div class="acc-fila" style="display:flex;gap:8px;margin:6px 0"><button type="button" class="hoja-sec" id="cxpNueva" style="margin:0">🧾 Nueva cuenta por pagar</button><button type="button" class="hoja-sec" id="cxpCat" style="margin:0;width:auto;padding:0 14px">🏷️ Categoría</button></div>':'');
       if(!ACC_1486){ host.innerHTML=h+'<div class="empty">El computador necesita la versión 1.4.86 para mostrar los gastos por pagar.</div>'; return; }
       var cuentas=cat.cxp||[], porAcr={}, hoy=isoToday();
       cuentas.forEach(function(c){ var x=c.extra||{}, a=porAcr[x.acreedor_id]||(porAcr[x.acreedor_id]={id:Number(x.acreedor_id), nombre:c.nombre, debe:0, vencidas:0, cuentas:[]});
@@ -6731,8 +6770,9 @@
       });
       var pagosCxp=cat.cxp_pago||[];
       h+=htmlAbonosCxp(pagosCxp);
-      h+='<p class="updated">Las cuentas nuevas (un flete, el arriendo…) se crean en el computador: Cartera → Gastos por pagar.</p>';
+      h+= ACC_1488 ? '' : '<p class="updated">Las cuentas nuevas (un flete, el arriendo…) se crean en el computador: Cartera → Gastos por pagar (o aquí, con el computador en 1.4.88).</p>';
       host.innerHTML=h;
+      if(el("cxpNueva")){ el("cxpNueva").onclick=abrirNuevaCxp; el("cxpCat").onclick=function(){ abrirNuevaCategoriaGasto(cat); }; }
       conectarAbonosCxp(host, pagosCxp);
       Array.prototype.forEach.call(host.querySelectorAll("[data-cxp]"), function(b){ b.onclick=function(){
         var c=cuentas.filter(function(x){ return String(x.id)===b.dataset.cxp; })[0]; if(c) abrirAbonoCxp(porAcr[c.extra.acreedor_id], c); }; });
@@ -7034,6 +7074,157 @@
         };
       });
     });
+  }
+  // ===== 1.4.88 (pedido del dueño: "lo que falta en el celular") =====
+  // (1) TIPO DE GASTO en el gasto del celular: sigue al concepto como en F9 del PC (mismas palabras de cada categoría,
+  //     prefiere la subcategoría) hasta que se escoja a mano; viaja como categoria_id. (2) CREAR una cuenta de FLETES Y
+  //     GASTOS POR PAGAR (a quién se le debe, concepto, valor, vence, tipo de gasto, viaje y abono inicial) → cxp_nueva.
+  //     (3) CREAR una CATEGORÍA de gastos (o subcategoría) → categoria_gasto. (2) y (3) solo el dueño y con un PC que
+  //     avise acciones_1488; el tipo de gasto lo ve todo el que registra gastos (un PC anterior lo ignora).
+
+  function normG(s){ return String(s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9ñ]+/g," ").trim(); }
+  // La misma regla de CategoriasGastoDatos.Clasificar: palabra al COMIENZO de una palabra del concepto; subcategoría primero.
+  function clasificarGasto(cats, concepto){
+    var n=" "+normG(concepto)+" ", mejor=null, largo=0;
+    (cats||[]).forEach(function(c){
+      String((c.extra||{}).palabras||"").split(",").forEach(function(w){
+        var p=normG(w); if(p.length<2) return;
+        if(n.indexOf(" "+p)>=0){ var punt=p.length+(Number((c.extra||{}).padre_id)?100:0); if(punt>largo){ largo=punt; mejor=c; } }
+      });
+    });
+    return mejor || (cats||[]).filter(function(c){ return normG((c.extra||{}).nombre_corto||c.nombre)==="otros gastos"; })[0] || null;
+  }
+  function catsOrdenadas(cats){
+    var prin=(cats||[]).filter(function(c){ return !Number((c.extra||{}).padre_id); }).sort(function(a,b){ return (a.extra.orden||0)-(b.extra.orden||0); });
+    var out=[];
+    prin.forEach(function(p){ out.push(p); (cats||[]).filter(function(c){ return Number((c.extra||{}).padre_id)===Number(p.id); })
+      .sort(function(a,b){ return (a.extra.orden||0)-(b.extra.orden||0); }).forEach(function(s){ out.push(s); }); });
+    return out;
+  }
+  function opcionesCatGasto(cats, sel){
+    return '<option value="">🏷️ Según el concepto</option>'+catsOrdenadas(cats).map(function(c){
+      var sub=Number((c.extra||{}).padre_id);
+      return '<option value="'+c.id+'"'+(Number(sel)===Number(c.id)?' selected':'')+'>'+(sub?'   › ':'')+esc(sub?(c.extra.nombre_corto||c.nombre):c.nombre)+'</option>';
+    }).join("");
+  }
+  // Casilla "TIPO DE GASTO" para un formulario: idSel = la lista, idCon = la casilla del concepto. Devuelve () => categoria_id.
+  function htmlTipoGasto(cat, idSel){
+    var cats=cat.cat_gasto||[]; if(!cats.length) return "";
+    return '<label class="hoja-lab" for="'+idSel+'">🏷️ Tipo de gasto</label><div style="display:flex;gap:8px"><select id="'+idSel+'" class="hoja-in" style="flex:1">'+opcionesCatGasto(cats)+'</select>'
+      +(esDueno()?'<button type="button" class="hoja-sec" id="'+idSel+'Nueva" title="Crear una categoría de gastos" style="width:auto;margin:0;padding:0 12px">➕</button>':'')+'</div>'
+      +'<div id="'+idSel+'Auto" class="queda" style="margin-top:4px"></div>';
+  }
+  function conectarTipoGasto(cat, idSel, idCon){
+    var cats=cat.cat_gasto||[], sel=el(idSel); if(!sel) return function(){ return 0; };
+    var aMano=false;
+    function seguir(){
+      if(aMano) { el(idSel+"Auto").textContent=""; return; }
+      var c=clasificarGasto(cats, el(idCon).value);
+      el(idSel+"Auto").textContent = el(idCon).value.trim() && c ? "Va a: "+c.nombre+" (por el concepto)" : "";
+    }
+    sel.onchange=function(){ aMano=!!sel.value; seguir(); };
+    el(idCon).addEventListener("input", seguir);
+    Array.prototype.forEach.call(document.querySelectorAll(".chips-gasto button"), function(b){ b.addEventListener("click", function(){ setTimeout(seguir, 0); }); });
+    if(el(idSel+"Nueva")) el(idSel+"Nueva").onclick=function(){ abrirNuevaCategoriaGasto(cat); };
+    seguir();
+    // Lo escogido; si no, la que sale por el concepto (igual la clasificaría el PC).
+    return function(){ if(sel.value) return Number(sel.value); var c=clasificarGasto(cats, el(idCon).value); return c?Number(c.id):0; };
+  }
+
+  // ➕ CATEGORÍA DE GASTOS nueva (o subcategoría de una principal).
+  function abrirNuevaCategoriaGasto(cat){
+    requiere1488(function(){
+      var cats=cat.cat_gasto||[], prin=catsOrdenadas(cats).filter(function(c){ return !Number((c.extra||{}).padre_id); });
+      var o=abrirHoja("Nueva categoría de gastos");
+      o.hoja().innerHTML=cabHoja("🏷️ Nueva categoría de gastos", "ncX")
+        +'<label class="hoja-lab" for="ncNom">Nombre</label><input id="ncNom" class="hoja-in" maxlength="40" placeholder="Ej: Publicidad" autocomplete="off">'
+        +'<label class="hoja-lab" for="ncPadre">Dentro de (opcional: para una subcategoría)</label><select id="ncPadre" class="hoja-in"><option value="0">— Es una categoría principal —</option>'
+        +prin.map(function(c){ return '<option value="'+c.id+'">'+esc(c.nombre)+'</option>'; }).join("")+'</select>'
+        +'<button class="hoja-ok" id="ncOk">💾 Crear categoría</button>'
+        +'<p class="hoja-pie">El computador la crea al sincronizar; después sale en la lista de tipo de gasto. Las palabras para que se clasifique sola se ponen en el PC (Gastos por pagar → 🏷️ Categorías).</p>';
+      el("ncX").onclick=o.cerrar;
+      el("ncOk").onclick=function(){
+        var n=el("ncNom").value.trim(), pid=Number(el("ncPadre").value||0), btn=this;
+        if(!n){ say("Escribe el nombre."); return; }
+        if(cats.some(function(c){ return Number((c.extra||{}).padre_id||0)===pid && normG(c.extra.nombre_corto||c.nombre)===normG(n); })){ say("Ya existe una categoría con ese nombre ahí."); return; }
+        var padre=prin.filter(function(c){ return Number(c.id)===pid; })[0];
+        btn.disabled=true; btn.textContent="Enviando…";
+        enviarSolicitud("categoria_gasto", "Categoría de gastos nueva: "+(padre?padre.nombre+" › ":"")+n, { nombre:n, padre_id:pid }).then(function(){
+          hojaHecha(o, "Categoría enviada", esc(n), [padre?"Dentro de "+esc(padre.nombre):"Categoría principal", "Sale en la lista cuando el computador sincronice"], null, null);
+        }, function(e){ btn.disabled=false; btn.textContent="💾 Crear categoría"; say(e.message); });
+      };
+      setTimeout(function(){ el("ncNom").focus(); }, 60);
+    });
+  }
+
+  // ➕ NUEVA CUENTA DE FLETES Y GASTOS POR PAGAR (como Cartera → Gastos por pagar → Nueva del PC).
+  function abrirNuevaCxp(){
+    requiere1488(function(){
+      var o=abrirHoja("Nueva cuenta por pagar"), cajaAb="";
+      cargarCatalogo().then(function(cat){
+        if(!document.body.contains(o.ov)) return;
+        var acrs=cat.acreedor||[], elegido=null;
+        o.hoja().innerHTML=cabHoja("🧾 Nueva cuenta por pagar", "nxX")
+          +'<label class="hoja-lab" for="nxAcr">¿A quién se le debe? (transportador, arrendador…)</label>'
+          +'<input id="nxAcr" class="hoja-in" list="dlAcrNx" placeholder="🔎 Nombre (si es nuevo, escríbelo)" autocomplete="off"><datalist id="dlAcrNx">'
+          +acrs.map(function(a){ return '<option value="'+esc(a.nombre)+'">'; }).join("")+'</datalist>'
+          +'<div id="nxAcrInfo" class="queda"></div>'
+          +'<div id="nxTelBox" hidden><label class="hoja-lab" for="nxTel">Teléfono (opcional)</label><input id="nxTel" class="hoja-in" inputmode="tel" maxlength="30" autocomplete="off"></div>'
+          +'<label class="hoja-lab" for="nxCon">Concepto</label><input id="nxCon" class="hoja-in" maxlength="60" placeholder="Ej: Flete 01-12" autocomplete="off">'
+          +'<div class="rapidos chips-gasto">'+["Flete","Arriendo","Servicios","Nómina","Hielo"].map(function(c){ return '<button type="button" data-g="'+c+'">'+c+'</button>'; }).join("")+'</div>'
+          +'<label class="hoja-lab" for="nxValor">Valor de la cuenta</label>'+montoHTML("nxValor")
+          +'<div style="display:flex;gap:8px"><div style="flex:1"><label class="hoja-lab" for="nxFecha">Fecha</label><input id="nxFecha" class="hoja-in" type="date" max="'+isoToday()+'"></div>'
+          +'<div style="flex:1"><label class="hoja-lab" for="nxVence">Vence (opcional)</label><input id="nxVence" class="hoja-in" type="date"></div></div>'
+          +'<label class="hoja-lab" for="nxNum">N° de la factura o remisión (opcional)</label><input id="nxNum" class="hoja-in" maxlength="30" autocomplete="off">'
+          +htmlTipoGasto(cat, "nxCat")
+          +'<label class="hoja-lab" for="nxViaje">Viaje (opcional: cuenta en su balance)</label><select id="nxViaje" class="hoja-in"><option value="">— Ninguno —</option>'
+          +(cat.viaje||[]).map(function(v){ return '<option value="'+v.id+'">'+esc(v.nombre)+'</option>'; }).join("")+'</select>'
+          +'<button type="button" class="nota-link" id="nxAbBtn">+ Ya le abono una parte</button>'
+          +'<div id="nxAb" hidden><label class="hoja-lab" for="nxAbono">Abono de una vez</label>'+montoHTML("nxAbono")
+          +'<label class="hoja-lab">Sale de</label>'+segmCajas("nxCajas", true, "")+'</div>'
+          +'<div id="nxQueda" class="queda"></div>'
+          +'<button class="hoja-ok" id="nxOk" disabled>Completa los datos</button>'
+          +'<p class="hoja-pie">El gasto cuenta el día de la cuenta (como en el PC). El abono, si sale de una caja, va a PAGOS del cierre de hoy.</p>';
+        el("nxX").onclick=o.cerrar;
+        el("nxFecha").value=isoToday();
+        var tipoCat=conectarTipoGasto(cat, "nxCat", "nxCon");
+        function pintar(){
+          var v=leerPlata(el("nxValor").value), ab=el("nxAb").hidden?0:leerPlata(el("nxAbono").value), q=el("nxQueda"), b=el("nxOk");
+          var nom=el("nxAcr").value.trim(), con=el("nxCon").value.trim();
+          q.innerHTML = v ? (ab>v ? '<span style="color:var(--bad)">El abono no puede pasar del valor.</span>' : "Le quedas debiendo <b>"+money(v-ab)+"</b>"+(elegido&&Number(elegido.extra.debe)?" (más "+money(elegido.extra.debe)+" que ya le debes)":"")) : "";
+          var ok = nom && con && v>0 && ab<=v; b.disabled=!ok; b.textContent = ok ? "💾 Guardar cuenta de "+money(v) : "Completa los datos";
+        }
+        el("nxAcr").addEventListener("input", function(){
+          var t=this.value.trim(); elegido=t?buscarPorNombre(acrs, t):null;
+          el("nxAcrInfo").innerHTML = !t ? "" : elegido ? (Number(elegido.extra.debe)?"Hoy le debes <b>"+money(elegido.extra.debe)+"</b>":"Al día") : '<span class="nuevo-tag">➕ Nuevo: se crea al guardar</span>';
+          el("nxTelBox").hidden = !t || !!elegido;
+          if(elegido && Number(elegido.extra.categoria_id) && el("nxCat") && !el("nxCat").value){ el("nxCat").value=String(elegido.extra.categoria_id); el("nxCat").onchange(); }
+          pintar();
+        });
+        el("nxCon").addEventListener("input", pintar);
+        Array.prototype.forEach.call(o.ov.querySelectorAll(".chips-gasto button"), function(b){ b.onclick=function(){ el("nxCon").value=b.dataset.g+" "; el("nxCon").focus(); el("nxCon").dispatchEvent(new Event("input")); }; });
+        conectarMonto("nxValor", pintar); conectarMonto("nxAbono", pintar);
+        conectarSegm("nxCajas", function(c){ cajaAb=c; });
+        el("nxAbBtn").onclick=function(){ this.hidden=true; el("nxAb").hidden=false; cajaAb="Efectivo";
+          var bt=o.ov.querySelector('#nxCajas [data-c="Efectivo"]'); if(bt) bt.click(); };
+        el("nxOk").onclick=function(){
+          var nom=el("nxAcr").value.trim(), con=el("nxCon").value.trim(), v=leerPlata(el("nxValor").value), ab=el("nxAb").hidden?0:leerPlata(el("nxAbono").value);
+          var f=el("nxFecha").value||isoToday(), ve=el("nxVence").value, btn=this;
+          if(ve && ve<f){ say("El vencimiento no puede ser antes de la fecha de la cuenta."); return; }
+          var datos={ concepto:con, valor:v, fecha:f, vence:ve, numero:el("nxNum").value.trim(), categoria_id:tipoCat(), viaje_id:Number(el("nxViaje").value||0), abono:ab, caja_abono:cajaAb };
+          if(elegido) datos.acreedor_id=Number(elegido.id); else datos.acreedor_nuevo={ nombre:nom, telefono:el("nxTel").value.trim() };
+          btn.disabled=true; btn.textContent="Enviando…";
+          enviarSolicitud("cxp_nueva", "Cuenta por pagar a "+(elegido?elegido.nombre:nom.toUpperCase())+": "+con+" "+money(v)+(ab?" · abono "+money(ab):"")+(ve?" · vence "+fechaCorta(ve):""), datos).then(function(){
+            hojaHecha(o, "Cuenta enviada", money(v), [esc(elegido?elegido.nombre:nom.toUpperCase())+" · "+esc(con), "Le quedas debiendo: <b>"+money(v-ab)+"</b>"], "🧾 Otra cuenta", abrirNuevaCxp);
+          }, function(e){ btn.disabled=false; pintar(); say(e.message); });
+        };
+        pintar(); setTimeout(function(){ el("nxAcr").focus(); }, 60);
+      });
+    });
+  }
+  function requiere1488(fn){
+    if(!esDueno()){ say("Esto solo lo puede hacer la cuenta del dueño."); return; }
+    cargarCatalogo().then(function(){ if(ACC_1488) fn(); else say("Para esto el computador necesita la versión 1.4.88 (actualízalo y sincroniza)."); });
   }
 })();
 </script>
