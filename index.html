@@ -1516,7 +1516,7 @@
     var host=sec("trans"), todas=state.cache.trans||[];
     function thF(c){ var on=(filtrosTrans()[c]||[]).length; return '<th class="thf'+(on?' on':'')+'" data-fc="'+c+'">'+c+(on?' ▼':' ▾')+'</th>'; }
     // Tarjetas: mismas cuentas que el programa (no cuentan las anuladas)
-    var k={contado:0,credito:0,abonos:0,kilos:0,gastos:0,pagosCom:0};
+    var k={contado:0,credito:0,abonos:0,kilos:0,gastos:0,pagosCom:0,ief:0};
     todas.forEach(function(r){
       if(r.estado==="Anulada") return;
       var v=Number(r.valor||0);
@@ -1524,6 +1524,7 @@
       else if(r.tipo==="Abono") k.abonos+=v;
       else if(r.tipo==="Gasto") k.gastos+=v;
       else if(r.tipo==="Pago Comisión" || r.tipo==="Pago Proveedor") k.pagosCom+=v;   // PAGOS: a proveedores y de comisión
+      else if(r.tipo==="Ingreso efectivo") k.ief+=v;   // entra a la caja (el cierre también lo cuenta)
     });
     var h='<div class="sechead"><h2 class="sec">Transacciones del día</h2><button class="xls" data-xls="trans">⬇️ Excel</button></div>';
     h+='<div class="atajos"><button class="av" id="atVender">🛒 Vender</button><button class="aa" id="atAbonar">💰 Abonar</button>'
@@ -1533,7 +1534,7 @@
       +'<div class="tile"><div class="lab">💵 Contado</div><div class="val num" style="color:#047857">'+money(k.contado)+'</div></div>'
       +'<div class="tile"><div class="lab">💳 Crédito</div><div class="val num" style="color:#c2410c">'+money(k.credito)+'</div></div>'
       +'<div class="tile"><div class="lab">💰 Abonos</div><div class="val num" style="color:#2563eb">'+money(k.abonos)+'</div></div>'
-      +'<div class="tile accent"><div class="lab">📊 Neto caja</div><div class="val num">'+money(k.contado+k.abonos)+'</div></div>'
+      +'<div class="tile accent"><div class="lab">📊 Neto caja'+(k.ief?' <small>(+🏧 '+money(k.ief)+')</small>':'')+'</div><div class="val num">'+money(k.contado+k.abonos+k.ief)+'</div></div>'
       +'<div class="tile"><div class="lab">⚖️ Kilos</div><div class="val num">'+kilos(k.kilos)+' <small>kg</small></div></div>'
       +'<div class="tile"><div class="lab">📤 Gastos</div><div class="val num" style="color:#b91c1c">'+money(k.gastos)+'</div></div>'
       +(k.pagosCom?'<div class="tile"><div class="lab">💵 Pagos</div><div class="val num" style="color:#0f766e">'+money(k.pagosCom)+'</div></div>':'')
