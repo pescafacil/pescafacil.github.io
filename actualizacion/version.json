@@ -1,11 +1,11 @@
 {
-    "version":  "1.4.88",
-    "url":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.88/PescaFacil-Actualizacion-1.4.88.exe",
-    "sha256":  "d4ad45766a4f4822a79a4ed85d3a57da5863026149c75e85c31cec84abaa8bfe",
-    "url_carni":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.88/CarniFacil-Actualizacion-1.4.88.exe",
-    "sha256_carni":  "02d9b292428816501709570a660572fa219ac03349a158eba8916e1caa51dd83",
-    "url_pollo":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.88/PolloFacil-Actualizacion-1.4.88.exe",
-    "sha256_pollo":  "41925956fcc3bca36cc664fcfa8302993b28c964157c8898481ee18c73e9b7d9",
-    "notas":  "Facturas y tiquetes siempre en formato colombiano. Préstamos: al guardar uno queda escogido con Facturar/Comprar listos, y un préstamo de un cliente se puede comprar a la cuenta de su proveedor. Ingreso de efectivo en Transacciones. Impresión directa con logo más nítido y cajón monedero. Celular: trabaja sin el computador (sin señal, cierre, resumen y préstamos con lo que va en camino), factura electrónica con Siigo aunque el PC esté apagado, fletes y gastos por pagar, categorías y corregir productos.",
+    "version":  "1.4.89",
+    "url":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.89/PescaFacil-Actualizacion-1.4.89.exe",
+    "sha256":  "13db232ab38b552921f91dec4785f64b524ffc515c20b0a8c099d10fa3538211",
+    "url_carni":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.89/CarniFacil-Actualizacion-1.4.89.exe",
+    "sha256_carni":  "d22b73a3aef7407b888a7c2aa47789d81155f4136547ea545ed24a4fa73a2005",
+    "url_pollo":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.89/PolloFacil-Actualizacion-1.4.89.exe",
+    "sha256_pollo":  "2df8d9408209ae7bba00b5d74e0e497b1ed1e92e6eeaadd1fd279f108d1dc3bf",
+    "notas":  "El NETO CAJA de Transacciones suma el ingreso de efectivo (igual que el cierre de caja). Incluye todo lo de la 1.4.88.",
     "fecha":  "2026-12-14"
 }
