@@ -246,8 +246,9 @@
   table.ttx tbody td:first-child{font-weight:600}
   table.ttx td.tv{text-align:right; font-weight:800}
   table.ttx td.tp,table.ttx td.tc{font-weight:700}
-  table.ttx tbody tr.con{background:#d1fae5} table.ttx tbody tr.con td.tv,table.ttx tbody tr.con td.tt{color:#047857}
-  table.ttx tbody tr.cre{background:#fef3c7} table.ttx tbody tr.cre td.tv,table.ttx tbody tr.cre td.tt{color:#b45309}
+  /* 14/12/2026: crédito y contado bien distintos (también las ventas del celular, que llevan su 📱) */
+  table.ttx tbody tr.con{background:#bbf7d0} table.ttx tbody tr.con td.tpg{color:#047857;font-weight:800} table.ttx tbody tr.con td.tv,table.ttx tbody tr.con td.tt{color:#047857}
+  table.ttx tbody tr.cre{background:#fed7aa} table.ttx tbody tr.cre td.tpg{color:#c2410c;font-weight:800} table.ttx tbody tr.cre td.tv,table.ttx tbody tr.cre td.tt{color:#c2410c}
   table.ttx tbody tr.abo{background:#dbeafe} table.ttx tbody tr.abo td.tv,table.ttx tbody tr.abo td.tt{color:#2563eb}
   table.ttx tbody tr.pre{background:#ede9fe} table.ttx tbody tr.pre td.tv,table.ttx tbody tr.pre td.tt{color:#6d28d9}
   table.ttx tbody tr.gas{background:#fee2e2} table.ttx tbody tr.gas td.tv,table.ttx tbody tr.gas td.tt{color:#b91c1c}
@@ -1541,7 +1542,7 @@
       h+='<div class="card"><div class="tblwrap"><table class="ttx"><thead><tr><th>N°</th><th>Hora</th>'+thF("Producto")+'<th>Kilos</th><th>Precio</th><th>Valor</th>'+thF("Cliente")+thF("Pago")+thF("Desde")+thF("Quién")+thF("Tipo")+thF("Viaje")+'<th>Detalle</th>'+thF("Estado")+(conDian?thF("Electrónica")+thF("Estado DIAN"):'')+'</tr></thead><tbody>';
       filas.forEach(function(r){
         var delCel = r.tipo==="Venta" && String(r.detalle||"").indexOf("📱 celular")>=0;   // venta externa del celular
-        var cls = (r.pend ? "pend " : "")+(r.estado==="Anulada" ? "anul" : r.marcada ? "marc" : delCel ? "cel" : r.tipo==="Abono" ? "abo" : r.tipo==="Préstamo" ? "pre"
+        var cls = (r.pend ? "pend " : "")+(r.estado==="Anulada" ? "anul" : r.marcada ? "marc" : r.tipo==="Venta" ? (r.pago==="Crédito" ? "cre" : "con") : r.tipo==="Abono" ? "abo" : r.tipo==="Préstamo" ? "pre"
                 : r.tipo==="Gasto" ? "gas" : r.tipo==="Pago Comisión" ? "com" : r.tipo==="Pago Proveedor" ? "ppv" : r.tipo==="Cruce" ? "cru" : r.tipo==="Ingreso" ? "ing" : r.pago==="Crédito" ? "cre" : r.tipo==="Venta" ? "con" : "");
         var prod = r.producto || r.detalle || "";
         var vid = (r.tipo==="Venta" && r.estado!=="Anulada") ? ventaDeRef(r.ref) : null;
@@ -1555,7 +1556,7 @@
         h+='<tr class="'+cls+(vid?' vta" data-v="'+vid:'')+(pid?' vpp" data-p="'+pid:'')+(aid?' vab" data-a="'+aid:'')+(iid?' ving" data-i="'+iid:'')+(psol?' vps" data-s="'+psol:'')+(cid?' vcor" data-r="'+esc(cid):'')+'"><td class="tn">'+(r.numero?esc(r.numero):'')+'</td><td>'+(r.pend?'⏳ ':'')+esc(r.hora)+'</td><td class="tp">'+(r.marcada?'🚩 ':'')+(delCel?'📱 ':'')+esc(prod)+(r.pendAnular?' <span class="pend-tag">se anula</span>':r.pendCorr?' <span class="pend-tag">corregida</span>':'')+((vid||psol)?' <span class="fbtn" aria-label="Ver factura">🧾</span>':'')+(pid?' <span class="fbtn" aria-label="Corregir pago">✏️</span>':'')+(aid?' <span class="fbtn" aria-label="Corregir abono">✏️</span>':'')+(iid?' <span class="fbtn" aria-label="Corregir ingreso">✏️</span>':'')+(cid?' <span class="fbtn" aria-label="Corregir">✏️</span>':'')+(r.abCorr?' <span class="pend-tag">corregido</span>':'')+'</td>'
           +'<td>'+(Number(r.kilos)?kilos(r.kilos)+(r.unidad?' <small>'+esc(r.unidad)+'</small>':''):'')+'</td><td>'+esc(r.precio||'')+'</td>'
           +'<td class="tv">'+(Number(r.valor)?money(r.valor):'')+'</td><td class="tc">'+esc(r.cliente)+'</td>'
-          +'<td>'+esc(r.caja||r.pago)+'</td><td>'+(r.pend ? "⏳ Sin sincronizar" : String(r.detalle||"").indexOf("📱 celular")>=0 ? "📱 Celular" : "💻 PC")+'</td><td>'+esc(quienTrans(r))+'</td><td class="tt">'+(delCel?'📱 ':'')+esc(r.tipo)+'</td><td>'+esc(r.viaje)+'</td>'
+          +'<td class="tpg">'+esc(r.caja||r.pago)+'</td><td>'+(r.pend ? "⏳ Sin sincronizar" : String(r.detalle||"").indexOf("📱 celular")>=0 ? "📱 Celular" : "💻 PC")+'</td><td>'+esc(quienTrans(r))+'</td><td class="tt">'+(delCel?'📱 ':'')+(r.tipo==="Venta" ? (r.pago==="Crédito" ? "Venta crédito" : "Venta contado") : esc(r.tipo))+'</td><td>'+esc(r.viaje)+'</td>'
           +'<td class="td">'+esc(detalleTrans(r, prod))+'</td><td>'+esc(r.estado||'Activo')+'</td>'
           +(conDian?'<td>'+esc(r.electronica||'No')+'</td><td>'+esc(r.estado_dian||'')+'</td>':'')+'</tr>';
       });
@@ -2148,13 +2149,14 @@
           +'<button class="'+(puedeCompartir?'sec2':'prim')+'" id="facDown">⬇️ Descargar</button>'
           +'<button class="sec2" id="facClose">✕ Cerrar</button></div>'
           +(opc.editable && fac.ventaId && esDueno() ? '<div class="fac-bar"><button class="sec2" id="facEdit">✏️ Corregir factura</button><button class="sec2 fac-anular" id="facAnular">🚫 Anular venta</button></div>' : '')
-          +(fac.solPend ? '<div class="fac-bar"><button class="sec2 fac-anular" id="facCancelar">🚫 Cancelar esta venta</button></div>' : '')
-          +(opc.aviso?'<div class="fac-aviso">'+esc(opc.aviso)+(fac.solPend?' Si quedó mal, cancélala y hazla de nuevo.':'')+'</div>':'')
+          +(fac.solPend ? '<div class="fac-bar"><button class="sec2" id="facCorregirP">✏️ Corregir</button><button class="sec2 fac-anular" id="facCancelar">🚫 Cancelar esta venta</button></div>' : '')
+          +(opc.aviso?'<div class="fac-aviso">'+esc(opc.aviso)+(fac.solPend?' Si quedó mal: ✏️ Corregir o 🚫 Cancelar (todavía no llega al computador).':'')+'</div>':'')
           +'<img class="fac-img" alt="Factura" src="'+cv.toDataURL("image/png")+'">';
         el("facClose").onclick=cerrar;
         el("facPrint").onclick=function(){ imprimirCanvas(actual, nombreArchivoFactura(fac)); };
         el("facCfg").onclick=function(){ abrirCfgImpresora(); };
         if(el("facEdit")){ el("facEdit").onclick=function(){ abrirCorregirFactura(fac, cerrar); }; el("facAnular").onclick=function(){ anularVentaCel(fac, cerrar); }; }
+        if(el("facCorregirP")) el("facCorregirP").onclick=function(){ corregirPendiente(fac.solPend, "la venta de "+(fac.cliente||"contado")+" por "+money(fac.total), cerrar); };
         if(el("facCancelar")) el("facCancelar").onclick=function(){ cancelarPendiente(fac.solPend, "la venta de "+(fac.cliente||"contado")+" por "+money(fac.total), function(){ cerrar(); if(opc.alCancelar) opc.alCancelar(); }); };
         if(fac.saldo){ el("facCon").onclick=function(){ conSaldo=true; pintar(); }; el("facSin").onclick=function(){ conSaldo=false; pintar(); }; }
         el("facDown").onclick=function(){
@@ -4316,6 +4318,8 @@
     el("vImp").onchange=function(){ try{ localStorage.setItem("pf_vext_imp", this.checked?"1":"0"); }catch(e){} };
     el("vSal").onchange=function(){ try{ localStorage.setItem("pf_vext_sal", this.checked?"1":"0"); }catch(e){} };
     cli.addEventListener("input", verCliente); cli.addEventListener("change", verCliente); verCliente();
+    // ✏️ Corregir una venta que no había llegado al computador: se abre con sus datos (31-cancelar-pendiente.js).
+    if(state.vextPrecarga){ var pc=state.vextPrecarga; state.vextPrecarga=null; precargarVenta(pc, cat, { cli:cli, lineas:lineas, agregar:agregar, verCliente:verCliente, total:total }); }
     el("vCaja").addEventListener("change", pintarMixto);
     // Al cambiar cuál se completa sola, la que se completaba queda en blanco (si no, su valor viejo se sumaba
     // a las demás y salía "se pasa del total"). Mismo arreglo que el cuadro del PC (1.4.34).
@@ -7266,22 +7270,56 @@
     if(!esDueno()){ say("Esto solo lo puede hacer la cuenta del dueño."); return; }
     cargarCatalogo().then(function(){ if(ACC_1488) fn(); else say("Para esto el computador necesita la versión 1.4.88 (actualízalo y sincroniza)."); });
   }
-  // ===== 🚫 CANCELAR LO QUE TODAVÍA NO LLEGA AL COMPUTADOR (14/12/2026, pedido del dueño) =====
+  // ===== 🚫 CANCELAR / ✏️ CORREGIR LO QUE TODAVÍA NO LLEGA AL COMPUTADOR (14/12/2026, pedido del dueño) =====
   // Una venta hecha desde el celular con el computador principal apagado no tiene número: la factura salía sin
   // Corregir ni Anular ("hice mal una factura y no me deja borrarla"). Mientras el computador no la tenga, el dueño
   // (o quien la hizo) la CANCELA en la nube (función cancelar_solicitud): el computador, al recibirla, no la registra
-  // y la deja Rechazada en su Auditoría. Para corregirla: se cancela y se hace de nuevo.
+  // y la deja Rechazada en su Auditoría. CORREGIR = cancelarla y abrir la venta con sus mismos datos para registrarla otra vez.
+  function cancelarEnNube(sol){
+    return sb.rpc("cancelar_solicitud", { p_id: Number(sol.id) }).then(function(r){
+      if(r.error) throw new Error(r.error.message);
+      if(r.data!=="ok") throw new Error(String(r.data||"No se pudo cancelar"));
+      olvidarPendientes();
+    });
+  }
   function cancelarPendiente(sol, etiqueta, alTerminar){
     if(!sol || !sol.id) return;
-    if(!confirm("¿CANCELAR "+etiqueta+"?\n\nTodavía no ha llegado al computador: no se va a registrar (ni inventario, ni caja, ni cartera). Si estaba mal, después la haces de nuevo.\n\nNo se puede deshacer.")) return;
-    sb.rpc("cancelar_solicitud", { p_id: Number(sol.id) }).then(function(r){
-      if(r.error){ say("No se pudo cancelar: "+r.error.message); return; }
-      if(r.data!=="ok"){ say(String(r.data||"No se pudo cancelar")); return; }
-      olvidarPendientes();
+    if(!confirm("¿CANCELAR "+etiqueta+"?\n\nTodavía no ha llegado al computador: no se va a registrar (ni inventario, ni caja, ni cartera).\n\nNo se puede deshacer.")) return;
+    cancelarEnNube(sol).then(function(){
       say("🚫 Cancelada: el computador no la va a registrar.");
       if(alTerminar) alTerminar();
       if(state.section==="trans") loadTrans();
     }, function(e){ say("No se pudo cancelar: "+(e && e.message || e)); });
+  }
+  function corregirPendiente(sol, etiqueta, alTerminar){
+    if(!sol || !sol.id) return;
+    if(!confirm("¿CORREGIR "+etiqueta+"?\n\nComo todavía no llegó al computador, se cancela y se abre la venta con los mismos datos (cliente, productos, kilos, precios y título) para que cambies lo que estaba mal y la registres otra vez.")) return;
+    cancelarEnNube(sol).then(function(){
+      state.vextPrecarga = datosPend(sol);
+      if(alTerminar) alTerminar();
+      irA("vext");
+      say("✏️ La venta quedó abierta con sus datos: corrige y toca Registrar venta.");
+    }, function(e){ say("No se pudo corregir: "+(e && e.message || e)); });
+  }
+  // Llena el formulario de la venta con lo de una venta cancelada para corregir (lo llama pintarVentaExterna).
+  function precargarVenta(d, cat, h){
+    var cli=porId(cat.cliente||[], d.cliente_id), nomCli = cli ? cli.nombre : (d.cliente_nuevo && d.cliente_nuevo.nombre) || "";
+    h.cli.value=nomCli; if(d.cliente_nuevo && d.cliente_nuevo.telefono && el("vCliTel")) el("vCliTel").value=d.cliente_nuevo.telefono;
+    h.verCliente();
+    (d.lineas||[]).forEach(function(l, i){
+      if(i>0) h.agregar();
+      var row=h.lineas.children[i]; if(!row) return;
+      var p=porId(cat.producto||[], l.producto_id), nom = p ? p.nombre : (l.producto_nuevo && l.producto_nuevo.nombre) || "";
+      var n=row.querySelector(".n"), t=row.querySelector(".t"), pr=row.querySelector(".p");
+      n.value=nom; n.dispatchEvent(new Event("change"));
+      if(l.tipo_precio && Array.prototype.some.call(t.options, function(o){ return o.value===l.tipo_precio; })){ t.value=l.tipo_precio; t.dispatchEvent(new Event("change")); }
+      pr.value=""; ponerPrecio(pr, Number(l.precio)||0);
+      row.querySelector(".k").value=String(Number(l.kilos)||"").replace(".",",");
+    });
+    if(d.detalle && el("vDet")) el("vDet").value=d.detalle;
+    if(d.viaje_id && el("vViaje")) el("vViaje").value=String(d.viaje_id);
+    if(!nomCli && d.caja && el("vCaja") && !/^MIXTO/.test(d.caja)) el("vCaja").value=d.caja;
+    h.total();
   }
 })();
 </script>
