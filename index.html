@@ -2349,7 +2349,10 @@
     var esPc = !(("ontouchstart" in window) || navigator.maxTouchPoints>0) && window.innerWidth>=900;
     var modo = o.modo==="app"||o.modo==="bt"||o.modo==="pc" ? o.modo : (esPc?"pc":"bt");
     var papel = o.papel==="80"||o.papel==="58" ? o.papel : (esPc?"80":"58");
-    return { papel: papel, modo: modo, nombre: o.nombre||"" };
+    // Ancho que imprime y corrimiento en la impresora del computador (foto del dueño 14/12/2026: a 72 mm se cortaba ~2 mm a la derecha).
+    var anchoPc = [72,70,68,66,64,48,46].indexOf(Number(o.anchoPc))>=0 ? Number(o.anchoPc) : (papel==="80"?70:48);
+    var correrPc = Math.max(-6, Math.min(6, Math.round(Number(o.correrPc)||0)));
+    return { papel: papel, modo: modo, nombre: o.nombre||"", anchoPc: anchoPc, correrPc: correrPc };
   }
   function guardarCfgImpresora(c){ try{ localStorage.setItem(CFG_IMP, JSON.stringify(c)); }catch(e){} }
   // Puntos de ancho a 203 ppp: el papel de 58 mm imprime 48 mm (384 puntos) y el de 80 mm, 72 mm (576).
@@ -2443,7 +2446,7 @@
   // papel de 80, 48 mm en el de 58) y sin márgenes, y se abre el cuadro de imprimir del navegador: ahí se escoge la POS.
   // En el cuadro: Márgenes "Ninguno" y sin "Encabezados y pies de página" (Chrome los recuerda después de la primera vez).
   function imprimirEnPc(cv, nombre){
-    var mm = cfgImpresora().papel==="80" ? 72 : 48, url=cv.toDataURL("image/png");
+    var c=cfgImpresora(), mm=c.anchoPc, url=cv.toDataURL("image/png");
     var f=document.createElement("iframe"); f.setAttribute("aria-hidden","true"); f.title="Imprimir";
     f.style.cssText="position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden";
     document.body.appendChild(f);
@@ -2451,7 +2454,7 @@
     d.open();
     d.write('<!doctype html><html><head><meta charset="utf-8"><title>'+esc(nombre.replace(/\.png$/i,""))+'</title><style>'
       +'@page{margin:0}html,body{margin:0;padding:0;background:#fff}'
-      +'img{display:block;width:'+mm+'mm;height:auto;margin:0 auto;image-rendering:pixelated}</style></head>'
+      +'img{display:block;width:'+mm+'mm;height:auto;margin:0 auto;position:relative;left:'+c.correrPc+'mm}</style></head>'
       +'<body><img alt="" src="'+url+'"></body></html>');
     d.close();
     return new Promise(function(ok){
@@ -2505,7 +2508,7 @@
     function pintar(){
       var c=cfgImpresora();
       var ayuda = c.modo==="pc"
-        ? 'Para la impresora que está <b>conectada a este computador</b> (la POS por USB, con su driver de Windows). Al imprimir sale el cuadro de imprimir: escoge la POS y, la primera vez, en <b>Más opciones</b> pon Márgenes <b>Ninguno</b> y quita <b>Encabezados y pies de página</b> (el navegador lo recuerda). Si sale cortado o muy angosto, cambia el ancho del papel.'
+        ? 'Para la impresora que está <b>conectada a este computador</b> (la POS por USB, con su driver de Windows). Al imprimir sale el cuadro de imprimir: escoge la POS y, la primera vez, en <b>Más opciones</b> pon Márgenes <b>Ninguno</b> y quita <b>Encabezados y pies de página</b> (el navegador lo recuerda). Si en la prueba se corta un lado, baja el <b>ancho que imprime</b> o <b>corre</b> el tiquete hacia el otro lado, y vuelve a probar.'
         : c.modo==="bt"
         ? (navigator.bluetooth
             ? 'Prende la impresora y toca <b>Elegir impresora</b> la primera vez (después la recuerda mientras esté abierta esta página).'+(c.nombre?' Última usada: <b>'+esc(c.nombre)+'</b>.':'')
@@ -2517,10 +2520,15 @@
         +'<button class="tog'+(c.papel==="58"?' on':'')+'" data-p="58">58 mm (portátil)</button><button class="tog'+(c.papel==="80"?' on':'')+'" data-p="80">80 mm</button></div>'
         +'<div class="lab">Cómo imprime</div><div class="fac-bar">'
         +'<button class="tog'+(c.modo==="pc"?' on':'')+'" data-m="pc">🖥️ Impresora del computador</button><button class="tog'+(c.modo==="bt"?' on':'')+'" data-m="bt">Bluetooth directo</button><button class="tog'+(c.modo==="app"?' on':'')+'" data-m="app">App de la impresora</button></div>'
+        +(c.modo==="pc" ? '<div class="lab">Ancho que imprime</div><div class="fac-bar">'
+            +(c.papel==="80"?[72,70,68,66,64]:[48,46]).map(function(n){ return '<button class="tog'+(c.anchoPc===n?' on':'')+'" data-w="'+n+'">'+n+' mm</button>'; }).join("")+'</div>'
+            +'<div class="lab">Correr el tiquete</div><div class="fac-bar"><button class="tog" data-c="-1">◀ Izquierda</button><span style="align-self:center;min-width:70px;text-align:center"><b>'+(c.correrPc>0?'+':'')+c.correrPc+' mm</b></span><button class="tog" data-c="1">Derecha ▶</button></div>' : '')
         +'<p>'+ayuda+'</p>'
         +'<div class="fac-bar">'+(c.modo==="bt"?'<button class="sec2" id="impBuscar">🔎 Elegir impresora</button>':'')
         +'<button class="imp" id="impPrueba">🧾 Imprimir prueba</button><button class="sec2" id="impListo">✓ Listo</button></div></div>';
-      Array.prototype.forEach.call(ov.querySelectorAll("[data-p]"), function(b){ b.onclick=function(){ var x=cfgImpresora(); x.papel=b.dataset.p; guardarCfgImpresora(x); pintar(); }; });
+      Array.prototype.forEach.call(ov.querySelectorAll("[data-p]"), function(b){ b.onclick=function(){ var x=cfgImpresora(); if(x.papel!==b.dataset.p) x.anchoPc=0; x.papel=b.dataset.p; guardarCfgImpresora(x); pintar(); }; });
+      Array.prototype.forEach.call(ov.querySelectorAll("[data-w]"), function(b){ b.onclick=function(){ var x=cfgImpresora(); x.anchoPc=Number(b.dataset.w); guardarCfgImpresora(x); pintar(); }; });
+      Array.prototype.forEach.call(ov.querySelectorAll(".imp-card [data-c]"), function(b){ b.onclick=function(){ var x=cfgImpresora(); x.correrPc=Math.max(-6, Math.min(6, x.correrPc+Number(b.dataset.c))); guardarCfgImpresora(x); pintar(); }; });
       Array.prototype.forEach.call(ov.querySelectorAll("[data-m]"), function(b){ b.onclick=function(){ var x=cfgImpresora(); x.modo=b.dataset.m; guardarCfgImpresora(x); pintar(); }; });
       el("impListo").onclick=cerrar;
       el("impPrueba").onclick=function(){ var x=cfgImpresora(); imprimirCanvas(tiqueteDePrueba(x.papel), "Prueba-impresora.png"); };
