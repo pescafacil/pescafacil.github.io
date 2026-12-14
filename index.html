@@ -370,6 +370,7 @@
   /* Venta externa registrada desde el celular: celeste (igual que en Transacciones del programa) */
   table.ttx tbody tr.cel{background:#a5f3fc} table.ttx tbody tr.cel td.tv,table.ttx tbody tr.cel td.tt{color:#0e7490}
   /* Ingreso de mercancía (entra al viaje; no es plata del día): gris pizarra, como en el programa */
+  table.ttx tbody tr.ief{background:#dcfce7} table.ttx tbody tr.ief td.tv,table.ttx tbody tr.ief td.tt{color:#166534}
   table.ttx tbody tr.ing{background:#e2e8f0} table.ttx tbody tr.ing td.tv,table.ttx tbody tr.ing td.tt{color:#334155}
   @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) table.ttx tbody tr.ing td{color:#15242e} }
   /* Transacciones: tarjetas chicas (3 por fila en el celular) y atajos Vender / Abonar arriba */
@@ -1084,11 +1085,14 @@
       base("resumen_dia").eq("fecha", fecha).maybeSingle(),
       sb.from("cliente_movimiento").select("*").eq("negocio_id", state.negocioId).gte("fecha", fecha+"T00:00:00").lte("fecha", fecha+"T23:59:59").order("fecha",{ascending:false}).limit(8),
       sb.from("resumen_dia").select("fecha,recaudado,contado,abonos,credito,kilos").eq("negocio_id", state.negocioId).lte("fecha", fecha).order("fecha",{ascending:false}).limit(14),
-      base("venta_producto_dia").eq("fecha", fecha)
+      base("venta_producto_dia").eq("fecha", fecha),
+      cargarPendientes(), cargarCatalogo().catch(function(){ return {}; })
     ]).then(function(r){
       if(state.section!=="resumen") return;
       var d=r[0].data, movs=r[1].data||[], serie=(r[2].data||[]).slice().reverse(), prods=(r[3]&&r[3].data)||[];
-      var h='<div class="sechead"><h2 class="sec">Resumen del día</h2><button class="xls" data-xls="resumen">⬇️ Excel</button></div>';
+      // 14/12/2026: con lo que va en camino al computador (ventas y abonos del celular).
+      var cc=resumenConCamino(d, serie, prods, r[4]||[], fecha, r[5]||{}); d=cc.rp.n ? cc.d : d; serie=cc.serie; prods=cc.prods;
+      var h='<div class="sechead"><h2 class="sec">Resumen del día</h2><button class="xls" data-xls="resumen">⬇️ Excel</button></div>'+avisoCaminoResumen(cc.rp);
       if(!d){
         h+='<div class="tiles"><div class="tile accent span"><div class="lab">📊 Recaudado (efectivo + banco)</div><div class="val num">'+money(0)+'</div></div></div>';
         h+='<div class="empty">No hay ventas registradas este día.</div>';
@@ -1232,7 +1236,7 @@
   }
   // Solo lo que se muestra (nunca las de usuarios: pueden traer la huella de una clave).
   var TIPOS_PEND=["venta","abono","gasto","devolucion","pago_proveedor","pago_comision","prestamo","ingreso","corregir_venta","anular_venta","editar_pago_proveedor","anular_pago_proveedor","editar_abono","anular_abono",
-    "ingreso_efectivo","prestamo_plata","pago_cxp","cruce",
+    "ingreso_efectivo","prestamo_plata","pago_cxp","cruce","devolver_prestamo",
     "editar_movimiento","anular_movimiento","editar_devolucion","anular_devolucion","editar_pago_comision","anular_pago_comision","editar_prestamo_plata","anular_prestamo_plata"];
   // 1.4.86: correcciones de una fila ya registrada (tipo de la fila en Transacciones y el campo con su número)
   var CORR_FILA={ editar_movimiento:["Gasto","mov_id","monto"], anular_movimiento:["Gasto","mov_id"], editar_devolucion:["Devolución","devolucion_id","valor"], anular_devolucion:["Devolución","devolucion_id"],
@@ -1310,7 +1314,9 @@
     return { solPend: sol, ventaId:"celular", numLab:"Comprobante", numVal: esDeCola(sol) ? "sin enviar" : "C-"+sol.id, num:"COMPROBANTE DE VENTA", titulo:d.detalle||"", fecha:new Date(sol.creado),
       pago: d.pago==="credito" ? "Crédito" : "Contado", cliente: nom||"CONTADO", datosCliente:dc, total:tot,
       lineas:(d.lineas||[]).map(function(l){ return { producto:nomProdPend(cat,l), kilos:Number(l.kilos), precio:precioTxt(l.precio,l.tipo_precio), valor:subtotalVenta(l.kilos,l.precio,l.tipo_precio) }; }),
-      saldo:(d.pago==="credito" && c) ? { antes: despues-tot, despues: despues } : null };
+      saldo:(d.pago==="credito" && c) ? { antes: despues-tot, despues: despues } : null,
+      dian: dianDeFeNube(d.fe_nube && d.fe_nube.estado!=="error" && d.fe_nube.estado!=="rechazado" ? d.fe_nube : null),
+      dianPend: d.doc_electronico && d.doc_electronico!=="NO" ? d.doc_electronico : (FE_ACTIVA && !d.doc_electronico ? "FE" : null) };
   }
   // Lo que cambió la cuenta del cliente de una venta en camino hasta ella (incluida): abonos y ventas que van antes.
   function deltaHasta(sol){
@@ -1376,10 +1382,12 @@
       if(sol.tipo==="venta"){
         var cliV = Number(d.cliente_id) ? nomCliPend(cat, d) : d.cliente_nuevo ? String(d.cliente_nuevo.nombre||"").toUpperCase() : "CONTADO";
         (d.lineas||[]).forEach(function(l){ fila({ tipo:"Venta", numero: esDeCola(sol) ? "" : "C-"+sol.id, cliente:cliV, producto:nomProdPend(cat,l), kilos:Number(l.kilos), precio:precioTxt(l.precio,l.tipo_precio),
-          valor:subtotalVenta(l.kilos,l.precio,l.tipo_precio), pago: d.pago==="credito" ? "Crédito" : "Contado", viaje: d.viaje_id ? ((porId(cat.viaje,d.viaje_id)||{}).nombre||"") : "" }); });
+          valor:subtotalVenta(l.kilos,l.precio,l.tipo_precio), pago: d.pago==="credito" ? "Crédito" : "Contado", viaje: d.viaje_id ? ((porId(cat.viaje,d.viaje_id)||{}).nombre||"") : "",
+          electronica: textoFeNube(d.fe_nube), estado_dian: d.fe_nube && d.fe_nube.estado==="aceptado" ? "✅ Aceptada" : "" }); });
       }
       else if(sol.tipo==="abono") fila({ tipo:"Abono", cliente:nomCliPend(cat,d), valor:Number(d.monto||0), pago:nombreCaja(d.caja||"Efectivo"), detalle:"Abono"+(d.nota?" · "+d.nota:"")+" · 📱 celular" });
       else if(sol.tipo==="gasto") fila({ tipo:"Gasto", producto:d.concepto||"Gasto", valor:Number(d.monto||0), pago:d.caja ? nombreCaja(d.caja) : "Por fuera" });
+      else if(sol.tipo==="ingreso_efectivo") fila({ tipo:"Ingreso efectivo", producto:"🏧 "+(d.concepto||"Ingreso de efectivo"), cliente:nombreCaja(d.caja||"Efectivo"), valor:Number(d.monto||0), pago:nombreCaja(d.caja||"Efectivo") });
       else if(sol.tipo==="devolucion") fila({ tipo:"Devolución", cliente:nomCliPend(cat,d), producto:nomProdPend(cat,d), kilos:Number(d.kilos||0), precio:precioTxt(d.precio,d.tipo_precio), valor:subtotalVenta(d.kilos,d.precio,d.tipo_precio) });
       else if(sol.tipo==="pago_proveedor") fila({ tipo:"Pago Proveedor", cliente:(porId(cat.proveedor,d.proveedor_id)||{}).nombre||"", valor:Number(d.monto||0), pago:d.caja ? nombreCaja(d.caja) : "Por fuera" });
       else if(sol.tipo==="pago_comision"){ var cm=porId(cat.comisionista,d.viaje_id)||{}; fila({ tipo:"Pago Comisión", cliente:(cm.extra||{}).comisionista||cm.nombre||"", viaje:cm.nombre||"", valor:Number(d.monto||0), pago:d.caja ? nombreCaja(d.caja) : "Por fuera" }); }
@@ -1557,7 +1565,7 @@
       filas.forEach(function(r){
         var delCel = r.tipo==="Venta" && String(r.detalle||"").indexOf("📱 celular")>=0;   // venta externa del celular
         var cls = (r.pend ? "pend " : "")+(r.estado==="Anulada" ? "anul" : r.marcada ? "marc" : r.tipo==="Venta" ? (r.pago==="Crédito" ? "cre" : "con") : r.tipo==="Abono" ? "abo" : r.tipo==="Préstamo" ? "pre"
-                : r.tipo==="Gasto" ? "gas" : r.tipo==="Pago Comisión" ? "com" : r.tipo==="Pago Proveedor" ? "ppv" : r.tipo==="Cruce" ? "cru" : r.tipo==="Ingreso" ? "ing" : r.pago==="Crédito" ? "cre" : r.tipo==="Venta" ? "con" : "");
+                : r.tipo==="Gasto" ? "gas" : r.tipo==="Pago Comisión" ? "com" : r.tipo==="Pago Proveedor" ? "ppv" : r.tipo==="Cruce" ? "cru" : r.tipo==="Ingreso" ? "ing" : r.tipo==="Ingreso efectivo" ? "ief" : r.pago==="Crédito" ? "cre" : r.tipo==="Venta" ? "con" : "");
         var prod = r.producto || r.detalle || "";
         var vid = (r.tipo==="Venta" && r.estado!=="Anulada") ? ventaDeRef(r.ref) : null;
         var pid = (r.tipo==="Pago Proveedor" && r.estado!=="Anulada" && !r.pend && esDueno()) ? pagoDeRef(r.ref) : null;   // el dueño lo corrige o anula
@@ -2172,14 +2180,28 @@
           +'<button class="'+(puedeCompartir?'sec2':'prim')+'" id="facDown">⬇️ Descargar</button>'
           +'<button class="sec2" id="facClose">✕ Cerrar</button></div>'
           +(opc.editable && fac.ventaId && esDueno() ? '<div class="fac-bar"><button class="sec2" id="facEdit">✏️ Corregir factura</button><button class="sec2 fac-anular" id="facAnular">🚫 Anular venta</button></div>' : '')
-          +(fac.solPend ? '<div class="fac-bar"><button class="sec2" id="facCorregirP">✏️ Corregir</button><button class="sec2 fac-anular" id="facCancelar">🚫 Cancelar esta venta</button></div>' : '')
-          +(opc.aviso?'<div class="fac-aviso">'+esc(opc.aviso)+(fac.solPend?' Si quedó mal: ✏️ Corregir o 🚫 Cancelar (todavía no llega al computador).':'')+'</div>':'')
+          +(fac.solPend && puedeFeNube(fac.solPend) ? '<div class="fac-bar"><button class="prim" id="facFeNube">🧾 Generar factura electrónica</button></div>' : '')
+          +(fac.solPend && !feNubeEmitida(fac.solPend) ? '<div class="fac-bar"><button class="sec2" id="facCorregirP">✏️ Corregir</button><button class="sec2 fac-anular" id="facCancelar">🚫 Cancelar esta venta</button></div>' : '')
+          +(fac.solPend && feNubeEmitida(fac.solPend) ? '<div class="fac-aviso">🧾 Ya tiene factura electrónica en Siigo: si quedó mal, anúlala cuando llegue al computador (sale su nota crédito).</div>' : '')
+          +(opc.aviso?'<div class="fac-aviso">'+esc(opc.aviso)+(fac.solPend && !feNubeEmitida(fac.solPend)?' Si quedó mal: ✏️ Corregir o 🚫 Cancelar (todavía no llega al computador).':'')+'</div>':'')
           +'<img class="fac-img" alt="Factura" src="'+cv.toDataURL("image/png")+'">';
         el("facClose").onclick=cerrar;
         el("facPrint").onclick=function(){ imprimirCanvas(actual, nombreArchivoFactura(fac)); };
         el("facCfg").onclick=function(){ abrirCfgImpresora(); };
         if(el("facEdit")){ el("facEdit").onclick=function(){ abrirCorregirFactura(fac, cerrar); }; el("facAnular").onclick=function(){ anularVentaCel(fac, cerrar); }; }
         if(el("facCorregirP")) el("facCorregirP").onclick=function(){ corregirPendiente(fac.solPend, "la venta de "+(fac.cliente||"contado")+" por "+money(fac.total), cerrar); };
+        if(el("facFeNube")) el("facFeNube").onclick=function(){
+          var b=el("facFeNube"); b.disabled=true; b.textContent="🧾 Generando la factura electrónica…";
+          pedirFeNube(fac.solPend.id).then(function(r){
+            say(avisoFeNube(r));
+            if(r.estado==="aceptado" || r.estado==="sin_respuesta" || r.estado==="rechazado" || r.estado==="enviando"){
+              fac.solPend.datos=datosPend(fac.solPend); fac.solPend.datos.fe_nube=r; olvidarPendientes();
+              if(r.estado!=="rechazado") fac.dian=dianDeFeNube(r);
+              mostrarFactura(ov, fac, emp, cerrar, opc); return;
+            }
+            b.disabled=false; b.textContent="🧾 Generar factura electrónica";
+          });
+        };
         if(el("facCancelar")) el("facCancelar").onclick=function(){ cancelarPendiente(fac.solPend, "la venta de "+(fac.cliente||"contado")+" por "+money(fac.total), function(){ cerrar(); if(opc.alCancelar) opc.alCancelar(); }); };
         if(fac.saldo){ el("facCon").onclick=function(){ conSaldo=true; pintar(); }; el("facSin").onclick=function(){ conSaldo=false; pintar(); }; }
         el("facDown").onclick=function(){
@@ -2342,7 +2364,9 @@
       // Al final de todo: CUFE/CUDE, el QR, el estado ante la DIAN y la leyenda de representación gráfica.
       if(fac.dian){
         var d=fac.dian; y+=14;
-        if(d.en_tramite) parrafo("Factura electrónica en trámite con "+(d.proveedor||"el proveedor")+". El número y el CUFE oficiales quedan en el programa al ser aceptada.",20,true);
+        if(d.en_tramite && d.tramite_txt) parrafo(d.tramite_txt,20,true);
+        else if(d.siigo && !d.cufe) parrafo(d.produccion ? "Factura electrónica "+d.numero+" creada en Siigo: el CUFE y el QR quedan en Siigo y en el programa al timbrarla." : "Factura "+d.numero+" creada en Siigo en ambiente de PRUEBAS: no se envía a la DIAN y no tiene CUFE.",20,true);
+        else if(d.en_tramite) parrafo("Factura electrónica en trámite con "+(d.proveedor||"el proveedor")+". El número y el CUFE oficiales quedan en el programa al ser aceptada.",20,true);
         else {
           centro(d.tipo==="FE" ? "CUFE" : "CUDE", 22, true);
           f(18,false,true); var cu=String(d.cufe||""), lin="";
@@ -3091,15 +3115,16 @@
   function loadArqueo(){
     var host=sec("arqueo"); host.innerHTML='<div class="loading">Cargando…</div>';
     olvidarPendientes();
-    Promise.all([cargarCatalogoTipos(["arqueo"], true), sb.auth.getSession()]).then(function(res){
+    Promise.all([cargarCatalogoTipos(["arqueo"], true), sb.auth.getSession(), cargarPendientes()]).then(function(res){
       if(state.section!=="arqueo") return;
-      var cat=res[0], ss=res[1];
+      var cat=res[0], ss=res[1], pendA=res[2]||[];
       var yo=String((ss.data&&ss.data.session&&ss.data.session.user&&ss.data.session.user.email)||"").toLowerCase();
       var todos=(cat.arqueo||[]).filter(function(r){ return esDueno() || String((r.extra||{}).persona||"").toLowerCase()===yo; });
       var dias=[]; for(var i=0;i<7;i++){ var d=new Date(); d.setDate(d.getDate()-i); dias.push(d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")); }
       if(!state.arqDia || dias.indexOf(state.arqDia)<0) state.arqDia=dias[0];
       var rows=todos.filter(function(r){ return (r.extra||{}).fecha===state.arqDia; })
         .sort(function(a,b){ return Number(b.extra.a_entregar||0)-Number(a.extra.a_entregar||0); });
+      rows=arqueoConCamino(rows, pendA, state.arqDia, yo);   // 14/12/2026: lo que va en camino al computador
       var h='<div class="sechead"><h2 class="sec">'+(esDueno()?'Arqueo por persona':'Mi arqueo')+'</h2></div><div class="arq-dias">';
       dias.forEach(function(d,i){ h+='<button type="button" data-d="'+d+'" aria-pressed="'+(d===state.arqDia)+'">'+(i===0?'Hoy':i===1?'Ayer':fechaCorta(d))+'</button>'; });
       h+='</div>';
@@ -3122,7 +3147,7 @@
         h+='<div class="arq"><div class="arq-cab" data-i="'+idx+'"><div><div class="name">'+(x.celular?'📱 ':'💻 ')+esc(r.nombre)+'</div>'
           +'<div class="arq-det">Contado '+money(x.contado)+' · Abonos '+money(x.abonos)+(Number(x.salidas)?' · Gastos/pagos −'+money(x.salidas):'')
           +'<br>A crédito '+money(x.credito)+' · '+Number(x.ventas||0)+' venta'+(Number(x.ventas)===1?'':'s')
-          +(dig.length?'<br>En la cuenta: '+esc(dig.join(' · ')):'')+'</div>'+est+'</div>'
+          +(dig.length?'<br>En la cuenta: '+esc(dig.join(' · ')):'')+(x.enCamino?'<br>⏳ Incluye '+money(x.enCamino)+' hecho desde el celular que el computador todavía no registra':'')+'</div>'+est+'</div>'
           +'<div class="arq-ent"><small>Efectivo a entregar</small><b class="num">'+money(aE)+'</b></div></div>'
           +'<div class="arq-movs" id="arqM'+idx+'" hidden></div></div>';
       });
@@ -3811,6 +3836,7 @@
       TITULO_VENTA=cfgF.titulo_venta||"FACTURA DE VENTA";   // 1.4.49: un PC viejo no lo manda
       // 1.4.53: facturación electrónica DIAN del negocio (un PC viejo no la manda: sin selector de documento).
       FE_ACTIVA=!!cfgF.fe_activa; FE_POS=cfgF.fe_pos!==false; FE_SIN=!!cfgF.fe_sin; FE_DOC_CLIENTE=cfgF.fe_doc_cliente!==false; FE_EMISOR=cfgF.fe_emisor||"";
+      FE_NUBE=!!cfgF.fe_nube;   // 14/12/2026: con Siigo, el celular genera la factura electrónica si el PC está apagado
       state.cache[k]=c;
       // Edición del negocio (PescaFácil/CarniFácil/PolloFácil). Un PC anterior a 1.4.31 no la manda = PescaFácil.
       if((c.config||[]).length){
@@ -3824,7 +3850,7 @@
   // Tamaño del logo en la factura/recibo/estado de cuenta: el de fábrica (≤300×190 en 576) por el
   // % de Configuración → Impresora del PC ("Tamaño del logo"), sin pasarse del ancho del papel.
   var TITULO_VENTA="FACTURA DE VENTA";
-  var FE_ACTIVA=false, FE_POS=true, FE_SIN=false, FE_DOC_CLIENTE=true, FE_EMISOR="";
+  var FE_ACTIVA=false, FE_POS=true, FE_SIN=false, FE_DOC_CLIENTE=true, FE_EMISOR="", FE_NUBE=false;
   // El documento que sale solo para un cliente (igual que el PC): FACTURA si tiene cédula/NIT, si no POS.
   function docAutomatico(c){
     if(!FE_POS) return "FE";
@@ -4262,7 +4288,7 @@
       +'<label for="vDet">Título de la factura (opcional)</label><input id="vDet" maxlength="40" placeholder="Ej: Pedido de la calle 5">'
       +(FE_ACTIVA ? '<label for="vDoc">🧾 Documento electrónico DIAN</label><select id="vDoc"><option value="FE">Factura electrónica</option>'
           +(FE_POS?'<option value="POS">POS electrónico (consumidor final)</option>':'')+(FE_SIN?'<option value="NO">Sin documento electrónico</option>':'')+'</select>'
-          +'<div class="m" id="vDocInfo" style="font-size:.76rem;color:var(--muted);margin-top:4px">Lo genera el computador al registrar la venta, con su CUFE y su QR.</div>' : '')
+          +'<div class="m" id="vDocInfo" style="font-size:.76rem;color:var(--muted);margin-top:4px">'+(FE_NUBE ? 'Lo genera el computador; si está apagado, se crea ya mismo en Siigo desde el celular.' : 'Lo genera el computador al registrar la venta, con su CUFE y su QR.')+'</div>' : '')
       +fechaHTML("vFecha")
       +'<div class="total-row" style="margin:14px -14px -14px"><span>Total de la venta</span><span class="big num" id="vTotal">$0</span></div>'
       +'</div></div>'
@@ -4418,9 +4444,18 @@
           datosCliente: datosCli, lineas: paraTiquete, total: tot,
           saldo: (pago==="credito" && c) ? { antes: saldoCli, despues: saldoCli+tot } : null,
           dianPend: docElegido && docElegido!=="NO" ? docElegido : null };
+        // 14/12/2026: con el PC apagado y Siigo, el celular genera la factura electrónica ya mismo (si el PC está
+        // prendido la función responde "pc" y la hace él como siempre). Sin señal (en cola) no se puede: la hace el PC.
+        var idNube = res && res.data && res.data[0] && !res.enCola ? res.data[0].id : null;
+        var conFe = FE_NUBE && idNube && docElegido!=="NO";
+        var antes = conFe ? (say("🧾 Generando la factura electrónica en Siigo…"), pedirFeNube(idNube).then(function(r){
+          say(avisoFeNube(r));
+          if(r.estado==="aceptado" || r.estado==="sin_respuesta" || r.estado==="enviando"){ facCel.dian=dianDeFeNube(r); facCel.numLab="Factura"; facCel.numVal=r.numero||("C-"+idNube); }
+          olvidarPendientes();
+        })) : Promise.resolve();
         if(imprimirFac){
           var o=abrirOverlay();
-          cargarEmpresa().then(function(emp){ mostrarFactura(o.ov, facCel, emp, o.cerrar, { conSaldo:facConSaldo, imprimir:true }); });
+          antes.then(function(){ return cargarEmpresa(); }).then(function(emp){ mostrarFactura(o.ov, facCel, emp, o.cerrar, { conSaldo:facConSaldo, imprimir:true }); });
         }
       });
     };
@@ -4978,7 +5013,8 @@
     Promise.all([
       base("prestamos"),
       cargarCatalogo().catch(function(){ return null; }),
-      sb.from("solicitud_movil").select("id,creado,resumen,estado,error").eq("negocio_id", state.negocioId).in("tipo",["prestamo","devolver_prestamo","editar_prestamo","anular_prestamo","prestamo_plata"]).order("id",{ascending:false}).limit(8)
+      sb.from("solicitud_movil").select("id,creado,resumen,estado,error").eq("negocio_id", state.negocioId).in("tipo",["prestamo","devolver_prestamo","editar_prestamo","anular_prestamo","prestamo_plata"]).order("id",{ascending:false}).limit(8),
+      cargarPendientes()
     ]).then(function(r){
       if(state.section!=="prestamos") return;
       var res=r[0], cat=r[1], enviados=(r[2]&&r[2].data)||[];
@@ -4991,11 +5027,13 @@
         g.neto+=(r.direccion==="NOS_DEBEN"?1:-1)*Number(r.kilos||0);
         if(String(r.fecha)>String(g.fecha)) g.fecha=r.fecha;
       });
+      var nCamino=prestamosConCamino(porClave, r[3]||[], cat||{});   // 14/12/2026: préstamos y devoluciones en camino
       var saldos=Object.keys(porClave).map(function(k){ var g=porClave[k]; g.neto=Math.round(g.neto*100)/100; g.kilos=Math.abs(g.neto); return g; }).filter(function(g){ return g.neto!==0; });
       var nos=saldos.filter(function(g){return g.neto>0;});
       var deb=saldos.filter(function(g){return g.neto<0;});
       var h='<div class="sechead"><h2 class="sec">Préstamos de patio</h2><button class="xls" data-xls="prestamos">⬇️ Excel</button></div>';
       if(cat && cat.producto && cat.producto.length) h+='<button class="addl" id="pNuevoBtn" style="margin:0 0 12px">➕ Registrar préstamo (presté o me prestaron)</button><div id="pForm" hidden></div>';
+      if(nCamino) h+='<div class="pend-aviso">⏳ Los saldos ya cuentan '+nCamino+' préstamo'+(nCamino===1?'':'s')+' o devolución'+(nCamino===1?'':'es')+' hechos desde el celular que el computador todavía no registra.</div>';
       if(!saldos.length) h+='<div class="empty">No hay préstamos pendientes.</div>';
       h+=saldoPorProducto(saldos);
       h+=grupoPrestamo("↩️ Nos deben","var(--good)",nos);
@@ -7029,7 +7067,7 @@
   // anular un ABONO. En el estado de cuenta: los DATOS del cliente o del proveedor. Solo el dueño (regla de la nube) y con
   // un PC que avise acciones_1486. El computador aplica cada uno con la MISMA función de su "Editar"/"Anular".
 
-  var TIPOS_CORR={ "Gasto":1, "Devolución":1, "Pago Comisión":1, "Préstamo plata":1, "Préstamo":1 };
+  var TIPOS_CORR={ "Gasto":1, "Ingreso efectivo":1, "Devolución":1, "Pago Comisión":1, "Préstamo plata":1, "Préstamo":1 };
   function idDeFila(ref){ var m=/-(\d+)-\d+$/.exec(String(ref||"")); return m?Number(m[1]):0; }
   function puedeCorregirFila(r){ return esDueno() && ACC_1486 && !r.pend && r.estado!=="Anulada" && TIPOS_CORR[r.tipo] && idDeFila(r.ref)>0; }
   function sinMarca(t){ return String(t||"").replace(/^📤\s*/,"").replace(/\s*·\s*📱\s*celular/g,"").trim(); }
@@ -7079,6 +7117,7 @@
     requiere1486(function(){
       var id=idDeFila(r.ref), f=r.fecha||state.fecha;
       if(r.tipo==="Gasto") return corregirMovimiento(id, "Gasto", Number(r.valor), sinMarca(r.detalle||r.producto), f, r.caja||r.pago);
+      if(r.tipo==="Ingreso efectivo") return corregirMovimiento(id, "Ingreso de efectivo", Number(r.valor), sinMarca(String(r.detalle||r.producto||"").replace(/^🏧\s*/,"")), f, r.caja||r.pago);
       if(r.tipo==="Devolución") return hojaCorregir({ titulo:"↩️ Devolución #"+id, quien:r.cliente, sub:(r.producto||"")+" · "+kilos(r.kilos)+" kg",
         monto:Number(r.valor), kilos:Number(r.kilos), etMonto:"Valor que se le descuenta", texto:null, fecha:f, ceroOk:true,
         tipoEditar:"editar_devolucion", tipoAnular:"anular_devolucion", datosAnular:{ devolucion_id:id }, txtAnular:"Anular la devolución",
@@ -7613,9 +7652,174 @@
     o.hoja().innerHTML=cabHoja("⏳ "+esc(r.tipo||"Registro")+" sin registrar","ppX")
       +'<div class="cli-tarjeta"><div class="ct-nom">'+esc(sol.resumen||r.producto||r.tipo||"")+'</div><div class="ct-saldo"><span>'+(sol.enCola?"📶 Guardado en este celular (sin señal)":"Todavía no llega al computador")+'</span><b>'+(Number(r.valor)?money(r.valor):"")+'</b></div></div>'
       +'<p class="hoja-pie">Mientras no llegue al computador se puede cancelar: no se registra (ni inventario, ni caja, ni cuentas). Si estaba mal, después lo haces de nuevo.</p>'
-      +'<button class="hoja-ok fac-anular" id="ppCancelar">🚫 Cancelar '+esc(String(r.tipo||"").toLowerCase())+'</button>';
+      +(feNubeEmitida(sol) ? '<p class="hoja-pie"><b>🧾 Esta venta ya tiene factura electrónica en Siigo</b>: no se cancela aquí. Cuando llegue al computador, anúlala allá (sale su nota crédito).</p>'
+        : '<button class="hoja-ok fac-anular" id="ppCancelar">🚫 Cancelar '+esc(String(r.tipo||"").toLowerCase())+'</button>');
     el("ppX").onclick=o.cerrar;
-    el("ppCancelar").onclick=function(){ cancelarPendiente(sol, etiqueta, o.cerrar); };
+    if(el("ppCancelar")) el("ppCancelar").onclick=function(){ cancelarPendiente(sol, etiqueta, o.cerrar); };
+  }
+  // ==========================================================================================================
+  // 🧾 FACTURA ELECTRÓNICA DESDE EL CELULAR CON EL COMPUTADOR APAGADO (14/12/2026, pedido del dueño)
+  // Con Siigo y "el CELULAR genera la factura electrónica" prendida en el PC (config fe_nube), una venta del celular que
+  // todavía no llega al computador pide su factura a la función fe-celular: si el PC está prendido responde "pc" (la hace
+  // él como siempre); si no, la crea en Siigo y el comprobante sale ya como factura electrónica con su número (y CUFE/QR en
+  // producción). El PC, al registrar la venta, guarda ESE número (no crea otra). Ya facturada no se cancela ni se corrige
+  // aquí: cuando llegue al computador se anula allá con su nota crédito.
+  // ==========================================================================================================
+  function feNubeDe(sol){ var d=sol ? datosPend(sol) : null; return d && d.fe_nube || null; }
+  function feNubeEmitida(sol){ var fe=feNubeDe(sol); return !!fe && (fe.estado==="aceptado" || fe.estado==="enviando" || fe.estado==="sin_respuesta"); }
+  function puedeFeNube(sol){
+    if(!FE_NUBE || !sol || sol.tipo!=="venta" || esDeCola(sol) || sol.enCola) return false;
+    var d=datosPend(sol), fe=d.fe_nube;
+    if(d.doc_electronico==="NO") return false;
+    return !fe || fe.estado==="error";
+  }
+  // Lo que dibuja la factura (mismo formato que documento_fe del PC).
+  function dianDeFeNube(fe){
+    if(!fe) return null;
+    var listo=fe.estado==="aceptado" && !!fe.numero;
+    return { tipo:"FE", numero:fe.numero||"", cufe:fe.cufe||"", qr: fe.cufe ? (fe.qr||"") : "", produccion:!!fe.produccion,
+      estado: fe.estado==="aceptado" ? "Aceptado" : fe.estado==="rechazado" ? "Rechazado" : "Pendiente",
+      adquirente_doc: fe.cliente_documento||"", proveedor:"Siigo", siigo:true, en_tramite:!listo,
+      tramite_txt: fe.estado==="sin_respuesta" || fe.estado==="enviando" ? "La factura electrónica se mandó a Siigo desde el celular y no se supo si quedó: el computador la revisa al prenderse." : "" };
+  }
+  function textoFeNube(fe){
+    if(!fe) return "";
+    return fe.estado==="aceptado" ? "FE "+(fe.numero||"") : fe.estado==="rechazado" ? "❌ Rechazada" : fe.estado==="error" ? "" : "⏳ En trámite";
+  }
+  // Pide la factura a la nube. Devuelve {estado, numero, cufe, qr, mensaje…}; nunca lanza.
+  function pedirFeNube(solId){
+    return sb.functions.invoke("fe-celular", { body:{ solicitud_id:Number(solId) } }).then(function(r){
+      if(r.error){
+        var m=r.error.message||"";
+        return (r.error.context && r.error.context.json ? r.error.context.json().catch(function(){ return null; }) : Promise.resolve(null)).then(function(j){
+          return { estado:"error", mensaje:(j && (j.error||j.mensaje)) || (/not found|404/i.test(m) ? "La nube todavía no tiene la factura del celular (falta desplegar fe-celular)." : m) };
+        });
+      }
+      return r.data || { estado:"error", mensaje:"Sin respuesta" };
+    }, function(e){ return { estado:"error", mensaje:(e && e.message) || "Sin conexión" }; });
+  }
+  // Mensaje para la persona según lo que respondió la nube.
+  function avisoFeNube(r){
+    if(r.estado==="aceptado") return "🧾 Factura electrónica "+(r.numero||"")+" creada en Siigo"+(r.produccion ? "" : " (ambiente de PRUEBAS)")+".";
+    if(r.estado==="pc") return "🧾 "+(r.mensaje||"La factura electrónica la genera el computador.");
+    if(r.estado==="no_aplica" || r.estado==="no") return r.mensaje||"";
+    if(r.estado==="sin_respuesta") return "⚠️ Se mandó a Siigo y no se supo si quedó: el computador la revisa al prenderse.";
+    return "⚠️ No se pudo generar la factura electrónica ("+(r.mensaje||r.estado)+"). La genera el computador al registrar la venta.";
+  }
+  // ==========================================================================================================
+  // ⏳ LO QUE VA EN CAMINO TAMBIÉN EN RESUMEN, GRÁFICAS, ARQUEO Y PRÉSTAMOS (14/12/2026, "trabajar sin el PC")
+  // Lo hecho desde el celular que el computador todavía no registra ya cuenta en Transacciones, cartera, caja,
+  // inventario y proveedores; aquí también en el Resumen del día (tarjetas y las dos gráficas), el Arqueo por persona y
+  // los saldos de Préstamos. Solo lo NUEVO (ventas, abonos, gastos, pagos, préstamos y devoluciones de préstamos): una
+  // corrección o anulación en camino se ve en Transacciones y en la factura.
+  // ==========================================================================================================
+  function esPieza(tipo){ return tipo==="x Caja" || tipo==="x Unidad"; }
+  // Un día: {contado, credito, abonos, kilos, n, prods:{nombre:{producto, venta, kilos}}}
+  function resumenPendDia(pend, dia, cat){
+    var r={ contado:0, credito:0, abonos:0, kilos:0, n:0, prods:{} };
+    (pend||[]).forEach(function(sol){
+      if(diaPend(sol)!==dia) return;
+      var d=datosPend(sol);
+      if(sol.tipo==="venta"){
+        r.n++;
+        (d.lineas||[]).forEach(function(l){
+          var v=subtotalVenta(l.kilos,l.precio,l.tipo_precio), nom=nomProdPend(cat||{}, l);
+          if(d.pago==="credito") r.credito+=v; else r.contado+=v;
+          if(!esPieza(l.tipo_precio)) r.kilos+=Number(l.kilos||0);
+          var p=r.prods[nom]||(r.prods[nom]={ producto:nom, venta:0, kilos:0, utilidad:0, pend:true });
+          p.venta+=v; if(!esPieza(l.tipo_precio)) p.kilos+=Number(l.kilos||0);
+        });
+      } else if(sol.tipo==="abono"){ r.abonos+=Number(d.monto||0); r.n++; }
+    });
+    return r;
+  }
+  // Resumen del día con lo que va en camino: devuelve {d, serie, prods, rp}.
+  function resumenConCamino(d, serie, prods, pend, fecha, cat){
+    var rp=resumenPendDia(pend, fecha, cat);
+    if(rp.n){
+      var x={}; Object.keys(d||{}).forEach(function(k){ x[k]=d[k]; });
+      x.contado=Number(x.contado||0)+rp.contado; x.credito=Number(x.credito||0)+rp.credito; x.abonos=Number(x.abonos||0)+rp.abonos;
+      x.recaudado=Number(x.recaudado||0)+rp.contado+rp.abonos; x.kilos=Number(x.kilos||0)+rp.kilos; d=x;
+    }
+    var vistos={}, s2=(serie||[]).map(function(row){
+      vistos[row.fecha]=1; var p=resumenPendDia(pend, row.fecha, cat); if(!p.n) return row;
+      var y={}; Object.keys(row).forEach(function(k){ y[k]=row[k]; }); y.recaudado=Number(y.recaudado||0)+p.contado+p.abonos; y.pend=true; return y;
+    });
+    if(rp.n && !vistos[fecha]) s2.push({ fecha:fecha, recaudado:rp.contado+rp.abonos, contado:rp.contado, abonos:rp.abonos, credito:rp.credito, kilos:rp.kilos, pend:true });
+    s2.sort(function(a,b){ return String(a.fecha)<String(b.fecha)?-1:1; });
+    var ps=(prods||[]).map(function(p){ var y={}; Object.keys(p).forEach(function(k){ y[k]=p[k]; }); return y; });
+    Object.keys(rp.prods).forEach(function(nom){
+      var q=rp.prods[nom], ya=ps.filter(function(p){ return String(p.producto).toUpperCase()===nom.toUpperCase(); })[0];
+      if(ya){ ya.venta=Number(ya.venta||0)+q.venta; ya.kilos=Number(ya.kilos||0)+q.kilos; ya.pend=true; } else ps.push(q);
+    });
+    return { d:d, serie:s2, prods:ps, rp:rp };
+  }
+  function avisoCaminoResumen(rp){
+    if(!rp || !rp.n) return "";
+    return '<div class="pend-aviso">⏳ Ya cuenta lo hecho desde el celular que el computador todavía no registra: '
+      +[["contado",rp.contado],["fiado",rp.credito],["abonos",rp.abonos]].filter(function(x){ return x[1]; }).map(function(x){ return x[0]+" <b>"+money(x[1])+"</b>"; }).join(" · ")+'.</div>';
+  }
+
+  // ARQUEO: lo de cada persona (correo que lo mandó) que va en camino, por día.
+  function arqueoPendDia(pend, dia){
+    var m={};
+    (pend||[]).forEach(function(sol){
+      if(diaPend(sol)!==dia) return;
+      var quien=String(sol.creado_por||"").toLowerCase(); if(!quien) return;
+      var d=datosPend(sol), x=m[quien]||(m[quien]={ contado:0, abonos:0, credito:0, salidas:0, ventas:0, cajas:{}, efectivo:0, movs:[] });
+      var h=new Date(sol.creado).toLocaleTimeString("es-CO",{hour:"numeric",minute:"2-digit"});
+      function entra(caja, monto, t){ partesCaja(caja||"Efectivo", monto).forEach(function(p){ if(!p[1]) return; x.cajas[p[0]]=(x.cajas[p[0]]||0)+p[1]; if(p[0]==="Efectivo") x.efectivo+=p[1]; x.movs.push({ h:h, t:t, c:p[0], d:"⏳ en camino", e:p[1] }); }); }
+      if(sol.tipo==="venta"){
+        var t=totalLineas(d.lineas); x.ventas++;
+        if(d.pago==="credito"){ x.credito+=t; x.movs.push({ h:h, t:"Venta a crédito", d:"⏳ en camino", cr:t }); }
+        else { x.contado+=t; entra(d.caja, t, "Venta"); }
+      } else if(sol.tipo==="abono"){ x.abonos+=Number(d.monto||0); entra(d.caja, Number(d.monto||0), "Abono"); }
+      else if((sol.tipo==="gasto" || sol.tipo==="pago_proveedor") && d.caja){
+        var s=Number(d.monto||0)-(sol.tipo==="pago_proveedor"?Number(d.retencion||0):0);
+        x.salidas+=s; if(d.caja==="Efectivo") x.efectivo-=s;
+        x.movs.push({ h:h, t:sol.tipo==="gasto"?"Gasto":"Pago a proveedor", c:d.caja, d:(d.concepto||"")+" ⏳ en camino", s:s });
+      }
+    });
+    return m;
+  }
+  function arqueoConCamino(rows, pend, dia, yo){
+    var m=arqueoPendDia(pend, dia), out=rows.map(function(r){ return r; });
+    Object.keys(m).forEach(function(quien){
+      if(!esDueno() && quien!==yo) return;
+      var p=m[quien], idx=-1, r;
+      out.forEach(function(z, i){ if(idx<0 && String((z.extra||{}).persona||"").toLowerCase()===quien) idx=i; });
+      if(idx<0){ r={ nombre:quien, extra:{ persona:quien, celular:true, fecha:dia, contado:0, abonos:0, credito:0, salidas:0, ventas:0, cajas:{}, a_entregar:0, entregado:null, movs:[] } }; out.push(r); }
+      else { r={ nombre:out[idx].nombre, extra:JSON.parse(JSON.stringify(out[idx].extra||{})) }; out[idx]=r; }
+      var x=r.extra;
+      x.contado=Number(x.contado||0)+p.contado; x.abonos=Number(x.abonos||0)+p.abonos; x.credito=Number(x.credito||0)+p.credito;
+      x.salidas=Number(x.salidas||0)+p.salidas; x.ventas=Number(x.ventas||0)+p.ventas; x.a_entregar=Number(x.a_entregar||0)+p.efectivo;
+      x.cajas=x.cajas||{}; Object.keys(p.cajas).forEach(function(k){ x.cajas[k]=Number(x.cajas[k]||0)+p.cajas[k]; });
+      x.movs=(x.movs||[]).concat(p.movs); x.enCamino=(x.enCamino||0)+p.contado+p.abonos+p.credito+p.salidas;
+    });
+    return out;
+  }
+
+  // PRÉSTAMOS: los nuevos y las devoluciones en camino mueven el saldo por contacto y producto.
+  function prestamosConCamino(porClave, pend, cat){
+    var FAC={ Arroba:12.5, Libra:0.5 }, n=0;
+    function nombreContacto(tipo, id){ var l=tipo==="Proveedor" ? (cat.proveedor||[]) : (cat.cliente||[]); return (porId(l, id)||{}).nombre || ""; }
+    (pend||[]).forEach(function(sol){
+      var d=datosPend(sol);
+      if(sol.tipo==="prestamo"){
+        var cont = Number(d.cliente_id) ? nombreContacto("Cliente", d.cliente_id) : d.cliente_nuevo ? String(d.cliente_nuevo.nombre||"").toUpperCase() : "";
+        if(!cont && Number(d.proveedor_id)) cont=nombreContacto("Proveedor", d.proveedor_id);
+        var prod=nomProdPend(cat, d), kg=Number(d.kilos||0)*(FAC[d.unidad]||1);
+        if(!cont || !(kg>0)) return;
+        var k=cont+"|"+prod, g=porClave[k]||(porClave[k]={ contacto:cont, producto:prod, neto:0, fecha:diaPend(sol) });
+        g.neto+=(d.direccion==="DEBEMOS"?-1:1)*kg; g.pend=true; n++;
+      } else if(sol.tipo==="devolver_prestamo"){
+        var c2=nombreContacto(d.contacto_tipo, d.contacto_id), p2=nomProdPend(cat, d), g2=porClave[c2+"|"+p2];
+        var kg2=Number(d.cantidad||0)*(FAC[d.unidad]||1);
+        if(!g2 || !(kg2>0)) return;
+        g2.neto += g2.neto>0 ? -kg2 : kg2; g2.pend=true; n++;
+      }
+    });
+    return n;
   }
 })();
 </script>
