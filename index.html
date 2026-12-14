@@ -2445,8 +2445,25 @@
   // IMPRESORA DEL COMPUTADOR: el tiquete va como imagen a un marco escondido con su ancho en milímetros (72 mm en el
   // papel de 80, 48 mm en el de 58) y sin márgenes, y se abre el cuadro de imprimir del navegador: ahí se escoge la POS.
   // En el cuadro: Márgenes "Ninguno" y sin "Encabezados y pies de página" (Chrome los recuerda después de la primera vez).
+  // Nítido en la térmica (foto del dueño 14/12/2026: "sale borrosa"): los grises del suavizado los vuelve puntitos el
+  // driver. Se lleva el tiquete a los puntos reales del cabezal (8 por mm a 203 ppp), a blanco y negro puro (mismo
+  // umbral del Bluetooth) y con un punto más de grosor a la derecha (como la impresión directa del PC).
+  function nitidoParaTermica(cv, mm){
+    var w=Math.round(mm*8), h=Math.max(1, Math.round(cv.height*w/cv.width));
+    var out=document.createElement("canvas"); out.width=w; out.height=h;
+    var g=out.getContext("2d"); g.fillStyle="#fff"; g.fillRect(0,0,w,h);
+    g.imageSmoothingEnabled=true; g.imageSmoothingQuality="high"; g.drawImage(cv,0,0,w,h);
+    var im=g.getImageData(0,0,w,h), d=im.data, negro=new Uint8Array(w*h);
+    for(var i=0,k=0;k<w*h;i+=4,k++) negro[k] = (0.299*d[i]+0.587*d[i+1]+0.114*d[i+2]) < 165 ? 1 : 0;
+    for(var y=0;y<h;y++) for(var x=0;x<w;x++){
+      var q=y*w+x, v = negro[q] || (x>0 && negro[q-1]) ? 0 : 255, j=q*4;
+      d[j]=d[j+1]=d[j+2]=v; d[j+3]=255;
+    }
+    g.putImageData(im,0,0);
+    return out;
+  }
   function imprimirEnPc(cv, nombre){
-    var c=cfgImpresora(), mm=c.anchoPc, url=cv.toDataURL("image/png");
+    var c=cfgImpresora(), mm=c.anchoPc, url=nitidoParaTermica(cv, mm).toDataURL("image/png");
     var f=document.createElement("iframe"); f.setAttribute("aria-hidden","true"); f.title="Imprimir";
     f.style.cssText="position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden";
     document.body.appendChild(f);
@@ -2454,7 +2471,7 @@
     d.open();
     d.write('<!doctype html><html><head><meta charset="utf-8"><title>'+esc(nombre.replace(/\.png$/i,""))+'</title><style>'
       +'@page{margin:0}html,body{margin:0;padding:0;background:#fff}'
-      +'img{display:block;width:'+mm+'mm;height:auto;margin:0 auto;position:relative;left:'+c.correrPc+'mm}</style></head>'
+      +'img{display:block;width:'+mm+'mm;height:auto;margin:0 auto;position:relative;left:'+c.correrPc+'mm;image-rendering:crisp-edges;image-rendering:pixelated}</style></head>'
       +'<body><img alt="" src="'+url+'"></body></html>');
     d.close();
     return new Promise(function(ok){
