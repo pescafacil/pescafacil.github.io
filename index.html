@@ -1293,10 +1293,17 @@
     var nom=c ? c.nombre : d.cliente_nuevo ? String(d.cliente_nuevo.nombre||"").toUpperCase() : "";
     var dc=null; if(nom){ dc={ nombre:nom }; if(c) Object.keys(c.extra||{}).forEach(function(k){ dc[k]=c.extra[k]; }); }
     var tot=totalLineas(d.lineas), despues=c ? Number((c.extra||{}).saldo||0)+Number(delta||0) : 0;
-    return { ventaId:"celular", numLab:"Venta", numVal:"del celular", num:"COMPROBANTE DE VENTA", titulo:d.detalle||"", fecha:new Date(sol.creado),
+    return { solPend: sol, ventaId:"celular", numLab:"Venta", numVal:"del celular", num:"COMPROBANTE DE VENTA", titulo:d.detalle||"", fecha:new Date(sol.creado),
       pago: d.pago==="credito" ? "Crédito" : "Contado", cliente: nom||"CONTADO", datosCliente:dc, total:tot,
       lineas:(d.lineas||[]).map(function(l){ return { producto:nomProdPend(cat,l), kilos:Number(l.kilos), precio:precioTxt(l.precio,l.tipo_precio), valor:subtotalVenta(l.kilos,l.precio,l.tipo_precio) }; }),
       saldo:(d.pago==="credito" && c) ? { antes: despues-tot, despues: despues } : null };
+  }
+  // Lo que cambió la cuenta del cliente de una venta en camino hasta ella (incluida): abonos y ventas que van antes.
+  function deltaHasta(sol){
+    var d=datosPend(sol), id=Number(d.cliente_id); if(!id) return 0;
+    var todas=((state.cache["pend_"+state.negocioId]||{}).d||[]).filter(function(x){ return String(x.creado)<=String(sol.creado); });
+    if(!todas.some(function(x){ return Number(x.id)===Number(sol.id); })) todas.push(sol);
+    return Number((efectoClientes(todas, state.cache.transCat||{})[id]||{}).delta||0);
   }
   var AVISO_PEND="⏳ Hecho desde el celular: el computador todavía no lo registra (lo hace cuando se prenda y sincronice). Ya lo puedes imprimir o enviar así.";
   // Transacciones del día + lo pendiente: filas nuevas arriba, ventas corregidas reemplazadas, anuladas tachadas.
@@ -1560,7 +1567,7 @@
       tr.onclick=function(){ var v=Number(tr.dataset.v); abrirFactura(v, todas.filter(function(x){ return x.tipo==="Venta" && ventaDeRef(x.ref)===v; })); };
     });
     Array.prototype.forEach.call(host.querySelectorAll("tr.vps"), function(tr){
-      tr.onclick=function(){ var id=Number(tr.dataset.s), r=todas.filter(function(x){ return x.pend && x.sol && Number(x.sol.id)===id; })[0]; if(r) abrirFacturaArmada(facDeVentaPend(r.sol, state.cache.transCat||{}, 0), { aviso:AVISO_PEND }); };
+      tr.onclick=function(){ var id=Number(tr.dataset.s), r=todas.filter(function(x){ return x.pend && x.sol && Number(x.sol.id)===id; })[0]; if(r) abrirFacturaArmada(facDeVentaPend(r.sol, state.cache.transCat||{}, deltaHasta(r.sol)), { aviso:AVISO_PEND }); };
     });
     Array.prototype.forEach.call(host.querySelectorAll("tr.vpp"), function(tr){
       tr.onclick=function(){ var p=Number(tr.dataset.p); var r=todas.filter(function(x){ return x.tipo==="Pago Proveedor" && pagoDeRef(x.ref)===p; })[0]; if(r) abrirEditarPago(p, r); };
@@ -1969,7 +1976,7 @@
       if(hayMas) el("verTodo").onclick=function(){ verCliente(c, true); };
       Array.prototype.forEach.call(host.querySelectorAll(".eci.vta"), function(d){ d.onclick=function(){ abrirFactura(Number(d.dataset.v), null); }; });
       Array.prototype.forEach.call(host.querySelectorAll(".eci.vps"), function(d){
-        d.onclick=function(){ var x=pendCli.filter(function(p){ return Number(p.id)===Number(d.dataset.s); })[0]; if(x) abrirFacturaArmada(facDeVentaPend(x, catCli, efC.delta), { aviso:AVISO_PEND }); };
+        d.onclick=function(){ var x=pendCli.filter(function(p){ return Number(p.id)===Number(d.dataset.s); })[0]; if(x) abrirFacturaArmada(facDeVentaPend(x, catCli, efC.delta), { aviso:AVISO_PEND, alCancelar: function(){ verCliente(c); } }); };
       });
       state.cache.cliente={c:c, movs:movs, saldoAnterior: hayMas?saldoAnterior:null};
     });
@@ -2141,12 +2148,14 @@
           +'<button class="'+(puedeCompartir?'sec2':'prim')+'" id="facDown">⬇️ Descargar</button>'
           +'<button class="sec2" id="facClose">✕ Cerrar</button></div>'
           +(opc.editable && fac.ventaId && esDueno() ? '<div class="fac-bar"><button class="sec2" id="facEdit">✏️ Corregir factura</button><button class="sec2 fac-anular" id="facAnular">🚫 Anular venta</button></div>' : '')
-          +(opc.aviso?'<div class="fac-aviso">'+esc(opc.aviso)+'</div>':'')
+          +(fac.solPend ? '<div class="fac-bar"><button class="sec2 fac-anular" id="facCancelar">🚫 Cancelar esta venta</button></div>' : '')
+          +(opc.aviso?'<div class="fac-aviso">'+esc(opc.aviso)+(fac.solPend?' Si quedó mal, cancélala y hazla de nuevo.':'')+'</div>':'')
           +'<img class="fac-img" alt="Factura" src="'+cv.toDataURL("image/png")+'">';
         el("facClose").onclick=cerrar;
         el("facPrint").onclick=function(){ imprimirCanvas(actual, nombreArchivoFactura(fac)); };
         el("facCfg").onclick=function(){ abrirCfgImpresora(); };
         if(el("facEdit")){ el("facEdit").onclick=function(){ abrirCorregirFactura(fac, cerrar); }; el("facAnular").onclick=function(){ anularVentaCel(fac, cerrar); }; }
+        if(el("facCancelar")) el("facCancelar").onclick=function(){ cancelarPendiente(fac.solPend, "la venta de "+(fac.cliente||"contado")+" por "+money(fac.total), function(){ cerrar(); if(opc.alCancelar) opc.alCancelar(); }); };
         if(fac.saldo){ el("facCon").onclick=function(){ conSaldo=true; pintar(); }; el("facSin").onclick=function(){ conSaldo=false; pintar(); }; }
         el("facDown").onclick=function(){
           var a=document.createElement("a"); a.href=actual.toDataURL("image/png"); a.download=nombreArchivoFactura(fac);
@@ -4187,13 +4196,19 @@
     var host=sec("vext"); host.innerHTML='<div class="loading">Cargando…</div>';
     Promise.all([
       cargarCatalogo(),
-      sb.from("solicitud_movil").select("id,creado,resumen,estado,error").eq("negocio_id", state.negocioId).eq("tipo","venta").order("id",{ascending:false}).limit(15)
+      sb.from("solicitud_movil").select("id,creado,resumen,estado,error").eq("negocio_id", state.negocioId).eq("tipo","venta").order("id",{ascending:false}).limit(15),
+      cargarPendientes()
     ]).then(function(r){
       if(state.section!=="vext") return;
-      pintarVentaExterna(r[0], (r[1]&&r[1].data)||[]);
+      pintarVentaExterna(r[0], (r[1]&&r[1].data)||[], r[2]||[]);
     });
   }
-  function pintarVentaExterna(cat, enviados){
+  function pintarVentaExterna(cat, enviados, pend){
+    // 14/12/2026 (pedido del dueño: "le metí el pago y al hacerle otra factura seguía saliendo el saldo anterior"): lo que
+    // debe el cliente cuenta también lo que va en camino al computador (abonos, ventas, devoluciones y correcciones).
+    var efV=efectoClientes(pend||[], cat);
+    function debeHoy(c){ return c ? Number((c.extra&&c.extra.saldo)||0) + Number((efV[Number(c.id)]||{}).delta||0) : 0; }
+    function enCamino(c){ return c && (efV[Number(c.id)]||{}).n ? " <small>(con lo que va en camino)</small>" : ""; }
     var host=sec("vext");
     if(!cat.producto.length){
       host.innerHTML='<div class="sechead"><h2 class="sec">Venta externa</h2></div><div class="empty">Todavía no hay productos en la nube. Abre el programa en el computador (con la versión nueva) y espera unos minutos.</div>';
@@ -4265,7 +4280,7 @@
       el("vSalBox").hidden = !t;   // el saldo solo aplica a crédito (con cliente)
       el("vCliNuevoBox").hidden = !(t && !c);
       el("vContadoBox").hidden = !!t;
-      el("vCliInfo").innerHTML = !t ? "💵 Sin cliente: venta de contado." : "💳 Con cliente: queda a crédito. "+(c ? ("Debe hoy "+money((c.extra&&c.extra.saldo)||0)) : '<span class="nuevo-tag">➕ Cliente nuevo: se crea al registrar la venta</span>');
+      el("vCliInfo").innerHTML = !t ? "💵 Sin cliente: venta de contado." : "💳 Con cliente: queda a crédito. "+(c ? ("Debe hoy "+money(debeHoy(c))+enCamino(c)) : '<span class="nuevo-tag">➕ Cliente nuevo: se crea al registrar la venta</span>');
     }
     function total(){
       var tot=0;
@@ -4368,7 +4383,7 @@
         delete state.cache["cat_"+state.negocioId]; olvidarPendientes();
         loadVentaExterna();
         // Tiquete para imprimir ya mismo con la impresora del celular (aún sin número: el PC se lo pone).
-        var saldoCli = c && c.extra ? Number(c.extra.saldo||0) : 0;
+        var saldoCli = debeHoy(c);
         var datosCli = null;
         if(t){ datosCli={ nombre: c ? c.nombre : t.toUpperCase() }; if(c && c.extra) Object.keys(c.extra).forEach(function(k){ datosCli[k]=c.extra[k]; }); }
         var facCel={ ventaId:"celular", numLab:"Venta", numVal:"del celular", num:"COMPROBANTE DE VENTA", titulo:detTxt,
@@ -7250,6 +7265,23 @@
   function requiere1488(fn){
     if(!esDueno()){ say("Esto solo lo puede hacer la cuenta del dueño."); return; }
     cargarCatalogo().then(function(){ if(ACC_1488) fn(); else say("Para esto el computador necesita la versión 1.4.88 (actualízalo y sincroniza)."); });
+  }
+  // ===== 🚫 CANCELAR LO QUE TODAVÍA NO LLEGA AL COMPUTADOR (14/12/2026, pedido del dueño) =====
+  // Una venta hecha desde el celular con el computador principal apagado no tiene número: la factura salía sin
+  // Corregir ni Anular ("hice mal una factura y no me deja borrarla"). Mientras el computador no la tenga, el dueño
+  // (o quien la hizo) la CANCELA en la nube (función cancelar_solicitud): el computador, al recibirla, no la registra
+  // y la deja Rechazada en su Auditoría. Para corregirla: se cancela y se hace de nuevo.
+  function cancelarPendiente(sol, etiqueta, alTerminar){
+    if(!sol || !sol.id) return;
+    if(!confirm("¿CANCELAR "+etiqueta+"?\n\nTodavía no ha llegado al computador: no se va a registrar (ni inventario, ni caja, ni cartera). Si estaba mal, después la haces de nuevo.\n\nNo se puede deshacer.")) return;
+    sb.rpc("cancelar_solicitud", { p_id: Number(sol.id) }).then(function(r){
+      if(r.error){ say("No se pudo cancelar: "+r.error.message); return; }
+      if(r.data!=="ok"){ say(String(r.data||"No se pudo cancelar")); return; }
+      olvidarPendientes();
+      say("🚫 Cancelada: el computador no la va a registrar.");
+      if(alTerminar) alTerminar();
+      if(state.section==="trans") loadTrans();
+    }, function(e){ say("No se pudo cancelar: "+(e && e.message || e)); });
   }
 })();
 </script>
