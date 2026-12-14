@@ -275,6 +275,10 @@
       <a href="#contador"><span class="num">29</span> Informes para el contador</a>
       <a href="#empresas"><span class="num">30</span> Varias empresas del mismo dueño</a>
       <a href="#equipo"><span class="num">31</span> Revisar este equipo</a>
+      <a href="#prestamo-plata"><span class="num">32</span> Préstamos con unidad y de plata</a>
+      <a href="#por-pagar"><span class="num">33</span> Fletes y gastos por pagar</a>
+      <a href="#viajes-extra"><span class="num">34</span> Viajes: tipo, reactivar y paso</a>
+      <a href="#imprimir"><span class="num">35</span> Imprimir: hoja, tiquete y formato</a>
       <div class="navlabel">Bueno saber</div>
       <a href="#reglas"><span class="num">★</span> Reglas de oro</a>
       <a href="#celular"><span class="num">📱</span> El negocio en el celular</a>
@@ -293,7 +297,7 @@
         <div class="kicker">Manual de uso</div>
         <h1>PescaFácil, de principio a fin</h1>
         <p>Cómo atender el mostrador todos los días y para qué sirve cada una de las pantallas del sistema. Todo explicado sin tecnicismos.</p>
-        <div class="meta"><span>Versión 1.4.81</span><span>25 pantallas</span><span>6 secciones</span><span>Atajos F2 – F12</span><span>Con tablero en el celular</span><span>Facturación electrónica DIAN</span></div>
+        <div class="meta"><span>Versión 1.4.87</span><span>25 pantallas</span><span>6 secciones</span><span>Atajos F2 – F12</span><span>Con tablero en el celular</span><span>Facturación electrónica DIAN</span></div>
       </div>
 
       <!-- 1 -->
@@ -898,6 +902,7 @@
         <div class="steps">
           <div class="step"><div><h4>Proveedor, valor y fecha</h4><p>Escoja el proveedor (se ve lo que se le debe), el valor y la FECHA (hoy de entrada; con una fecha pasada el pago cae en el cierre de ese día).</p></div></div>
           <div class="step"><div><h4>Caja</h4><p>Efectivo, Nequi, Transferencia, Daviplata o <b>🏦 Consignación</b>. Con <b>“💵 Sale de la caja”</b> marcado, el pago sale de esa caja y aparece solo en los <b>PAGOS</b> del cierre; desmarcado, solo baja la cuenta del proveedor (se pagó por fuera).</p></div></div>
+          <div class="step"><div><h4>📄 Retención en la fuente</h4><p>Si se le retiene, marque la casilla y escriba el % (2,5 de entrada) o el valor: la cuenta del proveedor baja completa y de la caja sale solo lo que se le entrega (el resto es para la DIAN). En la lista CAJA también está <b>🔄 Cruce de cuentas</b>.</p></div></div>
           <div class="step"><div><h4>Comprobante</h4><p>Se imprime con el saldo que le queda al proveedor. Se puede corregir o anular desde Transacciones (fila “Pago Proveedor”) o desde el estado de cuenta del proveedor.</p></div></div>
         </div>
         <h3 class="sub">Cruce de cuentas — botón 🔄 dentro del pago</h3>
@@ -935,7 +940,8 @@
           <li><b>Préstamo (F8):</b> a un cliente o a un proveedor, “yo presté” o “me prestaron”, con fecha. El stock se mueve al crearlo.</li>
           <li><b>⚖️ Abonar kilos:</b> el contacto devuelve parte; escoge producto y cantidad (o “Todos”) y ve el saldo final antes de guardar. Imprime comprobante con lo que le queda de cada producto.</li>
           <li><b>Devolución con kilos distintos:</b> si debían 150 y devuelven 200, la diferencia queda como un préstamo nuevo al revés; si devuelven 30, queda pendiente el resto.</li>
-          <li><b>Facturar</b> (solo lo que yo presté a un cliente): se vuelve venta a crédito, con la fecha de hoy o la del préstamo. <b>Comprar</b> (lo que me prestaron): se le carga al proveedor o se le descuenta al cliente.</li>
+          <li><b>Facturar</b> (solo lo que yo presté a un cliente): se vuelve venta a crédito, con la fecha de hoy o la del préstamo. <b>Comprar</b> (lo que me prestaron): se le carga al proveedor o se le descuenta al cliente. Si el préstamo quedó a nombre de un <b>cliente</b> que también es <b>proveedor</b>, en la ventana de comprar se escoge <b>“Cuenta del PROVEEDOR”</b> (sale escogido el vinculado o el del mismo nombre) y la compra queda en su estado de cuenta.</li>
+          <li>Al guardar un préstamo, la pantalla abre ese contacto con el préstamo ya escogido, listo para Facturar o Comprar.</li>
           <li><b>Corregir uno ya resuelto:</b> “Editar” ofrece devolverlo a Pendiente (deshace la devolución, la factura o la compra) y corregirlo.</li>
           <li><b>🐟 Por producto:</b> el saldo de todo el patio por especie y quién lo tiene.</li>
         </ul>
@@ -953,6 +959,8 @@
           <li><b>Suma de lo seleccionado:</b> seleccione varias filas y abajo sale “3 filas · 8,8 kg · $25.764”.</li>
           <li><b>Tarjetas grandes, chicas o quitarlas:</b> el botón de abajo va pasando de tarjetas grandes → una franja chica → <b>sin tarjetas</b> (más espacio para la lista). Se recuerda para la próxima vez.</li>
           <li><b>Ocultar filtros:</b> deja solo la tabla en pantalla.</li>
+          <li><b>↔️ Ajustar:</b> reparte el ancho de la pantalla entre las columnas para que números, fechas y valores se vean completos; <b>💾 Ancho</b> lo deja guardado. Columnas QUIÉN (quién lo hizo), unidad junto a los kilos y, con facturación electrónica, ELECTRÓNICA y ESTADO DIAN.</li>
+          <li><b>Volver sin perder nada:</b> al ir a otra pantalla y regresar, Transacciones conserva el día y los filtros (también los ⭐ filtros guardados de cada columna).</li>
           <li><b>Editar cualquier cosa:</b> venta (se puede quitar una sola pesada), abono, gasto, devolución, pago, ingreso y préstamo. Todas las ventanas de edición traen la <b>FECHA</b>: cambiarla pasa el registro (y su plata) a la caja y al cierre de ese día. Al cambiar el producto de una línea se pone solo su precio de venta. La corrección queda en Auditoría con cómo estaba y cómo quedó.</li>
           <li><b>↩️ Revertir una anulación:</b> sobre una venta o un abono anulado por error, el botón Anular cambia a <b>Revertir</b> y lo devuelve con su stock, caja y cartera. No se puede si se anuló por una corrección o si tiene nota crédito electrónica.</li>
           <li><b>🎫 Tiquetes por cobrar:</b> los que imprime un punto de venta salen como “Por cobrar” hasta que la caja los cobra (ver el manual de venta táctil).</li>
@@ -1172,6 +1180,64 @@
         <div class="tip"><span class="ic">💬</span><p>Si soporte se lo pide, use <b>💾 Guardar para enviar</b> y mándele el archivo.</p></div>
       </section>
 
+<!-- 32 prestamo de plata -->
+      <section class="chapter" id="prestamo-plata">
+        <span class="ctag"><i>32</i> Novedades</span>
+        <h2>Préstamos con unidad y préstamo de plata</h2>
+        <h3 class="sub">Préstamo de mercancía en arrobas, libras, cajas…</h3>
+        <p>En el préstamo (<kbd>F8</kbd>) la CANTIDAD lleva su unidad: kilo, arroba, libra, caja o unidad (arranca en la del producto) y al lado dice a cuántos kilos equivale (“4 @ = 50 kg”). Los saldos, el historial, los tiquetes y Transacciones la muestran así.</p>
+        <h3 class="sub">💵 Préstamo de plata — Acciones rápidas</h3>
+        <p>Para cuando le presta plata a un empleado o a un cliente: “le presto $200.000 a José”.</p>
+        <div class="steps">
+          <div class="step"><div><h4>Persona</h4><p>Es un CLIENTE (si no existe, ➕ Nuevo). También desde el botón “💵 Prestar PLATA” del préstamo.</p></div></div>
+          <div class="step"><div><h4>Valor, caja y fecha</h4><p>Sale de la caja escogida y va a los PAGOS del cierre de ese día. “Por fuera” no toca la caja.</p></div></div>
+          <div class="step"><div><h4>Queda en su cartera</h4><p>Se suma a lo que debe y sale en su estado de cuenta como PRÉSTAMO. Se paga con <b>abonos normales</b> (<kbd>F3</kbd>).</p></div></div>
+        </div>
+        <div class="tip"><span class="ic">📈</span><p>No es un gasto: no baja la utilidad del negocio. Se corrige o anula desde Transacciones (fila “💵 Préstamo $”).</p></div>
+      </section>
+
+      <!-- 33 por pagar -->
+      <section class="chapter" id="por-pagar">
+        <span class="ctag"><i>33</i> Novedades</span>
+        <h2>Fletes y gastos por pagar, categorías y estado de resultados</h2>
+        <p>Lo que se debe <b>que no es mercancía</b> (un flete, el arriendo, los servicios) se lleva en <b>Cartera → Proveedores → pestaña 🧾 Fletes y gastos</b> (o Cartera → Gastos por pagar).</p>
+        <ul class="fns" style="--mc:#C0392B">
+          <li><b>Nueva cuenta:</b> a quién se le debe, concepto, valor, fecha, vence, N° de la factura, tipo de gasto y viaje. El gasto cuenta el día de la cuenta (en los gastos y en el balance del viaje) sin sacar plata.</li>
+          <li><b>💵 Abonar:</b> a una cuenta o repartido desde la que vence primero. El abono sale de la caja escogida y va a PAGOS del cierre.</li>
+          <li><b>Avisos:</b> al entrar, el programa avisa las cuentas vencidas y las que vencen en los próximos días.</li>
+          <li><b>🏷️ Categorías de gastos:</b> Nómina, Servicios públicos, Arrendamiento, Transporte y fletes (con Fletes, Combustible, Peajes…), Hielo y frío y más. Se crean, se renombran y se ordenan. Cada una tiene sus PALABRAS: un gasto se clasifica solo por lo que dice el concepto (“Flete Juan” → Fletes). En <kbd>F9</kbd> está el TIPO DE GASTO.</li>
+        </ul>
+        <h3 class="sub">📈 Estado de resultados y balance — Reportes</h3>
+        <p>Por mes, por año o un rango, y comparado con el período anterior: ventas − costo = utilidad bruta − gastos por categoría = <b>utilidad neta</b>; y el balance: cajas, cartera, inventario al costo, lo que se debe y el patrimonio. Doble clic en una categoría muestra sus gastos uno por uno y deja pasarlos a otra. Sale en Excel con la forma que usan los contadores.</p>
+        <div class="note"><span class="ic">📱</span><p>Desde el celular también se abona, se crea una cuenta nueva, se crea una categoría y se escoge el tipo de gasto (ver el Manual del celular).</p></div>
+      </section>
+
+      <!-- 34 viajes -->
+      <section class="chapter" id="viajes-extra">
+        <span class="ctag"><i>34</i> Novedades</span>
+        <h2>Viajes: tipo, reactivar y paso de inventario</h2>
+        <ul class="fns" style="--mc:#3B82F6">
+          <li><b>Pantalla de Viajes:</b> filtros Todos / 🛒 Compra / 💼 Comisión / 🔁 Paso, buscador, color por tipo, una barra de cuánto queda y la ficha del viaje elegido.</li>
+          <li><b>✏️ Editar:</b> el CÓDIGO y la REFERENCIA, y también el <b>TIPO</b>, el <b>PROVEEDOR</b> y el <b>% de comisión</b> de un viaje que se creó mal. Antes de guardar muestra cómo queda la cuenta de cada proveedor. Si el código lo tiene otro viaje, ofrece intercambiarlo.</li>
+          <li><b>🔓 Reactivar:</b> “Ver cerrados”, escoja el viaje y el botón Cerrar cambia a Reactivar: vuelve a salir para vender e ingresar.</li>
+          <li><b>PASO INVENTARIO:</b> tercer tipo de viaje para pasar mercancía de un mes a otro: tiene costo pero no es compra (no carga a ningún proveedor ni saca plata).</li>
+        </ul>
+      </section>
+
+      <!-- 35 imprimir -->
+      <section class="chapter" id="imprimir">
+        <span class="ctag"><i>35</i> Novedades</span>
+        <h2>Imprimir: hoja carta, tiquete y formato</h2>
+        <ul class="fns" style="--mc:#8B5CF6">
+          <li><b>Estado de cuenta en HOJA:</b> en la ventana 📄 del cliente, “📄 En hoja” (carta o media carta, con o sin encabezado para hojas con membrete). La impresora de hojas se escoge aparte de la del tiquete (Configuración → Factura e impresora).</li>
+          <li><b>⚙️ Formato del estado de cuenta:</b> columna SALDO, kilos comprados, pesadas, forma de pago de los abonos, encabezado y saldo final arriba.</li>
+          <li><b>Ancho automático:</b> el tiquete se ajusta solo al ancho que imprime la impresora (en las Neotek / Xprinter de 80 mm imprime un poco más angosto para que no se corte).</li>
+          <li><b>Imprimir DIRECTO:</b> para térmicas de 80 mm que cortan o descuadran con el driver de Windows: Configuración → Factura e impresora → “Imprimir DIRECTO”. Si la impresora no lo recibe, imprime por el driver como siempre. Así el <b>logo</b> sale con tramado (puntitos), nítido aunque tenga grises.</li>
+          <li><b>💵 Cajón monedero:</b> Configuración → Factura e impresora → “Abrir el CAJÓN monedero con cada factura de contado” (el cajón va conectado a la impresora del tiquete; “Probar cajón” lo abre para revisar). Funciona con o sin “Imprimir DIRECTO”.</li>
+          <li><b>Siempre en formato colombiano:</b> lo impreso sale con punto de miles y coma decimal ($11.000 · 1,1 kg · 14/12/2026) aunque Windows esté configurado en otro país.</li>
+        </ul>
+      </section>
+
       <hr class="sep">
 
       <!-- REGLAS -->
@@ -1215,8 +1281,9 @@
           <li><b>🔔 Avisos:</b> de abonos, cierres, solicitudes e inventario bajo, <b>aunque la página esté cerrada</b>.</li>
           <li><b>🧮 Cierre de caja, 📷 foto de la factura del proveedor, 📊 gráficas y 💬 cobro por WhatsApp.</b></li>
           <li><b>📱 Accesos:</b> el dueño crea cuentas para sus empleados y escoge qué ve y qué puede hacer cada uno.</li>
+          <li><b>✏️ Corregir y anular todo:</b> el dueño corrige o anula desde el celular ventas, abonos, gastos, devoluciones, ingresos, pagos, préstamos y los datos de clientes y proveedores; también fletes y gastos por pagar, estado de resultados y viajes.</li>
         </ul>
-        <div class="tip"><span class="ic">📘</span><p>Vender, abonar, registrar gastos, devoluciones, préstamos e ingresos, pagar proveedores y corregir facturas desde el celular — todo eso está paso a paso en el <b>Manual del celular</b> (Gestión → Soporte → Manuales).</p></div>
+        <div class="tip"><span class="ic">📘</span><p>Vender, abonar, registrar gastos, devoluciones, préstamos e ingresos, pagar proveedores y corregir o anular lo que sea desde el celular — todo eso está paso a paso en el <b>Manual del celular</b> (Gestión → Soporte → Manuales).</p></div>
         <div class="note"><span class="ic">🔒</span><p>Cada negocio ve <b>solo lo suyo</b>. Las contraseñas nunca viajan escritas, y el computador solo sube lo que cambió, así gasta muy pocos datos.</p></div>
               <figure class="anim"><svg viewBox="0 0 900 320" role="img" aria-label="El computador sube los datos a la nube y el celular manda ventas y abonos">
   <g transform="translate(140,150)"><rect x="-46" y="-34" width="92" height="60" rx="7" fill="#0f172a"/><rect x="-40" y="-28" width="80" height="48" rx="3" fill="#2563eb"/>
@@ -1357,7 +1424,7 @@
         <div class="note" style="margin-top:24px"><span class="ic">🔎</span><p>En el menú de la izquierda hay un <b>buscador</b>: escriba “caja”, “prov”… y <kbd>Enter</kbd> abre la pantalla. Dentro del tablero: <kbd>F5</kbd> actualiza, <kbd>Supr</kbd> anula, <kbd>Ctrl</kbd>+<kbd>F</kbd> busca por cliente, <kbd>Ctrl</kbd>+<kbd>E</kbd> exporta a Excel. En las ventanas, <kbd>Enter</kbd> pasa al siguiente campo y en el último guarda; <kbd>F1</kbd> abre el buscador.</p></div>
       </section>
 
-      <footer>🐟 PescaFácil · Manual de uso · versión 1.4.81 — desarrollado por Kevin Ortiz</footer>
+      <footer>🐟 PescaFácil · Manual de uso · versión 1.4.87 — desarrollado por Kevin Ortiz</footer>
     </div>
   </main>
 </div>

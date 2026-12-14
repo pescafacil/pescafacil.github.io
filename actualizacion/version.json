@@ -1,11 +1,11 @@
 {
-    "version":  "1.4.87",
-    "url":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.87/PescaFacil-Actualizacion-1.4.87.exe",
-    "sha256":  "4570893018d2caac1552a8a898cbf7819bf669e4c8cf346bfe5594595de61278",
-    "url_carni":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.87/CarniFacil-Actualizacion-1.4.87.exe",
-    "sha256_carni":  "1e9eb18b4db56e36bc19c641645dd5a4f1415bb64993457b1c064af853464334",
-    "url_pollo":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.87/PolloFacil-Actualizacion-1.4.87.exe",
-    "sha256_pollo":  "c3616a3cb6b186ab66f774117295584e54ebcf031edfbc141b04bccee912a17a",
-    "notas":  "Si PescaFácil se cierra solo, ahora se sabe por qué: el reporte de soporte incluye los cierres que anota Windows.",
-    "fecha":  "2026-12-12"
+    "version":  "1.4.88",
+    "url":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.88/PescaFacil-Actualizacion-1.4.88.exe",
+    "sha256":  "d4ad45766a4f4822a79a4ed85d3a57da5863026149c75e85c31cec84abaa8bfe",
+    "url_carni":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.88/CarniFacil-Actualizacion-1.4.88.exe",
+    "sha256_carni":  "02d9b292428816501709570a660572fa219ac03349a158eba8916e1caa51dd83",
+    "url_pollo":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.88/PolloFacil-Actualizacion-1.4.88.exe",
+    "sha256_pollo":  "41925956fcc3bca36cc664fcfa8302993b28c964157c8898481ee18c73e9b7d9",
+    "notas":  "Facturas y tiquetes siempre en formato colombiano. Préstamos: al guardar uno queda escogido con Facturar/Comprar listos, y un préstamo de un cliente se puede comprar a la cuenta de su proveedor. Ingreso de efectivo en Transacciones. Impresión directa con logo más nítido y cajón monedero. Celular: trabaja sin el computador (sin señal, cierre, resumen y préstamos con lo que va en camino), factura electrónica con Siigo aunque el PC esté apagado, fletes y gastos por pagar, categorías y corregir productos.",
+    "fecha":  "2026-12-14"
 }
