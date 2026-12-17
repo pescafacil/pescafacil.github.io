@@ -234,6 +234,10 @@
   .tfil::-webkit-scrollbar{display:none}
   .tchip{appearance:none; white-space:nowrap; border:1px solid var(--chip-line); background:var(--chip); color:var(--muted); border-radius:999px; padding:6px 11px; font-size:.76rem; font-weight:700; font-family:inherit; cursor:pointer}
   .tchip.on{background:var(--ocean); border-color:var(--ocean); color:#fff}
+  .trango{margin:10px 0 4px}
+  .trango-f{display:flex; gap:10px; margin:4px 0 10px; flex-wrap:wrap}
+  .trango-f label{display:flex; flex-direction:column; gap:3px; font-size:.72rem; font-weight:700; color:var(--muted)}
+  .trango-f input{border:1px solid var(--chip-line); background:var(--surface); color:var(--ink); border-radius:10px; padding:8px 10px; font-size:.9rem; font-family:inherit}
   .tbus{width:100%; border:1px solid var(--chip-line); background:var(--surface); color:var(--ink); border-radius:11px; padding:10px 12px; font-size:.9rem; font-family:inherit}
   table.ttx{font-size:.8rem; white-space:nowrap}
   table.ttx thead th{background:#1e293b; color:#fff; text-align:left}
@@ -998,9 +1002,11 @@
 
   // ----- Barra de fecha -----
   function updateDay(){ el("day").textContent = dayLabel(state.fecha); }
-  el("prev").onclick=function(){ var d=parseISO(state.fecha); d.setDate(d.getDate()-1); state.fecha=iso(d); updateDay(); render(true); };
-  el("next").onclick=function(){ var d=parseISO(state.fecha); d.setDate(d.getDate()+1); state.fecha=iso(d); updateDay(); render(true); };
-  el("hoy").onclick=function(){ state.fecha=isoToday(); updateDay(); render(true); };
+  // 17/12/2026: en Transacciones, ◀ ▶ HOY vuelven de un rango de fechas a un solo día
+  function salirRangoTrans(){ if(state.section==="trans" && state.transRango){ state.transRango=null; state.transPintada=null; } }
+  el("prev").onclick=function(){ salirRangoTrans(); var d=parseISO(state.fecha); d.setDate(d.getDate()-1); state.fecha=iso(d); updateDay(); render(true); };
+  el("next").onclick=function(){ salirRangoTrans(); var d=parseISO(state.fecha); d.setDate(d.getDate()+1); state.fecha=iso(d); updateDay(); render(true); };
+  el("hoy").onclick=function(){ salirRangoTrans(); state.fecha=isoToday(); updateDay(); render(true); };
 
   // ----- Chips -----
   // Ir a una sección como si se tocara su botón (atajos).
@@ -1486,7 +1492,48 @@
   // INSTANTE de la memoria y se actualiza por detrás; uno nuevo deja lo de antes atenuado mientras llega; la recarga
   // del mismo día no se nota (y conserva el desplazamiento). Los filtros (tipo, buscar, columnas) siguen como estaban.
   // Además se trae de una vez el día anterior para que ◀ sea inmediato.
+  // 17/12/2026 (pedido del dueño): RANGO DE FECHAS en Transacciones. "📆 Rango" trae todo lo de DESDE a HASTA (de a 1000
+  // filas) y le suma lo que va en camino de cada día con la misma regla del día (conPendientes). Tocar ◀ ▶ HOY vuelve a un día.
+  function diasEntre(d,h){ var out=[], x=parseISO(d), fin=parseISO(h); while(x<=fin && out.length<400){ out.push(iso(x)); x.setDate(x.getDate()+1); } return out; }
+  function traerTransRango(d,h){
+    var filas=[];
+    function pag(i){
+      return base("transacciones").gte("fecha",d).lte("fecha",h).order("momento",{ascending:false}).range(i,i+999).then(function(r){
+        if(r.error) throw r.error;
+        var x=r.data||[]; filas=filas.concat(x);
+        return (x.length===1000 && i<30000) ? pag(i+1000) : filas;
+      });
+    }
+    return pag(0);
+  }
+  function loadTransRango(forzar){
+    var host=sec("trans"), rg=state.transRango, clave=rg.desde+"|"+rg.hasta;
+    // la recarga automática (cada 30 s) no vuelve a bajar un rango grande a cada rato
+    if(!forzar && state.transRangoClave===clave && Date.now()-(state.transRangoT||0)<60000){ if(!host.querySelector(".tiles")) pintarTrans(); return; }
+    state.transRangoClave=clave; state.transRangoT=Date.now();
+    if(host.querySelector(".tiles")) host.classList.add("recargando"); else host.innerHTML='<div class="loading">Cargando…</div>';
+    Promise.all([traerTransRango(rg.desde, rg.hasta), cargarPendientes(), cargarCatalogo().catch(function(){ return {}; })]).then(function(r){
+      host.classList.remove("recargando");
+      if(state.section!=="trans" || !state.transRango || state.transRango.desde+"|"+state.transRango.hasta!==clave) return;
+      var porDia={}; (r[0]||[]).forEach(function(x){ (porDia[x.fecha]||(porDia[x.fecha]=[])).push(x); });
+      var todas=[];
+      diasEntre(rg.desde, rg.hasta).reverse().forEach(function(dia){ todas=todas.concat(conPendientes(porDia[dia]||[], r[1], r[2]||{}, dia)); });
+      state.cache.transPend=r[1]||[]; state.cache.transCat=r[2]||{};
+      state.cache.trans=todas; state.transPintada=null;
+      var y=window.scrollY; pintarTrans(); try{ window.scrollTo(0,y); }catch(e){}
+    }, function(e){ host.classList.remove("recargando"); state.transRangoT=0; host.innerHTML='<div class="empty">No se pudo traer ese rango: '+esc((e&&e.message)||String(e))+'</div>'; });
+  }
+  function ponerRangoTrans(desde, hasta){
+    if(!desde || !hasta) return;
+    if(desde>hasta){ var t=desde; desde=hasta; hasta=t; }
+    if(diasEntre(desde, hasta).length>=400){ alert("El rango puede ser de hasta 400 días."); return; }
+    state.transRango={ desde:desde, hasta:hasta }; loadTransRango(true);
+  }
+  function fechaCortaTrans(s){ try{ return parseISO(s).toLocaleDateString("es-CO",{day:"numeric",month:"short"}); }catch(e){ return s; } }
+  function textoRangoTrans(rg){ return rg.desde===rg.hasta ? dayLabel(rg.desde) : "del "+fechaCortaTrans(rg.desde)+" al "+fechaCortaTrans(rg.hasta)+" ("+diasEntre(rg.desde, rg.hasta).length+" días)"; }
+
   function loadTrans(){
+    if(state.transRango) return loadTransRango(false);
     var host=sec("trans"), fecha=state.fecha;
     var dias=state.cache.transDia||(state.cache.transDia={});
     var mismo = state.transPintada===fecha && host.querySelector(".tiles");
@@ -1526,7 +1573,8 @@
       else if(r.tipo==="Pago Comisión" || r.tipo==="Pago Proveedor") k.pagosCom+=v;   // PAGOS: a proveedores y de comisión
       else if(r.tipo==="Ingreso efectivo") k.ief+=v;   // entra a la caja (el cierre también lo cuenta)
     });
-    var h='<div class="sechead"><h2 class="sec">Transacciones del día</h2><button class="xls" data-xls="trans">⬇️ Excel</button></div>';
+    var rg=state.transRango;
+    var h='<div class="sechead"><h2 class="sec">'+(rg ? 'Transacciones '+esc(textoRangoTrans(rg)) : 'Transacciones del día')+'</h2><button class="xls" data-xls="trans">⬇️ Excel</button></div>';
     h+='<div class="atajos"><button class="av" id="atVender">🛒 Vender</button><button class="aa" id="atAbonar">💰 Abonar</button>'
       +'<button class="ag" id="atGasto">📤 Gasto</button><button class="ad" id="atDevol">↩️ Devolución</button>'
       +'<button class="ap" id="atPagoProv">🚛 Pagar prov.</button><button class="ac" id="atCompra">📥 Compra</button></div>';
@@ -1539,6 +1587,10 @@
       +'<div class="tile"><div class="lab">📤 Gastos</div><div class="val num" style="color:#b91c1c">'+money(k.gastos)+'</div></div>'
       +(k.pagosCom?'<div class="tile"><div class="lab">💵 Pagos</div><div class="val num" style="color:#0f766e">'+money(k.pagosCom)+'</div></div>':'')
       +'</div>';
+    // 📅 Un día / 📆 Rango de fechas
+    h+='<div class="tfil trango"><button class="tchip'+(rg?'':' on')+'" data-tr="dia">📅 Un día</button><button class="tchip'+(rg?' on':'')+'" data-tr="rango">📆 Rango de fechas</button>'
+      +(rg?'<button class="tchip" data-trq="7">Últimos 7 días</button><button class="tchip" data-trq="mes">Este mes</button><button class="tchip" data-trq="mesant">Mes anterior</button>':'')+'</div>';
+    if(rg) h+='<div class="trango-f"><label>Desde<input type="date" id="trDesde" value="'+esc(rg.desde)+'" max="'+isoToday()+'"></label><label>Hasta<input type="date" id="trHasta" value="'+esc(rg.hasta)+'" max="'+isoToday()+'"></label></div>';
     var nPend=todas.filter(function(r){ return r.pend; }).length;
     if(nPend) h+='<div class="pend-aviso">⏳ <b>'+nPend+'</b> movimiento'+(nPend===1?'':'s')+' hecho'+(nPend===1?'':'s')+' desde el celular que el computador todavía no registra (con borde naranja). Ya cuentan en los totales; el PC los aplica cuando se prenda.</div>';
     // Filtros: tipo + buscar cliente
@@ -1556,13 +1608,13 @@
       if(!pasaFiltrosTrans(r)) return false;
       return true;
     });
-    if(!todas.length){ h+='<div class="empty">No hay transacciones este día.</div>'; }
+    if(!todas.length){ h+='<div class="empty">'+(rg ? 'No hay transacciones en ese rango.' : 'No hay transacciones este día.')+'</div>'; }
     else if(!filas.length){ h+='<div class="empty">Nada con ese filtro.</div>'; }
     else {
       // 1.4.86 (pedido del dueño: "faltan columnas"): N°, unidad junto a los kilos, PAGO = la caja, DETALLE, ESTADO y, con factura
       // electrónica, el documento y su estado DIAN, como Transacciones del PC.
       var conDian = todas.some(function(x){ return x.electronica && x.electronica!=="No"; });
-      h+='<div class="card"><div class="tblwrap"><table class="ttx"><thead><tr><th>N°</th><th>Hora</th>'+thF("Producto")+'<th>Kilos</th><th>Precio</th><th>Valor</th>'+thF("Cliente")+thF("Pago")+thF("Desde")+thF("Quién")+thF("Tipo")+thF("Viaje")+'<th>Detalle</th>'+thF("Estado")+(conDian?thF("Electrónica")+thF("Estado DIAN"):'')+'</tr></thead><tbody>';
+      h+='<div class="card"><div class="tblwrap"><table class="ttx"><thead><tr><th>N°</th><th>'+(rg?'Fecha':'Hora')+'</th>'+thF("Producto")+'<th>Kilos</th><th>Precio</th><th>Valor</th>'+thF("Cliente")+thF("Pago")+thF("Desde")+thF("Quién")+thF("Tipo")+thF("Viaje")+'<th>Detalle</th>'+thF("Estado")+(conDian?thF("Electrónica")+thF("Estado DIAN"):'')+'</tr></thead><tbody>';
       filas.forEach(function(r){
         var delCel = r.tipo==="Venta" && String(r.detalle||"").indexOf("📱 celular")>=0;   // venta externa del celular
         var cls = (r.pend ? "pend " : "")+(r.estado==="Anulada" ? "anul" : r.marcada ? "marc" : r.tipo==="Venta" ? (r.pago==="Crédito" ? "cre" : "con") : r.tipo==="Abono" ? "abo" : r.tipo==="Préstamo" ? "pre"
@@ -1578,7 +1630,7 @@
         var aid = (r.tipo==="Abono" && r.estado!=="Anulada" && esDueno()) ? (abonoDeRef(r.ref) || (r.sol && r.sol.tipo==="abono" && !esDeCola(r.sol) ? "s"+r.sol.id : null)) : null;
         // 14/12/2026: lo demás que va en camino (gasto, devolución, pago, ingreso, préstamo…) se puede CANCELAR
         var xsol = (r.pend && r.sol && !r.pendCorr && !r.pendAnular && r.tipo!=="Venta" && !aid) ? String(r.sol.id) : null;
-        h+='<tr class="'+cls+(vid?' vta" data-v="'+vid:'')+(pid?' vpp" data-p="'+pid:'')+(aid?' vab" data-a="'+aid:'')+(iid?' ving" data-i="'+iid:'')+(psol?' vps" data-s="'+psol:'')+(xsol?' vpx" data-x="'+esc(xsol):'')+(cid?' vcor" data-r="'+esc(cid):'')+'"><td class="tn">'+(r.numero?esc(r.numero):'')+'</td><td>'+(r.pend?'⏳ ':'')+esc(r.hora)+'</td><td class="tp">'+(r.marcada?'🚩 ':'')+(delCel?'📱 ':'')+esc(prod)+(r.pendAnular?' <span class="pend-tag">se anula</span>':r.pendCorr?' <span class="pend-tag">corregida</span>':'')+((vid||psol)?' <span class="fbtn" aria-label="Ver factura">🧾</span>':'')+(pid?' <span class="fbtn" aria-label="Corregir pago">✏️</span>':'')+(aid?' <span class="fbtn" aria-label="Corregir abono">✏️</span>':'')+(iid?' <span class="fbtn" aria-label="Corregir ingreso">✏️</span>':'')+(cid?' <span class="fbtn" aria-label="Corregir">✏️</span>':'')+(r.abCorr?' <span class="pend-tag">corregido</span>':'')+'</td>'
+        h+='<tr class="'+cls+(vid?' vta" data-v="'+vid:'')+(pid?' vpp" data-p="'+pid:'')+(aid?' vab" data-a="'+aid:'')+(iid?' ving" data-i="'+iid:'')+(psol?' vps" data-s="'+psol:'')+(xsol?' vpx" data-x="'+esc(xsol):'')+(cid?' vcor" data-r="'+esc(cid):'')+'"><td class="tn">'+(r.numero?esc(r.numero):'')+'</td><td>'+(r.pend?'⏳ ':'')+(rg?'<b>'+esc(fechaCortaTrans(r.fecha))+'</b> ':'')+esc(r.hora)+'</td><td class="tp">'+(r.marcada?'🚩 ':'')+(delCel?'📱 ':'')+esc(prod)+(r.pendAnular?' <span class="pend-tag">se anula</span>':r.pendCorr?' <span class="pend-tag">corregida</span>':'')+((vid||psol)?' <span class="fbtn" aria-label="Ver factura">🧾</span>':'')+(pid?' <span class="fbtn" aria-label="Corregir pago">✏️</span>':'')+(aid?' <span class="fbtn" aria-label="Corregir abono">✏️</span>':'')+(iid?' <span class="fbtn" aria-label="Corregir ingreso">✏️</span>':'')+(cid?' <span class="fbtn" aria-label="Corregir">✏️</span>':'')+(r.abCorr?' <span class="pend-tag">corregido</span>':'')+'</td>'
           +'<td>'+(Number(r.kilos)?kilos(r.kilos)+(r.unidad?' <small>'+esc(r.unidad)+'</small>':''):'')+'</td><td>'+esc(r.precio||'')+'</td>'
           +'<td class="tv">'+(Number(r.valor)?money(r.valor):'')+'</td><td class="tc">'+esc(r.cliente)+'</td>'
           +'<td class="tpg">'+esc(r.caja||r.pago)+'</td><td>'+(r.pend ? (r.sol && r.sol.enCola ? "📶 En este celular" : "⏳ Sin sincronizar") : String(r.detalle||"").indexOf("📱 celular")>=0 ? "📱 Celular" : "💻 PC")+'</td><td>'+esc(quienTrans(r))+'</td><td class="tt">'+(delCel?'📱 ':'')+(r.tipo==="Venta" ? (r.pago==="Crédito" ? "Venta crédito" : "Venta contado") : esc(r.tipo))+'</td><td>'+esc(r.viaje)+'</td>'
@@ -1618,6 +1670,20 @@
     Array.prototype.forEach.call(host.querySelectorAll("[data-fq]"), function(b){ b.onclick=function(){ abrirFiltroTrans(b.dataset.fq, todas); }; });
     if(el("fcBorrar")) el("fcBorrar").onclick=function(){ guardarFiltrosTrans({}); pintarTrans(); };
     Array.prototype.forEach.call(host.querySelectorAll(".tchip[data-tt]"), function(b){ b.onclick=function(){ state.transTipo=b.dataset.tt; pintarTrans(); }; });
+    Array.prototype.forEach.call(host.querySelectorAll(".tchip[data-tr]"), function(b){ b.onclick=function(){
+      if(b.dataset.tr==="dia"){ if(!state.transRango) return; state.transRango=null; state.transPintada=null; loadTrans(); return; }
+      if(state.transRango) return;
+      var h0=parseISO(state.fecha); var d0=parseISO(state.fecha); d0.setDate(d0.getDate()-6);
+      ponerRangoTrans(iso(d0), iso(h0));
+    }; });
+    Array.prototype.forEach.call(host.querySelectorAll(".tchip[data-trq]"), function(b){ b.onclick=function(){
+      var hoy=parseISO(isoToday()), q=b.dataset.trq;
+      if(q==="7"){ var d=parseISO(isoToday()); d.setDate(d.getDate()-6); ponerRangoTrans(iso(d), iso(hoy)); }
+      else if(q==="mes"){ ponerRangoTrans(iso(new Date(hoy.getFullYear(), hoy.getMonth(), 1)), iso(hoy)); }
+      else { ponerRangoTrans(iso(new Date(hoy.getFullYear(), hoy.getMonth()-1, 1)), iso(new Date(hoy.getFullYear(), hoy.getMonth(), 0))); }
+    }; });
+    if(el("trDesde")) el("trDesde").onchange=function(){ ponerRangoTrans(this.value, el("trHasta").value); };
+    if(el("trHasta")) el("trHasta").onchange=function(){ ponerRangoTrans(el("trDesde").value, this.value); };
     // 1.4.66: un acceso con permisos solo ve los atajos de lo que puede hacer
     [["atVender","venta"],["atAbonar","abono"],["atGasto","gasto"],["atDevol","devolucion"]].forEach(function(x){ if(el(x[0])) el(x[0]).hidden=!puede(x[1]); });
     if(el("atPagoProv")) el("atPagoProv").hidden=!esDueno() && conPermisos();
@@ -5160,8 +5226,8 @@
       }
       var nom={nequi:"Nequi",gasto:"Gasto",pago:"Pago"};
       ((cc2&&cc2.items)||[]).forEach(function(i){ if(nom[i.tipo]) rows.push([nom[i.tipo], i.detalle||"", i.monto]); }); }
-    else if(k==="trans"){ nombre="transacciones_"+state.fecha;
-      rows=[["Hora","Tipo","Producto/Detalle","Kilos","Precio","Valor","Cliente","Pago","Viaje","Estado"]].concat((state.cache.trans||[]).map(function(r){ return [r.hora,r.tipo,r.producto||r.detalle,r.kilos,r.precio,r.valor,r.cliente,r.pago,r.viaje,r.estado]; })); }
+    else if(k==="trans"){ nombre="transacciones_"+(state.transRango ? state.transRango.desde+"_a_"+state.transRango.hasta : state.fecha);
+      rows=[["Fecha","Hora","Tipo","Producto/Detalle","Kilos","Precio","Valor","Cliente","Pago","Viaje","Estado"]].concat((state.cache.trans||[]).map(function(r){ return [r.fecha,r.hora,r.tipo,r.producto||r.detalle,r.kilos,r.precio,r.valor,r.cliente,r.pago,r.viaje,r.estado]; })); }
     else if(k==="bancos"){ nombre="cuentas_bancos_"+state.fecha;
       rows=[["Hora","Clase","Caja","Tipo","Categoría","Detalle","Monto"]].concat((state.cache.bancos||[]).map(function(r){ return [r.hora,r.clase==="guardado"?"Guardado":"Movimiento",nombreCaja(r.caja),r.tipo,r.categoria,r.detalle,r.monto]; })); }
     else if(k==="cartera"){ nombre="cartera"; rows=[["Cliente","Saldo","Días sin abono"]].concat((state.cache.cartera||[]).map(function(r){return [r.nombre,r.saldo,r.dias_sin_abono];})); }
