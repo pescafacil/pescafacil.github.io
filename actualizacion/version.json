@@ -1,11 +1,11 @@
 {
-    "version":  "1.4.90",
-    "url":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.90/PescaFacil-Actualizacion-1.4.90.exe",
-    "sha256":  "17e7a55acef25ad0049003c11b7390286f9012b6a21c70dadd811a85457f3b6b",
-    "url_carni":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.90/CarniFacil-Actualizacion-1.4.90.exe",
-    "sha256_carni":  "8d722310c5b3149033be38f60dd983ee10cd0588ca02d09d0b91d6d8826fe202",
-    "url_pollo":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.90/PolloFacil-Actualizacion-1.4.90.exe",
-    "sha256_pollo":  "bf00930142475d133ca55a39abb961f4b093b727fcd11c408b7b708566e70172",
-    "notas":  "FACTURAS PENDIENTES: en la venta, \u0027Dejar pendiente\u0027 guarda la factura del cliente que paga otro dia sin pasarla a la cartera ni a la caja; en Cartera -\u003e Facturas pendientes se factura el dia que pague (de contado a su nombre), se corrige o se anula. Celular: Transacciones con rango de fechas. Cierre de caja y Transacciones bien en pantallas pequenas, pantallas que ya no se quedan con memoria de Windows, la venta vuelve a autoguardarse despues de la primera.",
+    "version":  "1.4.91",
+    "url":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.91/PescaFacil-Actualizacion-1.4.91.exe",
+    "sha256":  "6d28501d04a77d95fe0e3d61ac0d9b234737f81d1742ec4e5132940d577c1147",
+    "url_carni":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.91/CarniFacil-Actualizacion-1.4.91.exe",
+    "sha256_carni":  "af0d9bc46b88a68acbc9d6d10bb3c857c6543ff7f4933ecf4302d6832f493bbf",
+    "url_pollo":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.91/PolloFacil-Actualizacion-1.4.91.exe",
+    "sha256_pollo":  "1ee67fbd550b03b2322cd4f4415411bd66b8390d926202a94e06944d22876f22",
+    "notas":  "Facturas pendientes en el celular: se ven en Cartera, en el estado de cuenta del cliente y en Transacciones (moradas, no suman). Arreglo: el rol Vendedor de mostrador ya no recibe el permiso de facturas pendientes.",
     "fecha":  "2026-12-17"
 }
