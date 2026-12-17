@@ -279,6 +279,7 @@
       <a href="#por-pagar"><span class="num">33</span> Fletes y gastos por pagar</a>
       <a href="#viajes-extra"><span class="num">34</span> Viajes: tipo, reactivar y paso</a>
       <a href="#imprimir"><span class="num">35</span> Imprimir: hoja, tiquete y formato</a>
+      <a href="#fact-pendientes"><span class="num">36</span> Facturas pendientes</a>
       <div class="navlabel">Bueno saber</div>
       <a href="#reglas"><span class="num">★</span> Reglas de oro</a>
       <a href="#celular"><span class="num">📱</span> El negocio en el celular</a>
@@ -297,7 +298,7 @@
         <div class="kicker">Manual de uso</div>
         <h1>PescaFácil, de principio a fin</h1>
         <p>Cómo atender el mostrador todos los días y para qué sirve cada una de las pantallas del sistema. Todo explicado sin tecnicismos.</p>
-        <div class="meta"><span>Versión 1.4.87</span><span>25 pantallas</span><span>6 secciones</span><span>Atajos F2 – F12</span><span>Con tablero en el celular</span><span>Facturación electrónica DIAN</span></div>
+        <div class="meta"><span>Versión 1.4.89</span><span>25 pantallas</span><span>6 secciones</span><span>Atajos F2 – F12</span><span>Con tablero en el celular</span><span>Facturación electrónica DIAN</span></div>
       </div>
 
       <!-- 1 -->
@@ -1238,6 +1239,19 @@
         </ul>
       </section>
 
+      <!-- 36 facturas pendientes -->
+      <section class="chapter" id="fact-pendientes">
+        <span class="ctag"><i>36</i> Novedades</span>
+        <h2>⏸️ Facturas pendientes (el cliente paga otro día)</h2>
+        <p>Para el cliente que se lleva la mercancía y paga mañana o pasado, sin pasarla a la cartera.</p>
+        <ul class="fns" style="--mc:#6D28D9">
+          <li><b>Dejarla pendiente:</b> en la venta (F2) arme la factura con el cliente y toque <b>“⏸️ Dejar pendiente”</b> (debajo de GUARDAR, o Ctrl+P). Queda guardada, pero todavía NO es venta: no va a la cartera ni a la caja, no descuenta el inventario y no cuenta en el cierre.</li>
+          <li><b>Verlas:</b> Cartera → <b>⏸️ Facturas pendientes</b>: cuántas hay y cuánto falta por cobrar, los días que lleva cada una (amarillo desde 3, rojo desde 8), buscador, sus productos, y Excel. En Transacciones salen como “⏸️ Pendiente · Por cobrar” y no suman a nada.</li>
+          <li><b>Cuando viene a pagar:</b> elíjala y toque <b>💵 Facturar</b>: se abre en la venta de <b>CONTADO a nombre del cliente</b> (un clic en “CONTADO ⇄” la deja a crédito), se puede cambiar algo y con <b>FACTURAR</b> queda como una venta normal de ese día: la plata entra a la caja, baja el inventario y se imprime la factura.</li>
+          <li><b>Corregir o anular:</b> ✏️ Corregir abre la venta y “Guardar cambios” la deja pendiente; 🚫 Anular la quita de lo que falta por cobrar (nunca fue venta, no mueve nada).</li>
+        </ul>
+      </section>
+
       <hr class="sep">
 
       <!-- REGLAS -->
@@ -1424,7 +1438,7 @@
         <div class="note" style="margin-top:24px"><span class="ic">🔎</span><p>En el menú de la izquierda hay un <b>buscador</b>: escriba “caja”, “prov”… y <kbd>Enter</kbd> abre la pantalla. Dentro del tablero: <kbd>F5</kbd> actualiza, <kbd>Supr</kbd> anula, <kbd>Ctrl</kbd>+<kbd>F</kbd> busca por cliente, <kbd>Ctrl</kbd>+<kbd>E</kbd> exporta a Excel. En las ventanas, <kbd>Enter</kbd> pasa al siguiente campo y en el último guarda; <kbd>F1</kbd> abre el buscador.</p></div>
       </section>
 
-      <footer>🐟 PescaFácil · Manual de uso · versión 1.4.87 — desarrollado por Kevin Ortiz</footer>
+      <footer>🐟 PescaFácil · Manual de uso · versión 1.4.89 — desarrollado por Kevin Ortiz</footer>
     </div>
   </main>
 </div>

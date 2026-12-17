@@ -1,11 +1,11 @@
 {
-    "version":  "1.4.89",
-    "url":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.89/PescaFacil-Actualizacion-1.4.89.exe",
-    "sha256":  "13db232ab38b552921f91dec4785f64b524ffc515c20b0a8c099d10fa3538211",
-    "url_carni":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.89/CarniFacil-Actualizacion-1.4.89.exe",
-    "sha256_carni":  "d22b73a3aef7407b888a7c2aa47789d81155f4136547ea545ed24a4fa73a2005",
-    "url_pollo":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.89/PolloFacil-Actualizacion-1.4.89.exe",
-    "sha256_pollo":  "2df8d9408209ae7bba00b5d74e0e497b1ed1e92e6eeaadd1fd279f108d1dc3bf",
-    "notas":  "El NETO CAJA de Transacciones suma el ingreso de efectivo (igual que el cierre de caja). Incluye todo lo de la 1.4.88.",
-    "fecha":  "2026-12-14"
+    "version":  "1.4.90",
+    "url":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.90/PescaFacil-Actualizacion-1.4.90.exe",
+    "sha256":  "17e7a55acef25ad0049003c11b7390286f9012b6a21c70dadd811a85457f3b6b",
+    "url_carni":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.90/CarniFacil-Actualizacion-1.4.90.exe",
+    "sha256_carni":  "8d722310c5b3149033be38f60dd983ee10cd0588ca02d09d0b91d6d8826fe202",
+    "url_pollo":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.90/PolloFacil-Actualizacion-1.4.90.exe",
+    "sha256_pollo":  "bf00930142475d133ca55a39abb961f4b093b727fcd11c408b7b708566e70172",
+    "notas":  "FACTURAS PENDIENTES: en la venta, \u0027Dejar pendiente\u0027 guarda la factura del cliente que paga otro dia sin pasarla a la cartera ni a la caja; en Cartera -\u003e Facturas pendientes se factura el dia que pague (de contado a su nombre), se corrige o se anula. Celular: Transacciones con rango de fechas. Cierre de caja y Transacciones bien en pantallas pequenas, pantallas que ya no se quedan con memoria de Windows, la venta vuelve a autoguardarse despues de la primera.",
+    "fecha":  "2026-12-17"
 }
