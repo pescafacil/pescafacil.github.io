@@ -637,6 +637,12 @@
   .cola-badge{position:fixed;left:12px;bottom:12px;z-index:60;background:#b45309;color:#fff;border:0;border-radius:999px;padding:9px 14px;font:700 .82rem/1.2 inherit;box-shadow:0 4px 14px rgba(0,0,0,.25);cursor:pointer}
   .cola-badge[hidden]{display:none}
   .cm-cam{color:#b45309;font-weight:700}
+  .fpend-banda{display:flex; align-items:center; gap:10px; width:100%; margin:12px 0 0; padding:12px 14px; border:1px solid #c7d2fe; background:#eef2ff; color:#3730a3; border-radius:14px; font-family:inherit; font-size:.88rem; cursor:pointer; text-align:left}
+  .fpend-banda span:first-child{flex:1} .fpend-banda small{color:#6366f1; font-weight:600}
+  .fpend-fila{display:flex; align-items:center; gap:10px; width:100%; padding:10px 4px; border:0; border-bottom:1px solid var(--chip-line); background:none; color:var(--ink); font-family:inherit; text-align:left; cursor:pointer}
+  .fpend-det{background:var(--chip); border-radius:10px; padding:8px 12px; margin:4px 0 8px; font-size:.84rem}
+  .fpend-det div{display:flex; justify-content:space-between; gap:10px; padding:3px 0}
+  table.ttx tbody tr.pen{background:#e0e7ff} table.ttx tbody tr.pen td.tv,table.ttx tbody tr.pen td.tt{color:#4338ca}
 </style>
 </head>
 <body>
@@ -1595,6 +1601,7 @@
     if(nPend) h+='<div class="pend-aviso">⏳ <b>'+nPend+'</b> movimiento'+(nPend===1?'':'s')+' hecho'+(nPend===1?'':'s')+' desde el celular que el computador todavía no registra (con borde naranja). Ya cuentan en los totales; el PC los aplica cuando se prenda.</div>';
     // Filtros: tipo + buscar cliente
     var tipos=["Todas","Venta","Abono","Préstamo","Gasto","Pago Proveedor","Cruce","Devolución","Ingreso"];
+    if(todas.some(function(r){ return r.tipo==="Pendiente"; })) tipos.push("Pendiente");   // 1.4.90: facturas que se pagan otro día
     var plural={ "Todas":"Todas", "Devolución":"Devoluciones", "Pago Proveedor":"Pagos prov." };
     h+='<div class="tfil">'+tipos.map(function(t){ return '<button class="tchip'+(state.transTipo===t?' on':'')+'" data-tt="'+t+'">'+(plural[t]||t+"s")+'</button>'; }).join("")+'</div>';
     h+='<input class="tbus" id="tBus" type="search" placeholder="🔎 Buscar cliente o producto…" value="'+esc(state.transBuscar)+'">';
@@ -1618,7 +1625,7 @@
       filas.forEach(function(r){
         var delCel = r.tipo==="Venta" && String(r.detalle||"").indexOf("📱 celular")>=0;   // venta externa del celular
         var cls = (r.pend ? "pend " : "")+(r.estado==="Anulada" ? "anul" : r.marcada ? "marc" : r.tipo==="Venta" ? (r.pago==="Crédito" ? "cre" : "con") : r.tipo==="Abono" ? "abo" : r.tipo==="Préstamo" ? "pre"
-                : r.tipo==="Gasto" ? "gas" : r.tipo==="Pago Comisión" ? "com" : r.tipo==="Pago Proveedor" ? "ppv" : r.tipo==="Cruce" ? "cru" : r.tipo==="Ingreso" ? "ing" : r.tipo==="Ingreso efectivo" ? "ief" : r.pago==="Crédito" ? "cre" : r.tipo==="Venta" ? "con" : "");
+                : r.tipo==="Gasto" ? "gas" : r.tipo==="Pago Comisión" ? "com" : r.tipo==="Pago Proveedor" ? "ppv" : r.tipo==="Cruce" ? "cru" : r.tipo==="Ingreso" ? "ing" : r.tipo==="Ingreso efectivo" ? "ief" : r.tipo==="Pendiente" ? "pen" : r.pago==="Crédito" ? "cre" : r.tipo==="Venta" ? "con" : "");
         var prod = r.producto || r.detalle || "";
         var vid = (r.tipo==="Venta" && r.estado!=="Anulada") ? ventaDeRef(r.ref) : null;
         var pid = (r.tipo==="Pago Proveedor" && r.estado!=="Anulada" && !r.pend && esDueno()) ? pagoDeRef(r.ref) : null;   // el dueño lo corrige o anula
@@ -1633,7 +1640,7 @@
         h+='<tr class="'+cls+(vid?' vta" data-v="'+vid:'')+(pid?' vpp" data-p="'+pid:'')+(aid?' vab" data-a="'+aid:'')+(iid?' ving" data-i="'+iid:'')+(psol?' vps" data-s="'+psol:'')+(xsol?' vpx" data-x="'+esc(xsol):'')+(cid?' vcor" data-r="'+esc(cid):'')+'"><td class="tn">'+(r.numero?esc(r.numero):'')+'</td><td>'+(r.pend?'⏳ ':'')+(rg?'<b>'+esc(fechaCortaTrans(r.fecha))+'</b> ':'')+esc(r.hora)+'</td><td class="tp">'+(r.marcada?'🚩 ':'')+(delCel?'📱 ':'')+esc(prod)+(r.pendAnular?' <span class="pend-tag">se anula</span>':r.pendCorr?' <span class="pend-tag">corregida</span>':'')+((vid||psol)?' <span class="fbtn" aria-label="Ver factura">🧾</span>':'')+(pid?' <span class="fbtn" aria-label="Corregir pago">✏️</span>':'')+(aid?' <span class="fbtn" aria-label="Corregir abono">✏️</span>':'')+(iid?' <span class="fbtn" aria-label="Corregir ingreso">✏️</span>':'')+(cid?' <span class="fbtn" aria-label="Corregir">✏️</span>':'')+(r.abCorr?' <span class="pend-tag">corregido</span>':'')+'</td>'
           +'<td>'+(Number(r.kilos)?kilos(r.kilos)+(r.unidad?' <small>'+esc(r.unidad)+'</small>':''):'')+'</td><td>'+esc(r.precio||'')+'</td>'
           +'<td class="tv">'+(Number(r.valor)?money(r.valor):'')+'</td><td class="tc">'+esc(r.cliente)+'</td>'
-          +'<td class="tpg">'+esc(r.caja||r.pago)+'</td><td>'+(r.pend ? (r.sol && r.sol.enCola ? "📶 En este celular" : "⏳ Sin sincronizar") : String(r.detalle||"").indexOf("📱 celular")>=0 ? "📱 Celular" : "💻 PC")+'</td><td>'+esc(quienTrans(r))+'</td><td class="tt">'+(delCel?'📱 ':'')+(r.tipo==="Venta" ? (r.pago==="Crédito" ? "Venta crédito" : "Venta contado") : esc(r.tipo))+'</td><td>'+esc(r.viaje)+'</td>'
+          +'<td class="tpg">'+esc(r.caja||r.pago)+'</td><td>'+(r.pend ? (r.sol && r.sol.enCola ? "📶 En este celular" : "⏳ Sin sincronizar") : String(r.detalle||"").indexOf("📱 celular")>=0 ? "📱 Celular" : "💻 PC")+'</td><td>'+esc(quienTrans(r))+'</td><td class="tt">'+(delCel?'📱 ':'')+(r.tipo==="Venta" ? (r.pago==="Crédito" ? "Venta crédito" : "Venta contado") : r.tipo==="Pendiente" ? "⏸️ Pendiente" : esc(r.tipo))+'</td><td>'+esc(r.viaje)+'</td>'
           +'<td class="td">'+esc(detalleTrans(r, prod))+'</td><td>'+esc(r.estado||'Activo')+'</td>'
           +(conDian?'<td>'+esc(r.electronica||'No')+'</td><td>'+esc(r.estado_dian||'')+'</td>':'')+'</tr>';
       });
@@ -1929,6 +1936,7 @@
       var h='<div class="sechead"><h2 class="sec">Cartera de clientes</h2><span><button class="xls" id="carRuta">📋 Ruta de cobro</button> <button class="xls" id="carHojas">🖨️ Hojas</button> <button class="xls" data-xls="cartera">⬇️ Excel</button></span></div>';
       h+='<div class="tiles"><div class="tile"><div class="lab">👥 Por cobrar</div><div class="val num">'+money(porCobrar)+'</div></div>'
         +'<div class="tile"><div class="lab">🔴 En mora (+21d)</div><div class="val num">'+mora+'</div></div></div>';
+      h+=bandaPendientes(catC);   // 1.4.90: facturas que se pagan otro día (no están en la cartera)
       if(!rows.length){ h+='<div class="empty">No hay clientes con saldo.</div>'; host.innerHTML=h; return; }
       h+='<input class="tbus" id="carBus" type="search" placeholder="🔎 Buscar cliente por nombre…" value="'+esc(state.carteraBuscar||"")+'" style="margin-top:12px">';
       h+='<div class="card" id="cartera-lista"></div>';
@@ -1936,6 +1944,7 @@
       h+='<p class="updated">Toca un cliente para ver su estado de cuenta</p>';
       host.innerHTML=h;
       el("carRuta").onclick=function(){ abrirRutaCobro(rows); };
+      conectarBandaPendientes(host, catC);
       el("carHojas").onclick=function(){ abrirHojasCartera(rows, null); };
       var lista=el("cartera-lista");
       // Filtro por nombre (sin tildes ni mayúsculas): repinta solo la lista, el buscador conserva el foco.
@@ -1977,14 +1986,17 @@
     var fav=Number(c.saldo)<0;
     var cab='<button class="back" id="volver2">‹ Volver a cartera</button>'
       +'<div class="sechead" style="margin-top:6px"><h2 class="sec">'+esc(c.nombre)+'</h2><span><span id="ecFactSpot"></span>'+(esDueno()&&ACC_1486?'<button class="xls" id="ecDatos">✏️ Datos</button> ':'')+(Number(c.saldo)>0?'<button class="xls" id="ecCobrar">💬 Cobrar</button> ':'')+'<button class="xls" id="ecImp">🖨️ Estado de cuenta</button> <button class="xls" data-xls="cliente">⬇️ Excel</button></span></div>'
-      +'<div class="tiles"><div class="tile span"><div class="lab">'+(fav?"Saldo a favor":"Debe actualmente")+'</div><div class="val num" style="'+(fav?'color:var(--good)':'')+'">'+(fav?"−":"")+money(Math.abs(c.saldo))+'</div></div></div>';
+      +'<div class="tiles"><div class="tile span"><div class="lab">'+(fav?"Saldo a favor":"Debe actualmente")+'</div><div class="val num" style="'+(fav?'color:var(--good)':'')+'">'+(fav?"−":"")+money(Math.abs(c.saldo))+'</div></div></div><div id="ecPendSpot"></div>';
     host.innerHTML=cab+'<div class="loading">Cargando movimientos…</div>';
     el("volver2").onclick=volver; ponerBtnFact();
     // El botón se vuelve a dibujar con cada carga: se escucha en el contenedor.
     host.onclick=function(e){ if(e.target && e.target.id==="ecImp") abrirEstadoCuenta(c); if(e.target && e.target.id==="ecCobrar") cobrarCliente(c); if(e.target && e.target.id==="ecDatos") abrirDatosContacto("C", c.cliente_id); if(e.target && e.target.id==="ecFact") abrirFacturasCliente(c); };
     // 1.4.68: cliente POR FACTURAS (⚙️ en el PC): botón con sus facturas
     var tieneFact=false;
-    function ponerBtnFact(){ var sp=el("ecFactSpot"); if(sp && (tieneFact || esDueno())) sp.innerHTML='<button class="xls" id="ecFact">🧾 Facturas</button> '; }
+    function ponerBtnFact(){
+      // 1.4.90: sus facturas PENDIENTES (paga otro día; no están en este saldo)
+      var spP=el("ecPendSpot"); if(spP && catCli && !spP.firstChild){ spP.innerHTML=bandaPendientes(catCli, c.cliente_id); conectarBandaPendientes(spP, catCli); }
+      var sp=el("ecFactSpot"); if(sp && (tieneFact || esDueno())) sp.innerHTML='<button class="xls" id="ecFact">🧾 Facturas</button> '; }
     cargarFacturasCuenta("C", c.cliente_id).then(function(fs){ tieneFact=fs.length>0; ponerBtnFact(); });
     function consulta(cols){
       var qy=sb.from("cliente_movimiento").select(cols)
@@ -7887,6 +7899,51 @@
       }
     });
     return n;
+  }
+  // ==========================================================================================================
+  // ⏸️ FACTURAS PENDIENTES (1.4.90): la compra que el cliente se llevó y paga otro día (no está en la cartera).
+  // El PC sube las que siguen por cobrar (catalogo_movil 'factura_pendiente'); aquí se ven en Cartera (todas) y en el
+  // estado de cuenta del cliente (las suyas). Se facturan en el computador (Cartera → Facturas pendientes).
+  // ==========================================================================================================
+  function facturasPendientes(cat, clienteId){
+    return ((cat||{}).factura_pendiente||[]).filter(function(p){ return !clienteId || Number((p.extra||{}).cliente_id)===Number(clienteId); })
+      .sort(function(a,b){ return String((a.extra||{}).fecha).localeCompare(String((b.extra||{}).fecha)); });
+  }
+  function diasPendiente(p){
+    var f=new Date(String((p.extra||{}).fecha||"").slice(0,10)+"T00:00:00"), h=new Date(isoToday()+"T00:00:00");
+    return isNaN(f) ? 0 : Math.max(0, Math.round((h-f)/86400000));
+  }
+  /** Botón-resumen "⏸️ N facturas pendientes · $X" (vacío si no hay). */
+  function bandaPendientes(cat, clienteId){
+    var l=facturasPendientes(cat, clienteId); if(!l.length) return "";
+    var t=l.reduce(function(a,p){ return a+Number((p.extra||{}).total||0); },0);
+    return '<button type="button" class="fpend-banda" data-fpend="'+(clienteId||"")+'"><span>⏸️ <b>'+l.length+'</b> factura'+(l.length===1?'':'s')+' pendiente'+(l.length===1?'':'s')
+      +' <small>(no están en la cartera)</small></span><b class="num">'+money(t)+'</b><span class="chev">›</span></button>';
+  }
+  function conectarBandaPendientes(host, cat){
+    Array.prototype.forEach.call(host.querySelectorAll("[data-fpend]"), function(b){ b.onclick=function(){ abrirFacturasPendientes(cat, b.dataset.fpend ? Number(b.dataset.fpend) : 0); }; });
+  }
+  function abrirFacturasPendientes(cat, clienteId){
+    var o=abrirHoja("Facturas pendientes"), l=facturasPendientes(cat, clienteId), abierta=null;
+    function pintar(){
+      var t=l.reduce(function(a,p){ return a+Number((p.extra||{}).total||0); },0);
+      var h=cabHoja("⏸️ Facturas pendientes"+(clienteId && l[0] ? " · "+esc(l[0].nombre) : ""), "fpX")
+        +'<div class="rc-res"><div><span>Por cobrar</span><b class="num">'+money(t)+'</b></div><div><span>Facturas</span><b>'+l.length+'</b></div></div>';
+      if(!l.length) h+='<div class="empty">No hay facturas pendientes.</div>';
+      l.forEach(function(p){
+        var x=p.extra||{}, d=diasPendiente(p), abre=abierta===p.id;
+        h+='<button type="button" class="fpend-fila" data-id="'+p.id+'"><div class="rc-main"><div class="name">#'+esc(p.id)+' · '+esc(p.nombre)+'</div>'
+          +'<div class="meta"><span class="pill '+(d>=8?'bad':d>=3?'warn':'good')+'">'+(d===0?'hoy':d+' d')+'</span> '+esc(x.productos||"")+(x.detalle?' · 📝 '+esc(x.detalle):'')+'</div></div>'
+          +'<div class="rc-val num">'+money(x.total)+'</div></button>';
+        if(abre) h+='<div class="fpend-det">'+(x.lineas||[]).map(function(li){ return '<div><span>'+esc(li.producto)+' · '+esc(li.cantidad)+(li.precio?' × '+esc(li.precio):'')+'</span><b class="num">'+money(li.subtotal)+'</b></div>'; }).join("")
+          +'<p class="hoja-pie">Dejada el '+esc(dayLabel(String(x.fecha||"").slice(0,10)))+(x.quien?' por '+esc(x.quien):'')+'.</p></div>';
+      });
+      h+='<p class="hoja-pie">El cliente se llevó la mercancía y paga otro día. Cuando pague, se factura en el computador: Cartera → ⏸️ Facturas pendientes → 💵 Facturar.</p>';
+      o.hoja().innerHTML=h;
+      el("fpX").onclick=o.cerrar;
+      Array.prototype.forEach.call(o.hoja().querySelectorAll(".fpend-fila"), function(b){ b.onclick=function(){ var id=Number(b.dataset.id); abierta = abierta===id ? null : id; pintar(); }; });
+    }
+    pintar();
   }
 })();
 </script>
