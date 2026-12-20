@@ -1,11 +1,11 @@
 {
-    "version":  "1.4.91",
-    "url":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.91/PescaFacil-Actualizacion-1.4.91.exe",
-    "sha256":  "6d28501d04a77d95fe0e3d61ac0d9b234737f81d1742ec4e5132940d577c1147",
-    "url_carni":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.91/CarniFacil-Actualizacion-1.4.91.exe",
-    "sha256_carni":  "af0d9bc46b88a68acbc9d6d10bb3c857c6543ff7f4933ecf4302d6832f493bbf",
-    "url_pollo":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.91/PolloFacil-Actualizacion-1.4.91.exe",
-    "sha256_pollo":  "1ee67fbd550b03b2322cd4f4415411bd66b8390d926202a94e06944d22876f22",
-    "notas":  "Facturas pendientes en el celular: se ven en Cartera, en el estado de cuenta del cliente y en Transacciones (moradas, no suman). Arreglo: el rol Vendedor de mostrador ya no recibe el permiso de facturas pendientes.",
-    "fecha":  "2026-12-17"
+    "version":  "1.4.92",
+    "url":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.92/PescaFacil-Actualizacion-1.4.92.exe",
+    "sha256":  "6497a65c2136ce5bd696d967a7ca99f214ba664acd0bc087ba7ea1ab5d204885",
+    "url_carni":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.92/CarniFacil-Actualizacion-1.4.92.exe",
+    "sha256_carni":  "2edf19cad5132dc40417c31b66d7883c0d3660a2b90a0eb895a314f68dafc13d",
+    "url_pollo":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.92/PolloFacil-Actualizacion-1.4.92.exe",
+    "sha256_pollo":  "66c71dafe562e9f884a441181db2bd5f07818d06d37a1091c9f3c0f49a5b5e7f",
+    "notas":  "Celular: facturas pendientes (dejar, corregir y facturar de contado o a credito), facturar o comprar prestamos, abono con pago mixto, revertir anulaciones, anular con o sin nota credito, entrega del arqueo, viaje nuevo con gastos, codigo del viaje, corregir o anular fletes por pagar, marcar ventas y minimo de inventario. Con el PC apagado, los clientes, productos, proveedores y viajes nuevos salen en todas las ventanas del celular con su saldo. PC: facturas pendientes con tarjetas por dias, ficha y botones Contado / A credito.",
+    "fecha":  "2026-12-20"
 }
