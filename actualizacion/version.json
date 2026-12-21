@@ -1,11 +1,11 @@
 {
-    "version":  "1.4.93",
-    "url":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.93/PescaFacil-Actualizacion-1.4.93.exe",
-    "sha256":  "eacc8817e42ccd1e9cb7bed1a1fc218435c63875e292baeb78f5e0c851e2a7cf",
-    "url_carni":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.93/CarniFacil-Actualizacion-1.4.93.exe",
-    "sha256_carni":  "51b29ba415911bc6589fe56580704926b906145db56b78521886713ce36df055",
-    "url_pollo":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.93/PolloFacil-Actualizacion-1.4.93.exe",
-    "sha256_pollo":  "dedc054c971a987911ed2e36abb5ba052cb42f905e1f3abdcc52bff9ca4e172f",
-    "notas":  "Otros equipos del local entran por el navegador al menu completo (Transacciones y demas), cada uno con su usuario y sus permisos: cada quien ve lo suyo y el dueno ve todo junto. La factura pendiente ya no exige cliente (solo para facturarla a credito). Ingreso rapido recuperado: el proveedor que puso el viaje vuelve a cambiar con el viaje.",
+    "version":  "1.4.94",
+    "url":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.94/PescaFacil-Actualizacion-1.4.94.exe",
+    "sha256":  "33ebccb39aa62aa7d095ca752b846e176cf934821a86be60ebb59d14004d1c9f",
+    "url_carni":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.94/CarniFacil-Actualizacion-1.4.94.exe",
+    "sha256_carni":  "31b35afa8ad2f7c38a892d98efa768fc3885009c11e031f9ddeca45702abce32",
+    "url_pollo":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.94/PolloFacil-Actualizacion-1.4.94.exe",
+    "sha256_pollo":  "f4aa50b7b0615616979641e149bac31aca73b2d7d6e9e6c7cf6bdae61d6dafcc",
+    "notas":  "Transacciones: las columnas ya no se desajustan despues de registrar un prestamo, un abono o un gasto (quedaban todas del mismo ancho y se cortaban el cliente y el detalle).",
     "fecha":  "2026-12-21"
 }
