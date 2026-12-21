@@ -1,11 +1,11 @@
 {
-    "version":  "1.4.92",
-    "url":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.92/PescaFacil-Actualizacion-1.4.92.exe",
-    "sha256":  "6497a65c2136ce5bd696d967a7ca99f214ba664acd0bc087ba7ea1ab5d204885",
-    "url_carni":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.92/CarniFacil-Actualizacion-1.4.92.exe",
-    "sha256_carni":  "2edf19cad5132dc40417c31b66d7883c0d3660a2b90a0eb895a314f68dafc13d",
-    "url_pollo":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.92/PolloFacil-Actualizacion-1.4.92.exe",
-    "sha256_pollo":  "66c71dafe562e9f884a441181db2bd5f07818d06d37a1091c9f3c0f49a5b5e7f",
-    "notas":  "Celular: facturas pendientes (dejar, corregir y facturar de contado o a credito), facturar o comprar prestamos, abono con pago mixto, revertir anulaciones, anular con o sin nota credito, entrega del arqueo, viaje nuevo con gastos, codigo del viaje, corregir o anular fletes por pagar, marcar ventas y minimo de inventario. Con el PC apagado, los clientes, productos, proveedores y viajes nuevos salen en todas las ventanas del celular con su saldo. PC: facturas pendientes con tarjetas por dias, ficha y botones Contado / A credito.",
-    "fecha":  "2026-12-20"
+    "version":  "1.4.93",
+    "url":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.93/PescaFacil-Actualizacion-1.4.93.exe",
+    "sha256":  "eacc8817e42ccd1e9cb7bed1a1fc218435c63875e292baeb78f5e0c851e2a7cf",
+    "url_carni":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.93/CarniFacil-Actualizacion-1.4.93.exe",
+    "sha256_carni":  "51b29ba415911bc6589fe56580704926b906145db56b78521886713ce36df055",
+    "url_pollo":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.93/PolloFacil-Actualizacion-1.4.93.exe",
+    "sha256_pollo":  "dedc054c971a987911ed2e36abb5ba052cb42f905e1f3abdcc52bff9ca4e172f",
+    "notas":  "Otros equipos del local entran por el navegador al menu completo (Transacciones y demas), cada uno con su usuario y sus permisos: cada quien ve lo suyo y el dueno ve todo junto. La factura pendiente ya no exige cliente (solo para facturarla a credito). Ingreso rapido recuperado: el proveedor que puso el viaje vuelve a cambiar con el viaje.",
+    "fecha":  "2026-12-21"
 }
