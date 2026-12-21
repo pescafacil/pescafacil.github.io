@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ea580c">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; connect-src https://phrsccoipcgjxlqlctjl.supabase.co; img-src 'self' data:; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<title>AutoFácil · Dueño</title>
+<style>
+  :root { --p:#ea580c; --po:#c2410c; --pc:#ffedd5; --o:#1e293b; --g:#64748b; --gc:#94a3b8; --b:#e2e8f0; --f:#f1f5f9; --v:#16a34a; --r:#dc2626; --a:#d97706; --az:#2563eb; --n:#ea580c; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Segoe UI",system-ui,-apple-system,Roboto,sans-serif; background:var(--f); color:var(--o); }
+  header { background:var(--p); color:#fff; padding:14px 16px 10px; position:sticky; top:0; z-index:5; }
+  header h1 { margin:0; font-size:19px; display:flex; align-items:center; gap:8px; }
+  header .sub { font-size:12.5px; opacity:.9; margin-top:3px; }
+  header select { background:var(--po); color:#fff; border:0; border-radius:8px; padding:4px 6px; font-size:14px; max-width:60vw; }
+  .barra { display:flex; gap:6px; align-items:center; padding:10px 12px; background:#fff; border-bottom:1px solid var(--b); position:sticky; top:62px; z-index:4; }
+  .barra button, .chip { border:1px solid var(--b); background:#fff; border-radius:9px; padding:7px 11px; font-size:14px; font-weight:600; color:var(--o); cursor:pointer; }
+  .barra .dia { flex:1; text-align:center; font-weight:700; }
+  nav { display:flex; gap:6px; overflow-x:auto; padding:10px 12px 0; }
+  nav .chip { white-space:nowrap; flex-shrink:0; }
+  nav .chip.on { background:var(--p); color:#fff; border-color:var(--p); }
+  main { padding:10px 12px 40px; max-width:980px; margin:0 auto; }
+  .tiles { display:grid; grid-template-columns:repeat(2,1fr); gap:8px; }
+  @media (min-width:700px) { .tiles { grid-template-columns:repeat(4,1fr); } }
+  .tile { background:#fff; border-radius:12px; padding:10px 12px; border-left:4px solid var(--p); }
+  .tile .t { font-size:11.5px; color:var(--g); text-transform:uppercase; letter-spacing:.3px; }
+  .tile .v { font-size:22px; font-weight:800; margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .tile .p { font-size:12px; color:var(--g); }
+  .card { background:#fff; border-radius:12px; padding:12px; margin-top:10px; }
+  .card h2 { font-size:13px; color:var(--g); margin:0 0 8px; text-transform:uppercase; letter-spacing:.3px; }
+  .fila { display:flex; justify-content:space-between; gap:10px; padding:7px 0; border-top:1px solid var(--f); font-size:14.5px; }
+  .fila:first-of-type { border-top:0; }
+  .fila .d { color:var(--g); font-size:12.5px; }
+  .fila b { white-space:nowrap; }
+  .neg { color:var(--r); } .pos { color:var(--v); } .gris { color:var(--g); }
+  .mesas { display:grid; grid-template-columns:repeat(2,1fr); gap:8px; }
+  @media (min-width:700px) { .mesas { grid-template-columns:repeat(4,1fr); } }
+  .mesa { background:#fff; border-radius:12px; padding:10px; border-top:4px solid var(--az); }
+  .mesa.pide { border-top-color:#7c3aed; } .mesa.lenta { border-top-color:var(--a); }
+  .mesa .n { font-weight:800; font-size:16px; } .mesa .m { font-size:12.5px; color:var(--g); }
+  .mesa .v { font-size:18px; font-weight:800; margin-top:4px; }
+  .barras { display:flex; align-items:flex-end; gap:3px; height:120px; padding-top:6px; }
+  .barras { justify-content:center; }
+  .barras div { flex:1; max-width:44px; background:var(--p); border-radius:3px 3px 0 0; min-height:2px; position:relative; }
+  .barras div.hoy { background:var(--po); }
+  .ejes { display:flex; gap:3px; font-size:10px; color:var(--gc); } .ejes span { flex:1; text-align:center; }
+  .aviso { background:#fef3c7; color:#92400e; border-radius:10px; padding:9px 12px; font-size:13.5px; margin-top:10px; }
+  .error { background:#fee2e2; color:#991b1b; }
+  .login { max-width:380px; margin:12vh auto; background:#fff; border-radius:16px; padding:24px; }
+  .login h1 { color:var(--p); margin:0 0 4px; } .login p { color:var(--g); margin:0 0 16px; }
+  .login input { width:100%; padding:12px; font-size:16px; border:1px solid var(--b); border-radius:10px; margin-bottom:10px; }
+  .login button { width:100%; padding:13px; font-size:16px; font-weight:700; border:0; border-radius:10px; background:var(--p); color:#fff; }
+  .vacio { color:var(--gc); text-align:center; padding:16px; font-size:14px; }
+  .oculto { display:none !important; }
+</style>
+</head>
+<body>
+<div id="entrar" class="login oculto">
+  <h1>🛞 AutoFácil</h1>
+  <p>Tu llantería desde el celular</p>
+  <input id="correo" type="email" placeholder="Correo" autocomplete="username">
+  <input id="clave" type="password" placeholder="Contraseña" autocomplete="current-password">
+  <button id="bEntrar">Entrar</button>
+  <div id="errEntrar" class="aviso error oculto"></div>
+</div>
+
+<div id="app" class="oculto">
+  <header>
+    <h1>🛞 <select id="negocio"></select> <span style="flex:1"></span><button id="salir" style="background:none;border:0;color:#fff;font-size:13px">Salir</button></h1>
+    <div class="sub" id="actualizado"></div>
+  </header>
+  <div class="barra">
+    <button id="ant">◀</button><div class="dia" id="dia"></div><button id="sig">▶</button><button id="hoy">HOY</button>
+  </div>
+  <nav id="nav">
+    <button class="chip on" data-s="ahora">🔴 Hoy</button>
+    <button class="chip" data-s="dia">📊 El día</button>
+    <button class="chip" data-s="mes">📅 El mes</button>
+    <button class="chip" data-s="inv">📦 Inventario</button>
+    <button class="chip" data-s="control">🛡️ Control</button>
+  </nav>
+  <main id="main"></main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.48.1/dist/umd/supabase.min.js" integrity="sha384-o2Uz8M8jf3RRbNF9dFLYtjA2ohqUgp6vUxr43Uzvt8MJkkLNvpXvLCUVbWh+cadK" crossorigin="anonymous"></script>
+<script>
+(function () {
+  "use strict";
+  var URL_NUBE = window.NUBE_URL || "https://phrsccoipcgjxlqlctjl.supabase.co";
+  var LLAVE = window.NUBE_LLAVE || "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBocnNjY29pcGNnanhscWxjdGpsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTIyMDUyNjEsImV4cCI6MjEwNzc4MTI2MX0.KfNT_coWocg1GG6PaVP79kSYve-9rbI5l-_xs9DzSE4";
+  var sb = window.supabase.createClient(URL_NUBE, LLAVE);
+  var $ = function (id) { return document.getElementById(id); };
+  var est = { negocios: [], negocio: localStorage.getItem("af_negocio"), dia: hoyTxt(), seccion: "ahora", datos: null };
+
+  function hoyTxt() { var d = new Date(); return d.getFullYear() + "-" + p2(d.getMonth() + 1) + "-" + p2(d.getDate()); }
+  function p2(n) { return (n < 10 ? "0" : "") + n; }
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function plata(v) { v = Math.round(Number(v) || 0); return (v < 0 ? "-$" : "$") + Math.abs(v).toLocaleString("es-CO"); }
+  function corto(v) { v = Number(v) || 0; return v >= 1e6 ? "$" + (v / 1e6).toLocaleString("es-CO", { maximumFractionDigits: 1 }) + " M" : v >= 1e3 ? "$" + Math.round(v / 1e3) + " mil" : plata(v); }
+  function fechaBonita(s) {
+    var d = new Date(s + "T12:00:00"), dias = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"], m = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+    return (s === hoyTxt() ? "Hoy · " : "") + dias[d.getDay()] + " " + d.getDate() + " " + m[d.getMonth()];
+  }
+  function moverDia(n) { var d = new Date(est.dia + "T12:00:00"); d.setDate(d.getDate() + n); est.dia = d.getFullYear() + "-" + p2(d.getMonth() + 1) + "-" + p2(d.getDate()); cargar(); }
+  function tile(t, v, p, color) { return '<div class="tile" style="border-left-color:' + (color || "var(--p)") + '"><div class="t">' + esc(t) + '</div><div class="v">' + v + '</div><div class="p">' + esc(p || "") + "</div></div>"; }
+  function fila(a, b, d, clase) { return '<div class="fila"><span>' + a + (d ? '<div class="d">' + d + "</div>" : "") + '</span><b class="' + (clase || "") + '">' + b + "</b></div>"; }
+  function hace(iso) {
+    if (!iso) return "nunca";
+    var min = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
+    return min < 1 ? "hace un momento" : min < 60 ? "hace " + min + " min" : min < 1440 ? "hace " + Math.round(min / 60) + " h" : "hace " + Math.round(min / 1440) + " días";
+  }
+
+  // ---------- sesión ----------
+  async function arrancar() {
+    var s = await sb.auth.getSession();
+    if (!s.data.session) { $("entrar").classList.remove("oculto"); $("app").classList.add("oculto"); return; }
+    $("entrar").classList.add("oculto"); $("app").classList.remove("oculto");
+    var r = await sb.rpc("auto_leer", {});
+    if (r.error) { pintarError(r.error.message); return; }
+    est.negocios = r.data || [];
+    var sel = $("negocio"); sel.innerHTML = "";
+    est.negocios.forEach(function (n) { var o = document.createElement("option"); o.value = n.id; o.textContent = n.nombre; sel.appendChild(o); });
+    if (!est.negocios.length) { $("main").innerHTML = '<div class="aviso">Esta cuenta todavía no tiene un negocio con datos. Revisa en el computador del negocio: ⚙️ Configuración → "El dueño en el celular".</div>'; return; }
+    if (!est.negocios.some(function (n) { return n.id === est.negocio; })) est.negocio = est.negocios[0].id;
+    sel.value = est.negocio;
+    cargar();
+  }
+  $("bEntrar").onclick = async function () {
+    $("errEntrar").classList.add("oculto");
+    var r = await sb.auth.signInWithPassword({ email: $("correo").value.trim(), password: $("clave").value });
+    if (r.error) { $("errEntrar").textContent = "El correo o la contraseña no coinciden."; $("errEntrar").classList.remove("oculto"); return; }
+    arrancar();
+  };
+  $("clave").onkeydown = function (e) { if (e.key === "Enter") $("bEntrar").click(); };
+  $("salir").onclick = async function () { await sb.auth.signOut(); location.reload(); };
+  $("negocio").onchange = function () { est.negocio = this.value; localStorage.setItem("af_negocio", est.negocio); cargar(); };
+  $("ant").onclick = function () { moverDia(-1); };
+  $("sig").onclick = function () { if (est.dia < hoyTxt()) moverDia(1); };
+  $("hoy").onclick = function () { est.dia = hoyTxt(); cargar(); };
+  Array.prototype.forEach.call(document.querySelectorAll("#nav .chip"), function (b) {
+    b.onclick = function () {
+      est.seccion = b.getAttribute("data-s");
+      Array.prototype.forEach.call(document.querySelectorAll("#nav .chip"), function (x) { x.classList.toggle("on", x === b); });
+      pintar();
+    };
+  });
+
+  async function cargar() {
+    $("dia").textContent = fechaBonita(est.dia);
+    var r = await sb.rpc("auto_leer", { p_negocio: est.negocio, p_dia: est.dia });
+    if (r.error) { pintarError(r.error.message); return; }
+    est.datos = r.data;
+    pintar();
+  }
+  function pintarError(m) { $("main").innerHTML = '<div class="aviso error">No se pudo leer: ' + esc(m) + "</div>"; }
+
+  // ---------- pintar ----------
+  function pintar() {
+    var d = est.datos || {}, f = d.foto ? d.foto.datos : null;
+    var act = d.foto ? d.foto.actualizado : null;
+    var viejo = act && (Date.now() - new Date(act).getTime()) > 15 * 60000;
+    $("actualizado").textContent = "El computador subió los datos " + hace(act) + (viejo ? " ⚠️" : "");
+    var h = viejo ? '<div class="aviso">⚠️ El computador del negocio no sube datos desde ' + hace(act) + ': puede estar apagado o sin internet.</div>' : "";
+    var s = est.seccion;
+    if (s === "ahora") h += ahora(f);
+    else if (s === "dia") h += elDia(d.dia);
+    else if (s === "mes") h += elMes(d.mes || []);
+    else if (s === "control") h += control(d.dia);
+    else h += inventario(f);
+    $("main").innerHTML = h;
+  }
+  function num(v) { v = Number(v) || 0; return v.toLocaleString("es-CO", { maximumFractionDigits: 2 }); }
+
+  function ahora(f) {
+    if (!f) return '<div class="vacio">Todavía no hay datos.</div>';
+    var hoy = f.hoy || {}, inv = f.inventario || {}, h = '<div class="tiles">';
+    h += tile("Vendido hoy", corto(hoy.ventas), (hoy.facturas || 0) + " ventas" + (hoy.anuladas ? " · " + hoy.anuladas + " anuladas" : ""));
+    h += tile("Le quedó hoy", corto(hoy.utilidad), hoy.ventas ? Math.round(hoy.utilidad * 100 / hoy.ventas) + " % de lo vendido" : "", hoy.utilidad >= 0 ? "var(--v)" : "var(--r)");
+    h += tile("Unidades vendidas", num(hoy.unidades), "venta promedio " + plata(hoy.ticket), "var(--az)");
+    h += tile("Compras de hoy", corto(hoy.compras), (hoy.n_compras || 0) + " compras de mercancía", "var(--a)");
+    h += "</div>";
+    if (f.bajos_total) h += '<div class="aviso">📦 ' + f.bajos_total + " referencia(s) en el mínimo o por debajo: " + esc((f.inventario_bajo || []).slice(0, 4).map(function (i) { return i.producto; }).join(", ")) + (f.bajos_total > 4 ? "…" : "") + "</div>";
+    if (inv.negativos) h += '<div class="aviso">⚠️ ' + inv.negativos + " referencia(s) con existencia en negativo (se vendió antes de registrar la compra).</div>";
+    var pm = hoy.por_medio || {}, kp = Object.keys(pm);
+    if (kp.length) { h += '<div class="card"><h2>Cómo pagaron hoy</h2>'; kp.forEach(function (k) { h += fila(esc(k), plata(pm[k])); }); h += "</div>"; }
+    h += '<div class="card"><h2>Últimas ventas de hoy</h2>';
+    if (!(f.ultimas || []).length) h += '<div class="vacio">Todavía no se ha vendido nada hoy.</div>';
+    (f.ultimas || []).forEach(function (v) {
+      h += fila(esc(v.hora) + " · " + esc(v.cliente) + (v.placa ? " · 🚗 " + esc(v.placa) : ""), v.anulada ? "anulada" : plata(v.total),
+        esc(v.detalle) + "<br>N° " + esc(v.numero) + " · " + esc(v.medio) + " · " + esc(v.vendedor || ""), v.anulada ? "neg" : "");
+    });
+    return h + "</div>";
+  }
+
+  function elDia(d) {
+    if (!d) return '<div class="vacio">No hay datos de este día.</div>';
+    var h = '<div class="tiles">';
+    h += tile("Vendido", corto(d.ventas), d.facturas + " ventas" + (d.anuladas ? " · " + d.anuladas + " anuladas" : ""));
+    h += tile("Le quedó", corto(d.utilidad), d.ventas ? Math.round(d.utilidad * 100 / d.ventas) + " % de lo vendido" : "", d.utilidad >= 0 ? "var(--v)" : "var(--r)");
+    h += tile("Venta promedio", plata(d.ticket), num(d.unidades) + " unidades", "var(--az)");
+    h += tile("Compras", corto(d.compras), (d.n_compras || 0) + " compras", "var(--a)");
+    h += "</div>";
+    h += '<div class="card"><h2>¿Cuánto quedó?</h2>' + fila("Mercancía (llantas, rines, lujos)", plata(d.productos)) + fila("Servicios del taller", plata(d.servicios)) +
+      (d.descuentos ? fila("Descuentos dados", plata(-d.descuentos), "ya restados", "gris") : "") + fila("<b>= Vendido</b>", plata(d.ventas)) +
+      fila("− Lo que costó la mercancía", plata(-d.costo), "", "neg") + fila("<b>= Le quedó</b>", plata(d.utilidad), "los servicios cuentan completos", d.utilidad >= 0 ? "pos" : "neg") + "</div>";
+    if ((d.por_tipo || []).length) { h += '<div class="card"><h2>Por tipo</h2>'; d.por_tipo.forEach(function (t) { h += fila(esc(t.tipo), plata(t.v), num(t.c) + " unidades" + (t.u == null ? "" : " · deja " + plata(t.u))); }); h += "</div>"; }
+    var pm = d.por_medio || {}, kp = Object.keys(pm);
+    if (kp.length) { h += '<div class="card"><h2>Cómo pagaron</h2>'; kp.forEach(function (k) { h += fila(esc(k), plata(pm[k])); }); h += "</div>"; }
+    if ((d.horas || []).length) {
+      var max = Math.max.apply(null, d.horas.map(function (x) { return x.v; }));
+      h += '<div class="card"><h2>A qué horas se vendió</h2><div class="barras">' + d.horas.map(function (x) { return '<div title="' + x.h + "h: " + plata(x.v) + '" style="height:' + Math.max(2, x.v * 100 / max) + '%"></div>'; }).join("") +
+        '</div><div class="ejes">' + d.horas.map(function (x) { return "<span>" + x.h + "</span>"; }).join("") + "</div></div>";
+    }
+    h += '<div class="card"><h2>Lo que más se vendió</h2>';
+    if (!(d.top || []).length) h += '<div class="vacio">Sin ventas.</div>';
+    (d.top || []).forEach(function (p) { h += fila(esc(p.n), plata(p.v), num(p.c) + (p.t === "Servicio" ? " servicios" : " unidades · deja " + plata(p.u))); });
+    h += "</div>";
+    if ((d.vendedores || []).length) { h += '<div class="card"><h2>Vendedores</h2>'; d.vendedores.forEach(function (m) { h += fila(esc(m.n), plata(m.v), m.ventas + " ventas"); }); h += "</div>"; }
+    if ((d.compras_detalle || []).length) { h += '<div class="card"><h2>Compras de mercancía</h2>'; d.compras_detalle.forEach(function (c) { h += fila(esc(c.proveedor), plata(c.v), esc(c.hora) + (c.factura ? " · factura " + esc(c.factura) : "") + " · " + c.lineas + " productos"); }); h += "</div>"; }
+    return h;
+  }
+
+  function elMes(mes) {
+    if (!mes.length) return '<div class="vacio">Sin datos este mes.</div>';
+    var tv = 0, tu = 0, tf = 0, max = 0, conVenta = 0;
+    mes.forEach(function (x) { tv += x.ventas || 0; tu += x.utilidad || 0; tf += x.facturas || 0; if (x.ventas > 0) conVenta++; max = Math.max(max, x.ventas || 0); });
+    var h = '<div class="tiles">' + tile("Vendido en el mes", corto(tv), tf + " ventas") + tile("Le quedó", corto(tu), tv ? Math.round(tu * 100 / tv) + " %" : "", tu >= 0 ? "var(--v)" : "var(--r)") +
+      tile("Promedio por día", corto(conVenta ? tv / conVenta : 0), conVenta + " días con ventas", "var(--az)") + "</div>";
+    h += '<div class="card"><h2>Ventas por día</h2><div class="barras">' + mes.map(function (x) { return '<div class="' + (x.fecha === est.dia ? "hoy" : "") + '" title="' + x.fecha + ": " + plata(x.ventas) + '" style="height:' + (max ? Math.max(2, x.ventas * 100 / max) : 2) + '%"></div>'; }).join("") +
+      '</div><div class="ejes">' + mes.map(function (x, i) { return "<span>" + (i % 5 === 0 ? Number(x.fecha.slice(8)) : "") + "</span>"; }).join("") + "</div></div>";
+    h += '<div class="card"><h2>Día por día</h2>';
+    mes.slice().reverse().forEach(function (x) { h += fila(fechaBonita(x.fecha), plata(x.ventas), x.facturas + " ventas · le quedó " + plata(x.utilidad)); });
+    return h + "</div>";
+  }
+
+  function control(d) {
+    var l = d ? (d.control || []) : [];
+    var h = '<div class="card"><h2>Anulaciones y ajustes de inventario</h2>';
+    if (!l.length) return h + '<div class="vacio">✅ Sin novedades este día.</div></div>';
+    l.forEach(function (n) { h += fila(esc(n.tipo) + " · " + esc(n.detalle), plata(n.v), esc(n.hora) + (n.quien ? " · " + esc(n.quien) : "") + (n.motivo ? " · “" + esc(n.motivo) + "”" : ""), /anulad|faltaron/.test(n.tipo) ? "neg" : ""); });
+    return h + "</div>";
+  }
+
+  function inventario(f) {
+    if (!f) return '<div class="vacio">Todavía no hay datos.</div>';
+    var inv = f.inventario || {};
+    var h = '<div class="tiles">' + tile("La bodega al costo", corto(inv.valor_costo), num(inv.unidades) + " unidades") + tile("A precio de venta", corto(inv.valor_venta), "lo que se recibiría vendiéndolo todo", "var(--v)") +
+      tile("Referencias", inv.referencias || 0, (inv.agotados || 0) + " agotadas", "var(--az)") + tile("En el mínimo", f.bajos_total || 0, "por pedir", "var(--r)") + "</div>";
+    h += '<div class="card"><h2>Por tipo</h2>';
+    (inv.por_tipo || []).forEach(function (t) { h += fila(esc(t.tipo), plata(t.costo), num(t.unidades) + " unidades · a precio de venta " + plata(t.venta)); });
+    h += "</div>";
+    h += '<div class="card"><h2>Por pedir (en el mínimo o por debajo)</h2>' + ((f.inventario_bajo || []).length ? f.inventario_bajo.map(function (i) {
+      return fila(esc(i.producto), num(i.stock), (i.codigo ? esc(i.codigo) + " · " : "") + "mínimo " + num(i.minimo), i.stock <= 0 ? "neg" : "");
+    }).join("") : '<div class="vacio">Todo por encima del mínimo.</div>') + "</div>";
+    return h;
+  }
+
+  setInterval(function () { if (est.datos && !document.hidden) cargar(); }, 60000);
+  arrancar();
+})();
+</script>
+</body>
+</html>

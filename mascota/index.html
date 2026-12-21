@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#7c3aed">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; connect-src https://phrsccoipcgjxlqlctjl.supabase.co; img-src 'self' data:; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<title>MascotaFácil · Dueño</title>
+<style>
+  :root { --p:#7c3aed; --po:#6d28d9; --pc:#ede9fe; --o:#1e293b; --g:#64748b; --gc:#94a3b8; --b:#e2e8f0; --f:#f1f5f9; --v:#16a34a; --r:#dc2626; --a:#d97706; --az:#2563eb; --n:#ea580c; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Segoe UI",system-ui,-apple-system,Roboto,sans-serif; background:var(--f); color:var(--o); }
+  header { background:var(--p); color:#fff; padding:14px 16px 10px; position:sticky; top:0; z-index:5; }
+  header h1 { margin:0; font-size:19px; display:flex; align-items:center; gap:8px; }
+  header .sub { font-size:12.5px; opacity:.9; margin-top:3px; }
+  header select { background:var(--po); color:#fff; border:0; border-radius:8px; padding:4px 6px; font-size:14px; max-width:60vw; }
+  .barra { display:flex; gap:6px; align-items:center; padding:10px 12px; background:#fff; border-bottom:1px solid var(--b); position:sticky; top:62px; z-index:4; }
+  .barra button, .chip { border:1px solid var(--b); background:#fff; border-radius:9px; padding:7px 11px; font-size:14px; font-weight:600; color:var(--o); cursor:pointer; }
+  .barra .dia { flex:1; text-align:center; font-weight:700; }
+  nav { display:flex; gap:6px; overflow-x:auto; padding:10px 12px 0; }
+  nav .chip { white-space:nowrap; flex-shrink:0; }
+  nav .chip.on { background:var(--p); color:#fff; border-color:var(--p); }
+  main { padding:10px 12px 40px; max-width:980px; margin:0 auto; }
+  .tiles { display:grid; grid-template-columns:repeat(2,1fr); gap:8px; }
+  @media (min-width:700px) { .tiles { grid-template-columns:repeat(4,1fr); } }
+  .tile { background:#fff; border-radius:12px; padding:10px 12px; border-left:4px solid var(--p); }
+  .tile .t { font-size:11.5px; color:var(--g); text-transform:uppercase; letter-spacing:.3px; }
+  .tile .v { font-size:22px; font-weight:800; margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .tile .p { font-size:12px; color:var(--g); }
+  .card { background:#fff; border-radius:12px; padding:12px; margin-top:10px; }
+  .card h2 { font-size:13px; color:var(--g); margin:0 0 8px; text-transform:uppercase; letter-spacing:.3px; }
+  .fila { display:flex; justify-content:space-between; gap:10px; padding:7px 0; border-top:1px solid var(--f); font-size:14.5px; }
+  .fila:first-of-type { border-top:0; }
+  .fila .d { color:var(--g); font-size:12.5px; }
+  .fila b { white-space:nowrap; }
+  .neg { color:var(--r); } .pos { color:var(--v); } .gris { color:var(--g); }
+  .mesas { display:grid; grid-template-columns:repeat(2,1fr); gap:8px; }
+  @media (min-width:700px) { .mesas { grid-template-columns:repeat(4,1fr); } }
+  .mesa { background:#fff; border-radius:12px; padding:10px; border-top:4px solid var(--az); }
+  .mesa.pide { border-top-color:#7c3aed; } .mesa.lenta { border-top-color:var(--a); }
+  .mesa .n { font-weight:800; font-size:16px; } .mesa .m { font-size:12.5px; color:var(--g); }
+  .mesa .v { font-size:18px; font-weight:800; margin-top:4px; }
+  .barras { display:flex; align-items:flex-end; gap:3px; height:120px; padding-top:6px; }
+  .barras { justify-content:center; }
+  .barras div { flex:1; max-width:44px; background:var(--p); border-radius:3px 3px 0 0; min-height:2px; position:relative; }
+  .barras div.hoy { background:var(--po); }
+  .ejes { display:flex; gap:3px; font-size:10px; color:var(--gc); } .ejes span { flex:1; text-align:center; }
+  .aviso { background:#fef3c7; color:#92400e; border-radius:10px; padding:9px 12px; font-size:13.5px; margin-top:10px; }
+  .error { background:#fee2e2; color:#991b1b; }
+  .login { max-width:380px; margin:12vh auto; background:#fff; border-radius:16px; padding:24px; }
+  .login h1 { color:var(--p); margin:0 0 4px; } .login p { color:var(--g); margin:0 0 16px; }
+  .login input { width:100%; padding:12px; font-size:16px; border:1px solid var(--b); border-radius:10px; margin-bottom:10px; }
+  .login button { width:100%; padding:13px; font-size:16px; font-weight:700; border:0; border-radius:10px; background:var(--p); color:#fff; }
+  .vacio { color:var(--gc); text-align:center; padding:16px; font-size:14px; }
+  .oculto { display:none !important; }
+</style>
+</head>
+<body>
+<div id="entrar" class="login oculto">
+  <h1>🐾 MascotaFácil</h1>
+  <p>Tu negocio de mascotas desde el celular</p>
+  <input id="correo" type="email" placeholder="Correo" autocomplete="username">
+  <input id="clave" type="password" placeholder="Contraseña" autocomplete="current-password">
+  <button id="bEntrar">Entrar</button>
+  <div id="errEntrar" class="aviso error oculto"></div>
+</div>
+
+<div id="app" class="oculto">
+  <header>
+    <h1>🐾 <select id="negocio"></select> <span style="flex:1"></span><button id="salir" style="background:none;border:0;color:#fff;font-size:13px">Salir</button></h1>
+    <div class="sub" id="actualizado"></div>
+  </header>
+  <div class="barra">
+    <button id="ant">◀</button><div class="dia" id="dia"></div><button id="sig">▶</button><button id="hoy">HOY</button>
+  </div>
+  <nav id="nav">
+    <button class="chip on" data-s="ahora">🔴 Ahora</button>
+    <button class="chip" data-s="dia">📊 El día</button>
+    <button class="chip" data-s="mes">📅 El mes</button>
+    <button class="chip" data-s="cuentas">💳 Cuentas</button>
+    <button class="chip" data-s="control">🛡️ Control</button>
+  </nav>
+  <main id="main"></main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.48.1/dist/umd/supabase.min.js" integrity="sha384-o2Uz8M8jf3RRbNF9dFLYtjA2ohqUgp6vUxr43Uzvt8MJkkLNvpXvLCUVbWh+cadK" crossorigin="anonymous"></script>
+<script>
+(function () {
+  "use strict";
+  var URL_NUBE = window.NUBE_URL || "https://phrsccoipcgjxlqlctjl.supabase.co";
+  var LLAVE = window.NUBE_LLAVE || "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBocnNjY29pcGNnanhscWxjdGpsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTIyMDUyNjEsImV4cCI6MjEwNzc4MTI2MX0.KfNT_coWocg1GG6PaVP79kSYve-9rbI5l-_xs9DzSE4";
+  var sb = window.supabase.createClient(URL_NUBE, LLAVE);
+  var $ = function (id) { return document.getElementById(id); };
+  var est = { negocios: [], negocio: localStorage.getItem("mcf_negocio"), dia: hoyTxt(), seccion: "ahora", datos: null };
+
+  function hoyTxt() { var d = new Date(); return d.getFullYear() + "-" + p2(d.getMonth() + 1) + "-" + p2(d.getDate()); }
+  function p2(n) { return (n < 10 ? "0" : "") + n; }
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function plata(v) { v = Math.round(Number(v) || 0); return (v < 0 ? "-$" : "$") + Math.abs(v).toLocaleString("es-CO"); }
+  function corto(v) { v = Number(v) || 0; return v >= 1e6 ? "$" + (v / 1e6).toLocaleString("es-CO", { maximumFractionDigits: 1 }) + " M" : v >= 1e3 ? "$" + Math.round(v / 1e3) + " mil" : plata(v); }
+  function fechaBonita(s) {
+    var d = new Date(s + "T12:00:00"), dias = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"], m = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+    return (s === hoyTxt() ? "Hoy · " : "") + dias[d.getDay()] + " " + d.getDate() + " " + m[d.getMonth()];
+  }
+  function moverDia(n) { var d = new Date(est.dia + "T12:00:00"); d.setDate(d.getDate() + n); est.dia = d.getFullYear() + "-" + p2(d.getMonth() + 1) + "-" + p2(d.getDate()); cargar(); }
+  function tile(t, v, p, color) { return '<div class="tile" style="border-left-color:' + (color || "var(--p)") + '"><div class="t">' + esc(t) + '</div><div class="v">' + v + '</div><div class="p">' + esc(p || "") + "</div></div>"; }
+  function fila(a, b, d, clase) { return '<div class="fila"><span>' + a + (d ? '<div class="d">' + d + "</div>" : "") + '</span><b class="' + (clase || "") + '">' + b + "</b></div>"; }
+  function hace(iso) {
+    if (!iso) return "nunca";
+    var min = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
+    return min < 1 ? "hace un momento" : min < 60 ? "hace " + min + " min" : min < 1440 ? "hace " + Math.round(min / 60) + " h" : "hace " + Math.round(min / 1440) + " días";
+  }
+
+  // ---------- sesión ----------
+  async function arrancar() {
+    var s = await sb.auth.getSession();
+    if (!s.data.session) { $("entrar").classList.remove("oculto"); $("app").classList.add("oculto"); return; }
+    $("entrar").classList.add("oculto"); $("app").classList.remove("oculto");
+    var r = await sb.rpc("mascota_leer", {});
+    if (r.error) { pintarError(r.error.message); return; }
+    est.negocios = r.data || [];
+    var sel = $("negocio"); sel.innerHTML = "";
+    est.negocios.forEach(function (n) { var o = document.createElement("option"); o.value = n.id; o.textContent = n.nombre; sel.appendChild(o); });
+    if (!est.negocios.length) { $("main").innerHTML = '<div class="aviso">Esta cuenta todavía no tiene un negocio con datos. Revisa en el computador del negocio: 📊 Informes → "☁️ El dueño en el celular".</div>'; return; }
+    if (!est.negocios.some(function (n) { return n.id === est.negocio; })) est.negocio = est.negocios[0].id;
+    sel.value = est.negocio;
+    cargar();
+  }
+  $("bEntrar").onclick = async function () {
+    $("errEntrar").classList.add("oculto");
+    var r = await sb.auth.signInWithPassword({ email: $("correo").value.trim(), password: $("clave").value });
+    if (r.error) { $("errEntrar").textContent = "El correo o la contraseña no coinciden."; $("errEntrar").classList.remove("oculto"); return; }
+    arrancar();
+  };
+  $("clave").onkeydown = function (e) { if (e.key === "Enter") $("bEntrar").click(); };
+  $("salir").onclick = async function () { await sb.auth.signOut(); location.reload(); };
+  $("negocio").onchange = function () { est.negocio = this.value; localStorage.setItem("mcf_negocio", est.negocio); cargar(); };
+  $("ant").onclick = function () { moverDia(-1); };
+  $("sig").onclick = function () { if (est.dia < hoyTxt()) moverDia(1); };
+  $("hoy").onclick = function () { est.dia = hoyTxt(); cargar(); };
+  Array.prototype.forEach.call(document.querySelectorAll("#nav .chip"), function (b) {
+    b.onclick = function () {
+      est.seccion = b.getAttribute("data-s");
+      Array.prototype.forEach.call(document.querySelectorAll("#nav .chip"), function (x) { x.classList.toggle("on", x === b); });
+      pintar();
+    };
+  });
+
+  async function cargar() {
+    $("dia").textContent = fechaBonita(est.dia);
+    var r = await sb.rpc("mascota_leer", { p_negocio: est.negocio, p_dia: est.dia });
+    if (r.error) { pintarError(r.error.message); return; }
+    est.datos = r.data;
+    pintar();
+  }
+  function pintarError(m) { $("main").innerHTML = '<div class="aviso error">No se pudo leer: ' + esc(m) + "</div>"; }
+
+  // ---------- pintar ----------
+  function pintar() {
+    var d = est.datos || {}, f = d.foto ? d.foto.datos : null;
+    var act = d.foto ? d.foto.actualizado : null;
+    var viejo = act && (Date.now() - new Date(act).getTime()) > 15 * 60000;
+    $("actualizado").textContent = "El computador subió los datos " + hace(act) + (viejo ? " ⚠️" : "");
+    var h = viejo ? '<div class="aviso">⚠️ El computador del negocio no sube datos desde ' + hace(act) + ': puede estar apagado o sin internet.</div>' : "";
+    var s = est.seccion;
+    if (s === "ahora") h += ahora(f);
+    else if (s === "dia") h += elDia(d.dia);
+    else if (s === "mes") h += elMes(d.mes || []);
+    else if (s === "control") h += control(d.dia);
+    else h += cuentas(f);
+    $("main").innerHTML = h;
+  }
+  function num(v) { v = Number(v) || 0; return v.toLocaleString("es-CO", { maximumFractionDigits: 2 }); }
+  var ORDEN = { Lista: 0, Banando: 1, EnEspera: 2, Agendado: 3, Entregada: 4, NoVino: 5 };
+  var COLOR = { Lista: "var(--v)", Banando: "var(--az)", EnEspera: "var(--a)", Agendado: "var(--gc)", Entregada: "var(--p)", NoVino: "var(--r)" };
+  function icono(e) { return e === "Gato" ? "🐈" : e === "Perro" ? "🐕" : "🐾"; }
+
+  function ahora(f) {
+    if (!f) return '<div class="vacio">Todavía no hay datos.</div>';
+    var hoy = f.hoy || {}, t = f.turnos || [], cuenta = {};
+    t.forEach(function (x) { cuenta[x.estado] = (cuenta[x.estado] || 0) + 1; });
+    var h = '<div class="tiles">';
+    h += tile("Vendido hoy", corto(hoy.ventas), (hoy.facturas || 0) + " facturas · " + (hoy.mascotas || 0) + ((hoy.mascotas === 1) ? " mascota" : " mascotas"));
+    h += tile("En el local", (cuenta.EnEspera || 0) + (cuenta.Banando || 0) + (cuenta.Lista || 0), (cuenta.EnEspera || 0) + " en espera · " + (cuenta.Banando || 0) + " bañándose · " + (cuenta.Lista || 0) + " listas", "var(--az)");
+    h += tile("Entregadas hoy", cuenta.Entregada || 0, (cuenta.Agendado || 0) + " citas por llegar · " + (f.citas_manana || 0) + " mañana", "var(--v)");
+    h += tile("Le quedó hoy", corto(hoy.utilidad), "después de gastos", hoy.utilidad >= 0 ? "var(--v)" : "var(--r)");
+    h += "</div>";
+    var sinPagar = t.filter(function (x) { return x.estado === "Entregada" && x.pago === "Pendiente"; });
+    if (sinPagar.length) h += '<div class="aviso">💸 ' + sinPagar.length + " mascota(s) entregada(s) hoy sin pagar: " + esc(sinPagar.map(function (x) { return x.mascota + " (" + x.dueno + ")"; }).join(", ")) + "</div>";
+    if ((f.inventario_bajo || []).length) h += '<div class="aviso">📦 ' + f.inventario_bajo.length + " producto(s) en el mínimo: " + esc(f.inventario_bajo.slice(0, 4).map(function (i) { return i.producto; }).join(", ")) + (f.inventario_bajo.length > 4 ? "…" : "") + "</div>";
+    h += '<div class="card"><h2>Turnos de hoy</h2>';
+    if (!t.length) h += '<div class="vacio">No hay turnos hoy.</div>';
+    else {
+      h += '<div class="mesas">';
+      t.slice().sort(function (a, b) { return (ORDEN[a.estado] - ORDEN[b.estado]) || (a.hora < b.hora ? -1 : 1); }).forEach(function (x) {
+        var lento = x.minutos != null && ((x.estado === "EnEspera" && x.minutos >= 30) || (x.estado === "Banando" && x.minutos >= 90) || (x.estado === "Lista" && x.minutos >= 60));
+        h += '<div class="mesa" style="border-top-color:' + (COLOR[x.estado] || "var(--p)") + '"><div class="n">' + icono(x.especie) + " " + esc(x.mascota) + '</div><div class="m">' + esc(x.raza || x.especie || "") + (x.tamano ? " · " + esc(x.tamano) : "") + " · " + esc(x.dueno) + "</div>" +
+          '<div class="m">' + esc(x.servicios || "") + "</div>" +
+          '<div class="v">' + esc(x.estado_texto) + '</div><div class="m">' + (x.minutos != null ? (lento ? "⏰ " : "") + x.minutos + " min · " : "") + (x.cita ? "cita " : "llegó ") + esc(x.hora) + (x.encargado ? " · " + esc(x.encargado) : "") +
+          (x.estado === "Entregada" ? (x.pago === "Pendiente" ? " · 💸 sin pagar" : " · ✅ pagó") : "") + (x.estado === "Lista" && x.avisado ? " · 📲 avisado" : "") + "</div>" +
+          (x.alerta ? '<div class="m" style="color:var(--r)">⚠️ ' + esc(x.alerta) + "</div>" : "") + "</div>";
+      });
+      h += "</div>";
+    }
+    h += "</div>";
+    h += '<div class="card"><h2>Cajas abiertas</h2>';
+    if (!(f.cajas || []).length) h += '<div class="vacio">No hay cajas abiertas.</div>';
+    (f.cajas || []).forEach(function (c) { h += fila(esc(c.caja) + " · " + esc(c.cajero), plata(c.vendido), "desde " + esc(c.desde) + " · " + c.facturas + " facturas · efectivo en caja " + plata(c.efectivo_esperado) + (c.fiado ? " · fiado " + plata(c.fiado) : "")); });
+    if ((f.ultimos_cierres || []).length) {
+      h += '<h2 style="margin-top:12px">Últimos cierres</h2>';
+      f.ultimos_cierres.forEach(function (c) { h += fila(esc(c.caja) + " · " + esc(c.cajero), c.diferencia === 0 ? "✅ cuadró" : (c.diferencia > 0 ? "sobró " : "faltó ") + plata(Math.abs(c.diferencia)), esc(c.cierre), c.diferencia < 0 ? "neg" : c.diferencia > 0 ? "pos" : ""); });
+    }
+    return h + "</div>";
+  }
+
+  function elDia(d) {
+    if (!d) return '<div class="vacio">No hay datos de este día.</div>';
+    var h = '<div class="tiles">';
+    h += tile("Vendido", corto(d.ventas), d.facturas + " facturas" + (d.anuladas ? " · " + d.anuladas + " anuladas" : ""));
+    h += tile("Le quedó", corto(d.utilidad), d.ventas ? Math.round(d.utilidad * 100 / d.ventas) + " % de lo vendido" : "", d.utilidad >= 0 ? "var(--v)" : "var(--r)");
+    h += tile("Baños y turnos", d.entregadas || 0, (d.turnos || 0) + " turnos · " + (d.canceladas || 0) + " cancelados · " + (d.no_vino || 0) + " no vinieron", "var(--az)");
+    h += tile("Fiado / abonos", plata(d.fiado), "abonaron " + plata(d.abonos), "var(--a)");
+    h += "</div>";
+    h += '<div class="card"><h2>¿Cuánto quedó?</h2>' + fila("Servicios (baño, peluquería, veterinaria)", plata(d.servicios)) + fila("Productos", plata(d.productos)) +
+      (d.descuentos ? fila("Descuentos dados", plata(-d.descuentos), "ya restados", "gris") : "") + fila("<b>= Vendido</b>", plata(d.ventas)) +
+      fila("− Lo que costaron los productos", plata(-d.costo), "", "neg");
+    (d.gastos_detalle || []).forEach(function (g) { h += fila("− " + esc(g.n), plata(-g.v), "", "neg"); });
+    h += fila("<b>= Le quedó al negocio</b>", plata(d.utilidad), "", d.utilidad >= 0 ? "pos" : "neg") + "</div>";
+    var pm = d.por_medio || {}, kp = Object.keys(pm);
+    if (kp.length) { h += '<div class="card"><h2>Cómo pagaron</h2>'; kp.forEach(function (k) { h += fila(esc(k), plata(pm[k])); }); h += "</div>"; }
+    if ((d.horas || []).length) {
+      var max = Math.max.apply(null, d.horas.map(function (x) { return x.v; }));
+      h += '<div class="card"><h2>A qué horas se vendió</h2><div class="barras">' + d.horas.map(function (x) { return '<div title="' + x.h + "h: " + plata(x.v) + '" style="height:' + Math.max(2, x.v * 100 / max) + '%"></div>'; }).join("") +
+        '</div><div class="ejes">' + d.horas.map(function (x) { return "<span>" + x.h + "</span>"; }).join("") + "</div></div>";
+    }
+    h += '<div class="card"><h2>Servicios que más se hicieron</h2>' + ((d.servicios_top || []).length ? d.servicios_top.map(function (p) { return fila(esc(p.n), plata(p.v), num(p.c) + " veces"); }).join("") : '<div class="vacio">Sin servicios.</div>') + "</div>";
+    if ((d.productos_top || []).length) h += '<div class="card"><h2>Productos que más se vendieron</h2>' + d.productos_top.map(function (p) { return fila(esc(p.n), plata(p.v), num(p.c) + " unidades"); }).join("") + "</div>";
+    if ((d.encargados || []).length) { h += '<div class="card"><h2>Quién atendió</h2>'; d.encargados.forEach(function (m) { h += fila(esc(m.n), plata(m.v), m.turnos + " mascotas entregadas" + (m.min != null ? " · baño promedio " + m.min + " min" : "")); }); h += "</div>"; }
+    if ((d.atenciones || []).length) { h += '<div class="card"><h2>Historial de las mascotas</h2>'; d.atenciones.forEach(function (a) { h += fila(esc(a.n), a.c); }); h += "</div>"; }
+    return h;
+  }
+
+  function elMes(mes) {
+    if (!mes.length) return '<div class="vacio">Sin datos este mes.</div>';
+    var tv = 0, tu = 0, tf = 0, max = 0, conVenta = 0;
+    mes.forEach(function (x) { tv += x.ventas || 0; tu += x.utilidad || 0; tf += x.facturas || 0; if (x.ventas > 0) conVenta++; max = Math.max(max, x.ventas || 0); });
+    var h = '<div class="tiles">' + tile("Vendido en el mes", corto(tv), tf + " facturas") + tile("Le quedó", corto(tu), tv ? Math.round(tu * 100 / tv) + " % · después de gastos" : "", tu >= 0 ? "var(--v)" : "var(--r)") +
+      tile("Promedio por día", corto(conVenta ? tv / conVenta : 0), conVenta + " días abiertos", "var(--az)") + "</div>";
+    h += '<div class="card"><h2>Ventas por día</h2><div class="barras">' + mes.map(function (x) { return '<div class="' + (x.fecha === est.dia ? "hoy" : "") + '" title="' + x.fecha + ": " + plata(x.ventas) + '" style="height:' + (max ? Math.max(2, x.ventas * 100 / max) : 2) + '%"></div>'; }).join("") +
+      '</div><div class="ejes">' + mes.map(function (x, i) { return "<span>" + (i % 5 === 0 ? Number(x.fecha.slice(8)) : "") + "</span>"; }).join("") + "</div></div>";
+    h += '<div class="card"><h2>Día por día</h2>';
+    mes.slice().reverse().forEach(function (x) { h += fila(fechaBonita(x.fecha), plata(x.ventas), x.facturas + " facturas · le quedó " + plata(x.utilidad), x.utilidad < 0 ? "" : ""); });
+    return h + "</div>";
+  }
+
+  function control(d) {
+    var l = d ? (d.control || []) : [];
+    var h = '<div class="card"><h2>Anulaciones, cancelaciones, mermas y cierres</h2>';
+    if (!l.length) return h + '<div class="vacio">✅ Sin novedades este día.</div></div>';
+    l.forEach(function (n) { h += fila(esc(n.tipo) + " · " + esc(n.detalle), plata(n.v), esc(n.hora) + (n.quien ? " · " + esc(n.quien) : "") + (n.motivo ? " · “" + esc(n.motivo) + "”" : ""), /anulad|faltó|faltaron|Merma/.test(n.tipo) ? "neg" : ""); });
+    return h + "</div>";
+  }
+
+  function cuentas(f) {
+    if (!f) return '<div class="vacio">Todavía no hay datos.</div>';
+    var h = '<div class="tiles">' + tile("Me deben", corto(f.me_deben), (f.deudores || []).length + " clientes (fiado y baños sin pagar)", "var(--a)") + tile("Debo a proveedores", corto(f.debo_proveedores), (f.proveedores || []).length + " proveedores", "var(--r)") +
+      tile("Inventario al costo", corto(f.inventario_valor), (f.inventario_bajo || []).length + " productos en el mínimo", "var(--az)") + "</div>";
+    h += '<div class="card"><h2>Clientes que deben</h2>' + ((f.deudores || []).length ? f.deudores.map(function (c) {
+      return fila(esc(c.nombre), plata(c.total), (c.debe ? "fiado " + plata(c.debe) : "") + (c.banos ? (c.debe ? " · " : "") + c.turnos + " baño(s) sin pagar " + plata(c.banos) : "") + " · " + c.dias + " días sin abonar", c.dias > 30 ? "neg" : "");
+    }).join("") : '<div class="vacio">Nadie debe.</div>') + "</div>";
+    h += '<div class="card"><h2>Proveedores a los que se les debe</h2>' + ((f.proveedores || []).length ? f.proveedores.map(function (c) { return fila(esc(c.nombre), plata(c.saldo), "", "neg"); }).join("") : '<div class="vacio">No se le debe a nadie.</div>') + "</div>";
+    h += '<div class="card"><h2>Inventario bajo</h2>' + ((f.inventario_bajo || []).length ? f.inventario_bajo.map(function (i) { return fila(esc(i.producto), num(i.stock), esc(i.categoria || "") + " · mínimo " + num(i.minimo), "neg"); }).join("") : '<div class="vacio">Todo por encima del mínimo.</div>') + "</div>";
+    return h;
+  }
+
+  setInterval(function () { if (est.datos && !document.hidden) cargar(); }, 60000);
+  arrancar();
+})();
+</script>
+</body>
+</html>
