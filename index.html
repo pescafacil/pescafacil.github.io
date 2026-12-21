@@ -1469,6 +1469,11 @@
     state.transFil=f; state.transFilDe=state.negocioId;
     try{ localStorage.setItem(claveFiltrosTrans(), JSON.stringify(f)); }catch(e){}
   }
+  // DESDE: el celular, un equipo del local (1.4.93, "🖥️ nombre" al final del detalle) o el PC.
+  function desdeDe(r){
+    var d=String(r.detalle||""), m=/🖥️ [^·]+/.exec(d);
+    return m ? m[0].trim() : d.indexOf("📱 celular")>=0 ? "📱 Celular" : "💻 PC";
+  }
   function valorColTrans(r, col){
     if(col==="Producto") return String(r.producto || r.detalle || "");
     if(col==="Cliente") return String(r.cliente || "") || "(sin cliente)";
@@ -1476,7 +1481,7 @@
     if(col==="Estado") return String(r.estado || "") || "Activo";
     if(col==="Electrónica") return String(r.electronica || "") || "No";
     if(col==="Estado DIAN") return String(r.estado_dian || "") || "—";
-    if(col==="Desde") return r.pend ? (r.sol && r.sol.enCola ? "📶 En este celular" : "⏳ Sin sincronizar") : String(r.detalle||"").indexOf("📱 celular")>=0 ? "📱 Celular" : "💻 PC";
+    if(col==="Desde") return r.pend ? (r.sol && r.sol.enCola ? "📶 En este celular" : "⏳ Sin sincronizar") : desdeDe(r);
     if(col==="Quién") return quienTrans(r);
     if(col==="Tipo") return String(r.tipo || "");
     if(col==="Viaje") return String(r.viaje || "") || "(sin viaje)";
@@ -1490,7 +1495,7 @@
   // 1.4.86: DETALLE como en el PC: en una venta solo el 📝 mensaje (título de la factura); en lo demás el detalle si no es lo
   // mismo que ya sale en PRODUCTO. Sin la marca "· 📱 celular" (eso ya lo dice DESDE).
   function detalleTrans(r, prod){
-    var d=String(r.detalle||"").replace(/\s*·?\s*📱 celular/g,"").trim();
+    var d=String(r.detalle||"").replace(/\s*·?\s*📱 celular/g,"").replace(/\s*·?\s*🖥️ [^·]+/g,"").trim();
     if(r.tipo==="Venta"){ var m=/📝\s*([^·]+)/.exec(d); return m ? m[1].trim() : ""; }
     return d===String(prod||"").trim() ? "" : d;
   }
@@ -1686,7 +1691,7 @@
         h+='<tr class="'+cls+(vid?' vta" data-v="'+vid:'')+(pid?' vpp" data-p="'+pid:'')+(aid?' vab" data-a="'+aid:'')+(iid?' ving" data-i="'+iid:'')+(psol?' vps" data-s="'+psol:'')+(xsol?' vpx" data-x="'+esc(xsol):'')+(cid?' vcor" data-r="'+esc(cid):'')+(rev?' vrev" data-rv="'+esc(rev):'')+(fpid?' vfp" data-fp="'+fpid:'')+'"><td class="tn">'+(r.numero?esc(r.numero):'')+'</td><td>'+(r.pend?'⏳ ':'')+(rg?'<b>'+esc(fechaCortaTrans(r.fecha))+'</b> ':'')+esc(r.hora)+'</td><td class="tp">'+(r.marcada?'🚩 ':'')+(delCel?'📱 ':'')+esc(prod)+(r.pendAnular?' <span class="pend-tag">se anula</span>':r.pendCorr?' <span class="pend-tag">corregida</span>':'')+((vid||psol)?' <span class="fbtn" aria-label="Ver factura">🧾</span>':'')+(pid?' <span class="fbtn" aria-label="Corregir pago">✏️</span>':'')+(aid?' <span class="fbtn" aria-label="Corregir abono">✏️</span>':'')+(iid?' <span class="fbtn" aria-label="Corregir ingreso">✏️</span>':'')+(cid?' <span class="fbtn" aria-label="Corregir">✏️</span>':'')+(rev?' <span class="fbtn" aria-label="Revertir la anulación">↩️</span>':'')+(fpid?' <span class="fbtn" aria-label="Ver la factura pendiente">⏸️</span>':'')+(r.abCorr?' <span class="pend-tag">corregido</span>':'')+'</td>'
           +'<td>'+(Number(r.kilos)?kilos(r.kilos)+(r.unidad?' <small>'+esc(r.unidad)+'</small>':''):'')+'</td><td>'+esc(r.precio||'')+'</td>'
           +'<td class="tv">'+(Number(r.valor)?money(r.valor):'')+'</td><td class="tc">'+esc(r.cliente)+'</td>'
-          +'<td class="tpg">'+esc(r.caja||r.pago)+'</td><td>'+(r.pend ? (r.sol && r.sol.enCola ? "📶 En este celular" : "⏳ Sin sincronizar") : String(r.detalle||"").indexOf("📱 celular")>=0 ? "📱 Celular" : "💻 PC")+'</td><td>'+esc(quienTrans(r))+'</td><td class="tt">'+(delCel?'📱 ':'')+(r.tipo==="Venta" ? (r.pago==="Crédito" ? "Venta crédito" : "Venta contado") : r.tipo==="Pendiente" ? "⏸️ Pendiente" : esc(r.tipo))+'</td><td>'+esc(r.viaje)+'</td>'
+          +'<td class="tpg">'+esc(r.caja||r.pago)+'</td><td>'+(r.pend ? (r.sol && r.sol.enCola ? "📶 En este celular" : "⏳ Sin sincronizar") : esc(desdeDe(r)))+'</td><td>'+esc(quienTrans(r))+'</td><td class="tt">'+(delCel?'📱 ':'')+(r.tipo==="Venta" ? (r.pago==="Crédito" ? "Venta crédito" : "Venta contado") : r.tipo==="Pendiente" ? "⏸️ Pendiente" : esc(r.tipo))+'</td><td>'+esc(r.viaje)+'</td>'
           +'<td class="td">'+esc(detalleTrans(r, prod))+'</td><td>'+esc(r.estado||'Activo')+'</td>'
           +(conDian?'<td>'+esc(r.electronica||'No')+'</td><td>'+esc(r.estado_dian||'')+'</td>':'')+'</tr>';
       });
@@ -4007,7 +4012,7 @@
       PRECIO_SOLO_ARROBA=!!cfgF.precio_solo_arroba; PRECIO_EN_PESOS=!!cfgF.precio_en_pesos;
       FECHA_MODO=cfgF.fecha_modo||""; FECHA_DIAS=Number(cfgF.fecha_dias)||0;
       PRESTAMO_UNIDAD=!!cfgF.prestamo_unidad; NUEVOS_NOMBRE=!!cfgF.nuevos_nombre;   // 12/12/2026: un PC viejo no entiende la unidad del préstamo
-      ACC_1486=!!cfgF.acciones_1486; ACC_1488=!!cfgF.acciones_1488; ACC_1492=!!cfgF.acciones_1492;   // 1.4.88: cuentas por pagar y categorías desde el celular   // 1.4.86: un PC viejo dejaría en Error las acciones nuevas
+      ACC_1486=!!cfgF.acciones_1486; ACC_1488=!!cfgF.acciones_1488; ACC_1492=!!cfgF.acciones_1492; PEND_SIN_CLI=!!cfgF.pend_sin_cliente;   // 1.4.88: cuentas por pagar y categorías desde el celular   // 1.4.86: un PC viejo dejaría en Error las acciones nuevas
       TITULO_VENTA=cfgF.titulo_venta||"FACTURA DE VENTA";   // 1.4.49: un PC viejo no lo manda
       // 1.4.53: facturación electrónica DIAN del negocio (un PC viejo no la manda: sin selector de documento).
       FE_ACTIVA=!!cfgF.fe_activa; FE_POS=cfgF.fe_pos!==false; FE_SIN=!!cfgF.fe_sin; FE_DOC_CLIENTE=cfgF.fe_doc_cliente!==false; FE_EMISOR=cfgF.fe_emisor||"";
@@ -4602,11 +4607,12 @@
     if(el("vPend")) el("vPend").onclick=function(){
       var r=recoger(); if(!r) return;
       var btn=this, t=cli.value.trim(), c=clienteSel();
-      if(!t){ say("Una factura pendiente necesita el CLIENTE (escríbelo arriba)."); cli.focus(); return; }
+      // 1.4.93: el cliente es opcional (un PC anterior todavía lo exige)
+      if(!t && !PEND_SIN_CLI){ say("Una factura pendiente necesita el CLIENTE (escríbelo arriba)."); cli.focus(); return; }
       var datos={ cliente_id: c && !esVirtual(c) ? Number(c.id) : null, detalle: el("vDet").value.trim(), lineas:r.items,
         viaje_id: el("vViaje").value ? Number(el("vViaje").value) : null, pendiente_id: pendEdit && pendEdit.id ? pendEdit.id : 0 };
-      if(!datos.cliente_id) datos.cliente_nuevo={ nombre: c ? c.nombre : t.toUpperCase(), telefono:el("vCliTel").value.trim() || (c ? (c.extra||{}).telefono||"" : "") };
-      var nomCli = c ? c.nombre : t.toUpperCase();
+      if(!datos.cliente_id && t) datos.cliente_nuevo={ nombre: c ? c.nombre : t.toUpperCase(), telefono:el("vCliTel").value.trim() || (c ? (c.extra||{}).telefono||"" : "") };
+      var nomCli = c ? c.nombre : t.toUpperCase() || "Sin nombre";
       var resumen=(pendEdit && pendEdit.id ? "Corregir factura pendiente #"+pendEdit.id : "Factura PENDIENTE")+" · "+nomCli+": "+r.resumenL.join(" + ")+" = "+money(r.tot)+(datos.detalle?" · "+datos.detalle:"");
       if(!confirm("¿"+(pendEdit && pendEdit.id?"Guardar la corrección":"Dejar PENDIENTE")+"?\n\n"+resumen+"\n\nNo pasa a la cartera ni a la caja: se factura el día que pague.")) return;
       btn.disabled=true; btn.textContent="Enviando…";
@@ -8093,7 +8099,7 @@
         var x={ cliente_id: idCliPend(cat||{}, d), fecha:String(d.hecho||sol.creado||"").replace(" ","T"), total:totalLineas(d.lineas), detalle:d.detalle||"",
           productos:lineas.map(function(l){ return l.producto; }).filter(function(v,i,a){ return a.indexOf(v)===i; }).join(", "), lineas:lineas, enCamino:sol, kilos:0 };
         if(Number(d.pendiente_id)){ lista.forEach(function(p){ if(Number(p.id)===Number(d.pendiente_id)){ x.fecha=p.extra.fecha; p.extra=Object.assign(x, { corregida:true }); p.nombre=nom||p.nombre; } }); }
-        else lista.push({ id:"s"+sol.id, nombre:nom.toUpperCase(), extra:x });
+        else lista.push({ id:"s"+sol.id, nombre:nom.toUpperCase() || "Sin nombre", extra:x });
       }
       else if(real==="facturar_pendiente" || real==="anular_pendiente"){
         lista.forEach(function(p){ if(Number(p.id)===Number(d.pendiente_id)) p.extra.sale = { sol:sol, como: real==="anular_pendiente" ? "se anula" : d.pago==="credito" ? "se factura a crédito" : "se factura de contado" }; });
@@ -8181,6 +8187,7 @@
 
   function facturarPendiente(o, p, pago, cat, alTerminar){
     var x=p.extra, caja="Efectivo", credito = pago==="credito";
+    if(credito && !Number(x.cliente_id) && p.nombre==="Sin nombre"){ say("Para facturarla a crédito toca ✏️ Corregir y ponle el cliente que queda debiendo."); return; }
     var cli=porId((cat||{}).cliente, x.cliente_id), debe = cli ? Number((cli.extra||{}).saldo||0) : 0;
     o.hoja().innerHTML=cabHoja((credito?"📒 Facturar a crédito":"💵 Facturar de contado")+" · "+esc(p.nombre), "fpfX")
       +'<div class="cli-tarjeta"><div class="ct-nom">'+esc(p.nombre)+'</div><div class="ct-saldo"><span>'+esc(x.productos||"")+'</span><b class="num">'+money(x.total)+'</b></div></div>'
@@ -8205,7 +8212,7 @@
         // Todavía no llegó al computador: se cancela la pendiente y se manda la venta (no queda doble).
         datos.pendiente_id=undefined;
         if(cli2){ if(cli2.cliente_nuevo) datos.cliente_nuevo=cli2.cliente_nuevo; if(cli2.cliente_nombre) datos.cliente_nombre=cli2.cliente_nombre; if(Number(cli2.cliente_id)) datos.cliente_id=Number(cli2.cliente_id); }
-        if(!Number(datos.cliente_id) && !datos.cliente_nuevo){ datos.cliente_nuevo={ nombre:datos.cliente_nombre||p.nombre }; }
+        if(!Number(datos.cliente_id) && !datos.cliente_nuevo && (datos.cliente_nombre || p.nombre!=="Sin nombre")){ datos.cliente_nuevo={ nombre:datos.cliente_nombre||p.nombre }; }
         envio = cancelarEnNube(x.enCamino).then(function(){ return enviarSolicitud("venta", "Venta (factura pendiente que se pagó) · "+p.nombre+" · "+money(x.total)+" "+(credito?"a crédito":"de contado"), datos); });
       } else envio = enviarSolicitud("facturar_pendiente", resumen, datos);
       envio.then(function(){
@@ -8220,7 +8227,7 @@
     var x=p.extra, d={ cliente_id: Number(x.cliente_id)>0 ? Number(x.cliente_id) : null, detalle:x.detalle||"",
       lineas: lineasDePendiente(p) };
     if(x.enCamino && !x.corregida){ var dc=datosPend(x.enCamino); d.cliente_nuevo=dc.cliente_nuevo; d.cliente_nombre=dc.cliente_nombre; }
-    if(!d.cliente_id && !d.cliente_nuevo) d.cliente_nuevo={ nombre:p.nombre };
+    if(!d.cliente_id && !d.cliente_nuevo && p.nombre!=="Sin nombre") d.cliente_nuevo={ nombre:p.nombre };
     o.cerrar();
     state.vextPrecarga=d;
     state.vextPendiente = typeof p.id==="string" ? { sol:x.enCamino, nombre:p.nombre } : { id:Number(p.id), nombre:p.nombre };
@@ -8469,6 +8476,7 @@
   // arqueo, un viaje nuevo con sus gastos, cambiar el código/referencia de un viaje, corregir o anular un flete por pagar,
   // marcar una venta 🚩 y el mínimo de inventario. Cada cosa la hace el computador con la MISMA función de su pantalla.
   // Un PC anterior no avisa "acciones_1492": entonces no se ofrece (quedaría en Error).
+  var PEND_SIN_CLI=false;   // 1.4.93: factura pendiente sin cliente
   var ACC_1492=false;
   function requiere1492(fn){
     cargarCatalogo().then(function(){ if(ACC_1492) fn(); else say("Para esto el computador necesita la versión 1.4.92 (actualízalo y sincroniza)."); });
