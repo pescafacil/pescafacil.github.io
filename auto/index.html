@@ -78,6 +78,7 @@
     <button class="chip on" data-s="ahora">🔴 Hoy</button>
     <button class="chip" data-s="dia">📊 El día</button>
     <button class="chip" data-s="mes">📅 El mes</button>
+    <button class="chip" data-s="cuentas">💰 Caja y cuentas</button>
     <button class="chip" data-s="inv">📦 Inventario</button>
     <button class="chip" data-s="control">🛡️ Control</button>
   </nav>
@@ -168,6 +169,7 @@
     else if (s === "dia") h += elDia(d.dia);
     else if (s === "mes") h += elMes(d.mes || []);
     else if (s === "control") h += control(d.dia);
+    else if (s === "cuentas") h += cuentas(f);
     else h += inventario(f);
     $("main").innerHTML = h;
   }
@@ -241,6 +243,42 @@
     if (!l.length) return h + '<div class="vacio">✅ Sin novedades este día.</div></div>';
     l.forEach(function (n) { h += fila(esc(n.tipo) + " · " + esc(n.detalle), plata(n.v), esc(n.hora) + (n.quien ? " · " + esc(n.quien) : "") + (n.motivo ? " · “" + esc(n.motivo) + "”" : ""), /anulad|faltaron/.test(n.tipo) ? "neg" : ""); });
     return h + "</div>";
+  }
+
+  // ---------- caja, cartera y proveedores ----------
+  function dias(n) { return n == null ? "nunca ha abonado" : n === 0 ? "abonó hoy" : n === 1 ? "hace 1 día" : "hace " + n + " días"; }
+  function cuentas(f) {
+    if (!f) return '<div class="vacio">Todavía no hay datos.</div>';
+    var c = f.cuentas;
+    if (!c) return '<div class="aviso">Actualiza AutoFácil en el computador para ver aquí la caja, la cartera y los proveedores.</div>';
+    var cj = c.caja || {}, h = "";
+    var deuda = (c.deudores || []).filter(function (d) { return d.saldo > 0; });
+    var mora = deuda.filter(function (d) { return d.dias == null || d.dias >= 30; }).length;
+    h += '<div class="tiles">' + tile("Me deben (cartera)", corto(c.cartera), deuda.length + " clientes" + (mora ? " · " + mora + " con +30 días" : ""), "var(--a)") +
+      tile("Les debo a proveedores", corto(c.debo), (c.proveedores || []).filter(function (p) { return p.saldo > 0; }).length + " proveedores", "var(--r)") +
+      tile("Fiado hoy", corto(cj.fiado), "va a la cartera, no está en la caja", "var(--a)") +
+      tile("Salió hoy", corto((cj.gastos || 0) + (cj.compras || 0) + (cj.pagos || 0) + (cj.retiros || 0)), "gastos " + plata(cj.gastos) + " · pagos " + plata((cj.pagos || 0) + (cj.compras || 0)), "var(--r)") + "</div>";
+    h += '<div class="card"><h2>Lo que debe haber hoy en cada medio' + (cj.cerrada ? ' · <span class="pos">✅ caja cerrada</span>' : "") + "</h2>";
+    (cj.medios || []).forEach(function (m) {
+      h += fila(esc(m.medio), plata(m.debe_haber), (m.base ? "base " + plata(m.base) + " · " : "") + "entró " + plata(m.entra) + (m.sale ? " · salió " + plata(m.sale) : ""), m.debe_haber < 0 ? "neg" : "");
+    });
+    if (cj.cerrada && cj.diferencia != null) h += fila("Cierre de hoy", cj.diferencia === 0 ? "✅ cuadra" : (cj.diferencia > 0 ? "+" : "−") + plata(Math.abs(cj.diferencia)), cj.diferencia === 0 ? "" : cj.diferencia > 0 ? "sobraron" : "faltaron", cj.diferencia === 0 ? "pos" : "neg");
+    h += "</div>";
+    h += '<div class="card"><h2>Últimos cierres de caja</h2>' + ((c.cierres || []).length ? c.cierres.map(function (x) {
+      return fila(fechaBonita(x.fecha), x.diferencia === 0 ? "✅ cuadró" : (x.diferencia > 0 ? "+" : "−") + plata(Math.abs(x.diferencia)),
+        (x.diferencia === 0 ? "" : x.diferencia > 0 ? "<b>sobraron</b> · " : "<b>faltaron</b> · ") + "efectivo contado " + plata(x.efectivo) + " · base para el otro día " + plata(x.base_manana) + " · entregó " + plata(x.entrega) + (x.quien ? " · " + esc(x.quien) : "") + (x.nota ? " · “" + esc(x.nota) + "”" : ""),
+        x.diferencia === 0 ? "pos" : "neg");
+    }).join("") : '<div class="vacio">Todavía no se ha hecho ningún cierre.</div>') + "</div>";
+    h += '<div class="card"><h2>Me deben (cartera)</h2>' + (deuda.length ? deuda.map(function (d) {
+      var tel = String(d.tel || "").replace(/\D/g, "");
+      var wa = tel.length >= 10 ? ' · <a href="https://wa.me/' + (tel.length === 10 ? "57" : "") + tel + '?text=' + encodeURIComponent("Hola, " + d.n + ". Le recordamos que tiene un saldo pendiente de " + plata(d.saldo) + ". ¡Gracias!") + '" target="_blank" rel="noopener">💬 cobrar</a>' : "";
+      return fila(esc(d.n) + (d.mayorista ? " 🏪" : ""), plata(d.saldo), "último abono " + dias(d.dias) + (d.cupo > 0 ? " · cupo " + plata(d.cupo) : "") + wa, d.dias == null || d.dias >= 30 ? "neg" : "");
+    }).join("") : '<div class="vacio">Nadie debe nada. 🎉</div>') + "</div>";
+    var provs = (c.proveedores || []).filter(function (p) { return p.saldo > 0; });
+    h += '<div class="card"><h2>Les debo a los proveedores</h2>' + (provs.length ? provs.map(function (p) {
+      return fila(esc(p.n), plata(p.saldo), p.ult_pago ? "último pago " + fechaBonita(p.ult_pago) : "todavía no se le ha pagado");
+    }).join("") : '<div class="vacio">No se le debe nada a ningún proveedor.</div>') + "</div>";
+    return h;
   }
 
   function inventario(f) {
