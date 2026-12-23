@@ -60,7 +60,7 @@
 <div id="entrar" class="login oculto">
   <h1>🐾 MascotaFácil</h1>
   <p>Tu negocio de mascotas desde el celular</p>
-  <input id="correo" type="email" placeholder="Correo" autocomplete="username">
+  <input id="correo" type="text" placeholder="Usuario o correo" autocomplete="username" autocapitalize="off" spellcheck="false">
   <input id="clave" type="password" placeholder="Contraseña" autocomplete="current-password">
   <button id="bEntrar">Entrar</button>
   <div id="errEntrar" class="aviso error oculto"></div>
@@ -129,8 +129,10 @@
   }
   $("bEntrar").onclick = async function () {
     $("errEntrar").classList.add("oculto");
-    var r = await sb.auth.signInWithPassword({ email: $("correo").value.trim(), password: $("clave").value });
-    if (r.error) { $("errEntrar").textContent = "El correo o la contraseña no coinciden."; $("errEntrar").classList.remove("oculto"); return; }
+    // Un usuario sin @ (p. ej. "admin") es la cuenta usuario@mascotafacil.test, que se crea en admin.html con ese correo.
+    var u = $("correo").value.trim().toLowerCase();
+    var r = await sb.auth.signInWithPassword({ email: u.indexOf("@") < 0 ? u + "@mascotafacil.test" : u, password: $("clave").value });
+    if (r.error) { $("errEntrar").textContent = "El usuario o la contraseña no coinciden."; $("errEntrar").classList.remove("oculto"); return; }
     arrancar();
   };
   $("clave").onkeydown = function (e) { if (e.key === "Enter") $("bEntrar").click(); };
