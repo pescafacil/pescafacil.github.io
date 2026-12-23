@@ -325,8 +325,8 @@
     if (opc.categoria !== undefined) GG.cat = opc.categoria || "";
     if (!GG.desde) { var r0 = rangoDe("hoy"); GG.desde = r0.desde; GG.hasta = r0.hasta; }
     var r = { desde: GG.desde, hasta: GG.hasta };
-    pantalla("💸 Gastos", "De la caja o por fuera", '<button class="btn b-pri" id="giNuevo">➕ Registrar un gasto</button>' +
-      barraRango(r, function (x) { window.pantallaGastos({ desde: x.desde, hasta: x.hasta }); }) + '<div id="giZ"><div class="vacio">Cargando…</div></div>');
+    pantalla("Gastos", "De la caja o por fuera", barraRango(r, function (x) { window.pantallaGastos({ desde: x.desde, hasta: x.hasta }); }) + '<div id="giZ"><div class="vacio">Cargando…</div></div>' +
+      '<div style="height:76px"></div><button class="fab" id="giNuevo">➕ Gasto</button>', function () { window.pantallaGastos(); });
     document.getElementById("giNuevo").onclick = function () { hojaNuevoGasto(); };
     api("/api/gi/gastos", { desde: r.desde, hasta: r.hasta, categoria: GG.cat }).then(function (g) {
       var z = document.getElementById("giZ"); if (!z) return;
@@ -437,7 +437,7 @@
     if (typeof r === "string") r = rangoDe(r) || rangoDe("hoy");
     r = r || GI || rangoDe("hoy");
     GI = r;
-    pantalla("📊 Informe", "Cómo va el negocio", barraRango(r, function (x) { window.pantallaInforme(x); }) + '<div id="iz"><div class="vacio">Cargando…</div></div>');
+    pantalla("Informe", "Cómo va el negocio", barraRango(r, function (x) { window.pantallaInforme(x); }) + '<div id="iz"><div class="vacio">Cargando…</div></div>', function () { window.pantallaInforme(r); });
     api("/api/gi/informe", { desde: r.desde, hasta: r.hasta }).then(function (x) {
       var iz = document.getElementById("iz"); if (!iz) return;
       var an = x.anterior || null;

@@ -205,6 +205,45 @@
   // =====================================================================================
   if (typeof document === "undefined" || !G.CelMenu || !G.api) return;
   var api = G.api, hoja = G.hoja, pantalla = G.pantalla, toast = G.toast, esc = G.esc, plata = G.plata, q = G.q, todos = G.todos, vibrar = G.vibrar;
+  // ---- Pestañas de una pantalla: Caja (Ahora · Cierres) y Ventas (Del día · Todo) ----
+  // Las dejan cel-vc.js y cel-tr.js (el mismo código en los dos: la primera que cargue lo arma). Cualquier pantalla las pinta con
+  // window.CelPestanas.html('caja' | 'ventas', claveActiva); un toque abre la otra con la MISMA cabecera (no suma a la ←).
+  // Una pestaña cuya sección no cargó no sale.
+  (function pestanasComunes(W) {
+    if (typeof document === "undefined" || !document.head) return;
+    if (!document.getElementById("mc-pestanas")) {
+      var st = document.createElement("style"); st.id = "mc-pestanas";
+      st.textContent = ".pestanas{display:flex;gap:4px;background:var(--borde);border-radius:12px;padding:4px;margin:6px 0 8px}" +
+        ".pestanas button{flex:1;min-height:44px;border-radius:9px;font-weight:700;font-size:15px;color:var(--gris);background:none;padding:4px 6px;min-width:0}" +
+        ".pestanas button.on{background:#fff;color:var(--pri2);box-shadow:0 1px 3px rgba(0,0,0,.15)}" +
+        ".pest-linea{font-size:13px;color:var(--gris);margin:0 4px 6px}" +
+        ".fila-b{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.fila-b>.btn{flex:1 1 140px;width:auto;font-size:15px;padding:12px 10px;min-height:48px}";
+      document.head.appendChild(st);
+    }
+    if (W.CelPestanas) return;
+    var P = W.CelPestanas = {
+      caja: [{ k: "ahora", texto: "💰 Ahora", fn: "pantallaCaja", arg: [] }, { k: "cierres", texto: "📚 Cierres", fn: "pantallaCierresCaja", arg: [30] }],
+      ventas: [{ k: "dia", texto: "🧾 Del día", fn: "pantallaVentas", arg: [] }, { k: "todo", texto: "📋 Todo", fn: "pantallaTransacciones", arg: [] }],
+      linea: { ventas: "Del día = las facturas · Todo = ventas, abonos, gastos y movimientos de caja" },
+      html: function (grupo, activa) {
+        var l = (P[grupo] || []).filter(function (p) { return p.k === activa || typeof W[p.fn] === "function"; });
+        if (l.length < 2) return "";
+        return '<div class="pestanas" role="tablist">' + l.map(function (p) {
+          return '<button role="tab" data-pest="' + grupo + ':' + p.k + '"' + (p.k === activa ? ' class="on" aria-selected="true"' : '') + '>' + p.texto + '</button>'; }).join("") + '</div>' +
+          (P.linea[grupo] ? '<div class="pest-linea">' + P.linea[grupo] + '</div>' : '');
+      },
+      abrir: function (grupo, k) {
+        var p = (P[grupo] || []).filter(function (y) { return y.k === k; })[0];
+        if (p && typeof W[p.fn] === "function") W[p.fn].apply(W, p.arg);
+      }
+    };
+    document.addEventListener("click", function (e) {
+      var b = e.target && e.target.closest && e.target.closest("[data-pest]");
+      if (!b || b.classList.contains("on")) return;
+      var x = String(b.dataset.pest).split(":");
+      P.abrir(x[0], x[1]);
+    });
+  })(typeof window !== "undefined" ? window : globalThis);
   function iconoMedio(m) { return (G.ICONO_MEDIO && G.ICONO_MEDIO[m]) || ""; }
   function diaISO(d) { return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
   function mover(dia, n) { var d = new Date(dia + "T12:00"); d.setDate(d.getDate() + n); return diaISO(d); }
@@ -231,11 +270,12 @@
     if (!VR.desde) { VR.desde = VR.hasta = G.hoyISO(0); }
     var unDia = VR.modo === "dia";
     var chips = [["dia", "Un día"], ["7", "7 días"], ["mes", "Este mes"], ["pasado", "Mes pasado"], ["rango", "📅 Del… al…"]];
-    pantalla("🧾 Ventas", "", '<div class="chips">' + chips.map(function (c) { return '<button class="chip' + (VR.modo === c[0] ? " on" : "") + '" data-m="' + c[0] + '">' + c[1] + '</button>'; }).join("") + '</div>' +
-      (unDia ? '<div class="chips" style="align-items:center"><button class="chip" id="va">◀</button><button class="chip" id="vh">Hoy</button><button class="chip" id="vs">▶</button><input type="date" id="vd" value="' + VR.desde + '" class="fecha"></div>'
-        : '<div class="chips" style="align-items:center"><input type="date" id="vde" value="' + VR.desde + '" class="fecha"> al <input type="date" id="vha" value="' + VR.hasta + '" class="fecha"></div>') +
+    pantalla("Ventas", "Las facturas", (G.CelPestanas ? G.CelPestanas.html("ventas", "dia") : "") +
+      '<div class="chips">' + chips.map(function (c) { return '<button class="chip' + (VR.modo === c[0] ? " on" : "") + '" data-m="' + c[0] + '">' + c[1] + '</button>'; }).join("") + '</div>' +
+      (unDia ? '<div class="chips" style="align-items:center"><button class="chip" id="va" aria-label="Día anterior">◀</button><button class="chip" id="vh">Hoy</button><button class="chip" id="vs" aria-label="Día siguiente">▶</button><input type="date" id="vd" value="' + VR.desde + '" class="fecha" style="min-width:0;max-width:100%"></div>'
+        : '<div class="chips" style="align-items:center"><input type="date" id="vde" value="' + VR.desde + '" class="fecha" style="min-width:0;max-width:44%"> al <input type="date" id="vha" value="' + VR.hasta + '" class="fecha" style="min-width:0;max-width:44%"></div>') +
       '<input class="buscar" id="vq" placeholder="🔍 N° de venta, cliente o mascota" value="' + esc(VR.q) + '">' +
-      '<div id="vt" class="nota"></div><div id="vl"><div class="vacio">Cargando…</div></div>');
+      '<div id="vt" class="nota"></div><div id="vl"><div class="vacio">Cargando…</div></div>', function () { G.pantallaVentas(); });
     todos(document, "[data-m]", function (b) {
       b.onclick = function () {
         var m = b.dataset.m, h0 = G.hoyISO(0); VR.modo = m;
@@ -313,21 +353,47 @@
 
   // ---------------------------------- CAJA ----------------------------------
   G.pantallaCaja = function () {
-    pantalla("💰 Caja", "", '<div id="cj"><div class="vacio">Cargando…</div></div><button class="btn b-neu" id="ant" style="margin-top:14px">📚 Cierres de caja anteriores</button>');
-    document.getElementById("ant").onclick = function () { pantallaCierres(30); };
+    pantalla("Caja", "Ahora", (G.CelPestanas ? G.CelPestanas.html("caja", "ahora") : "") + '<div id="cj"><div class="vacio">Cargando…</div></div>' +
+      (G.CelPestanas ? '' : '<button class="btn b-neu" id="ant" style="margin-top:14px">📚 Cierres de caja anteriores</button>'), function () { G.pantallaCaja(); });
+    var ant = document.getElementById("ant"); if (ant) ant.onclick = function () { G.pantallaCierresCaja(30); };
     api("/api/cajas", {}).then(function (c) {
       var z = document.getElementById("cj"); if (!z) return;
+      var admin = typeof G.soyAdmin === "function" && G.soyAdmin();
       var abrir = (c.mio || !c.libres.length) ? '' : '<div class="card"><h3>🔓 Abrir mi caja</h3><div class="nota" style="color:var(--gris)">La BASE es la plata que hay en el cajón para dar cambio.</div><label class="mini">CAJA</label><select id="cCaja">' +
         c.libres.map(function (x) { return '<option value="' + x.id + '">' + esc(x.nombre) + '</option>'; }).join("") +
         '</select><label class="mini">BASE EN EFECTIVO</label>' + G.campoPlata("cBase", 0) + '<button class="btn b-pri" id="cAbrir" style="margin-top:10px">🔓 Abrir</button></div>';
       if (!c.abiertos.length) { z.innerHTML = abrir || '<div class="vacio">No hay cajas.</div>'; G.enlazarAbrir(); return; }
+      // al administrador, con cajas ya abiertas, abrir la suya va plegado (casi siempre viene a mirar, no a abrir)
+      if (abrir && admin) abrir = '<details class="card" style="margin-top:12px"><summary style="min-height:44px;display:flex;align-items:center;font-weight:700;color:var(--pri2);cursor:pointer">🔓 Abrir otra caja</summary>' +
+        abrir.replace('<div class="card"><h3>🔓 Abrir mi caja</h3>', '<div>') + '</details>';
       G.CJ.turno = G.turnoElegido(c) || c.abiertos[0].id;
-      z.innerHTML = (c.abiertos.length > 1 ? '<div class="chips">' + c.abiertos.map(function (t) { return '<button class="chip' + (t.id === G.CJ.turno ? " on" : "") + '" data-tc="' + t.id + '">' + esc(t.caja) + ' · ' + (t.mio ? "yo" : esc(t.cajero)) + '</button>'; }).join("") + '</div>' : '') +
+      z.innerHTML = (admin && c.abiertos.length > 1 ? '<div id="cjTodas"></div>' : '') +
+        (c.abiertos.length > 1 ? '<div class="chips">' + c.abiertos.map(function (t) { return '<button class="chip' + (t.id === G.CJ.turno ? " on" : "") + '" data-tc="' + t.id + '">' + esc(t.caja) + ' · ' + (t.mio ? "yo" : esc(t.cajero)) + '</button>'; }).join("") + '</div>' : '') +
         '<div id="res"><div class="vacio">Cargando…</div></div>' + abrir;
       todos(z, "[data-tc]", function (b) { b.onclick = function () { localStorage.setItem("mc_turno", b.dataset.tc); G.pantallaCaja(); }; });
       G.enlazarAbrir(); G.cargarResumenCaja();
+      if (admin && c.abiertos.length > 1) totalCajas(c.abiertos);
     }, function (e) { toast(e.message, true); });
   };
+  /** Al administrador: lo que debe haber en TODAS las cajas abiertas, sumado por medio de pago (una lectura por caja). */
+  function totalCajas(abiertos) {
+    Promise.all(abiertos.map(function (t) { return api("/api/vc/turno", { id: t.id }).catch(function () { return null; }); })).then(function (rs) {
+      var z = document.getElementById("cjTodas"); if (!z) return;
+      var ok = rs.filter(function (r) { return r && r.esperado; }), porMedio = {}, orden = [], ventas = 0;
+      if (!ok.length) return;
+      ok.forEach(function (r) {
+        ventas += +r.ventas || 0;
+        r.esperado.forEach(function (e) { if (e.medio === "Fiado") return; if (porMedio[e.medio] == null) { porMedio[e.medio] = 0; orden.push(e.medio); } porMedio[e.medio] += +e.valor || 0; });
+      });
+      var total = orden.reduce(function (s, m) { return s + porMedio[m]; }, 0);
+      z.innerHTML = '<div class="card"><h3>Todas las cajas abiertas (' + ok.length + ')</h3>' +
+        '<div class="kpis"><div><small>DEBE HABER</small><b>' + plata(total) + '</b></div><div><small>VENDIDO</small><b>' + plata(ventas) + '</b></div></div>' +
+        orden.filter(function (m) { return porMedio[m] !== 0 || m === "Efectivo"; }).map(function (m) {
+          return '<div class="linea"><span>' + iconoMedio(m) + ' ' + esc(m) + '</span><b>' + plata(porMedio[m]) + '</b></div>'; }).join("") +
+        (ok.length < abiertos.length ? '<small class="gris">No se pudo leer ' + (abiertos.length - ok.length) + ' de las cajas.</small>' : '') + '</div>' +
+        '<div class="titulo">CADA CAJA</div>';
+    });
+  }
 
   /** El turno abierto escogido: lo vendido, cómo pagaron, lo que debe haber, entradas y salidas (con anular) y sus facturas. */
   G.cargarResumenCaja = function () {
@@ -381,9 +447,9 @@
 
   // ------------------------- CIERRES DE CAJA ANTERIORES -------------------------
   function pantallaCierres(dias) {
-    pantalla("📚 Cierres de caja", "", '<div class="chips">' + [[7, "7 días"], [30, "30 días"], [60, "60 días"]].map(function (c) { return '<button class="chip' + (c[0] === dias ? " on" : "") + '" data-d="' + c[0] + '">' + c[1] + '</button>'; }).join("") +
-      '</div><div id="tn" class="nota"></div><div id="tl" class="lista"><div class="vacio">Cargando…</div></div>');
-    todos(document, "[data-d]", function (b) { b.onclick = function () { pantallaCierres(+b.dataset.d); }; });
+    pantalla("Caja", "Cierres", (G.CelPestanas ? G.CelPestanas.html("caja", "cierres") : "") + '<div class="chips">' + [[7, "7 días"], [30, "30 días"], [60, "60 días"]].map(function (c) { return '<button class="chip' + (c[0] === dias ? " on" : "") + '" data-d="' + c[0] + '">' + c[1] + '</button>'; }).join("") +
+      '</div><div id="tn" class="nota"></div><div id="tl" class="lista"><div class="vacio">Cargando…</div></div>', function () { G.pantallaCierresCaja(dias); });
+    todos(document, "[data-d]", function (b) { b.onclick = function () { G.pantallaCierresCaja(+b.dataset.d); }; });
     api("/api/vc/turnos", { desde: G.hoyISO(-(dias - 1)), hasta: G.hoyISO(0) }).then(function (r) {
       var tl = document.getElementById("tl"); if (!tl) return;
       var cerr = r.turnos.filter(function (t) { return !t.abierto; }), faltan = 0, sobran = 0;
@@ -394,7 +460,7 @@
         return '<button class="item" data-t="' + t.id + '"><div class="n"><b>' + esc(t.caja) + ' · ' + esc(t.cajero) + (t.mio ? ' (yo)' : '') + '</b><small>Abrió ' + esc(t.abrio) + (t.cerro ? ' · cerró ' + esc(t.cerro.slice(-5)) : '') + '</small>' +
           '<small style="color:' + (t.abierto ? 'var(--verde)' : difColor(t.diferencia)) + ';font-weight:700">' + (t.abierto ? '🟢 Abierta' : difTexto(t.diferencia)) + (t.enCamino ? ' · ⏳ en camino' : '') + '</small></div><div class="v">' + plata(t.ventas) + '<small>vendido</small></div></button>'; }).join("")
         : '<div class="vacio">No hubo turnos de caja en esos días.</div>';
-      todos(tl, "[data-t]", function (b) { b.onclick = function () { hojaTurnoCaja(+b.dataset.t, function () { pantallaCierres(dias); }); }; });
+      todos(tl, "[data-t]", function (b) { b.onclick = function () { hojaTurnoCaja(+b.dataset.t, function () { G.pantallaCierresCaja(dias); }); }; });
     }, function (e) { toast(e.message, true); });
   }
   G.pantallaCierresCaja = pantallaCierres;
@@ -457,15 +523,19 @@
     c.innerHTML = j.banos.length ? '<div class="lista">' + j.banos.map(function (b) {
       var ya = V.lineas.some(function (l) { return l.turno === b.id; });
       return '<button class="item' + (b.pendiente ? " pend" : "") + (ya ? " ya" : "") + '" data-b="' + b.id + '"><div class="n"><b>' + esc(b.mascota) + '</b><small>' + esc(b.dueno || "") + ' · ' + esc(b.servicios) + '</small><small>' +
-        (b.pendiente ? '⏳ Entregada sin pagar · ' + b.dia : b.adelantado ? '🛁 ' + esc(b.estado || "En el baño") + ' · paga antes' : '✅ Lista para recoger') + '</small></div><div class="v">' + plata(b.total) + (ya ? '<small>en la cuenta</small>' : '') + '</div></button>'; }).join("") + '</div>'
+        (b.pendiente ? '⏳ Entregada sin pagar · ' + esc(b.dia) : b.adelantado ? '🛁 ' + esc(b.estado || "En el baño") + ' · paga antes' : '✅ Lista para recoger') + '</small></div><div class="v">' + plata(b.total) + (ya ? '<small>en la cuenta</small>' : '') + '</div></button>'; }).join("") + '</div>'
       : '<div class="vacio">No hay baños listos ni pendientes de pago.' + (V.mascota ? '' : '<br>Escoge la mascota arriba para cobrarle uno que sigue en el baño.') + '</div>';
     todos(c, "[data-b]", function (x) {
       x.onclick = function () {
         var b = j.banos.filter(function (y) { return y.id === +x.dataset.b; })[0];
         if (V.lineas.some(function (l) { return l.turno === b.id; })) { toast("Ese baño ya está en la cuenta"); return; }
         if (V.cliente && b.duenoId && V.cliente.id !== b.duenoId && V.lineas.length) { toast("Ese baño es de " + b.dueno + " y la cuenta es de " + V.cliente.nombre + ". Cobra esta cuenta primero.", true); return; }
-        V.lineas.push({ turno: b.id, nombre: "🛁 " + b.mascota + " · " + b.servicios, cantidad: 1, precio: b.total, fija: true });
-        if ((!V.cliente || V.cliente.id !== b.duenoId) && b.duenoId) { V.cliente = { id: b.duenoId, nombre: b.dueno, saldo: 0 }; V.mascota = { id: b.mascotaId, nombre: b.mascota }; G.refrescarCliente(); }
+        // la línea del baño es la del armazón (ponerBano): la misma que manda /api/cobrar desde siempre
+        if (typeof G.ponerBano === "function") { if (!G.ponerBano(b)) { toast("Ese baño ya está en la cuenta"); return; } }
+        else {
+          V.lineas.push({ turno: b.id, nombre: "🛁 " + b.mascota + " · " + b.servicios, cantidad: 1, precio: b.total, fija: true });
+          if ((!V.cliente || V.cliente.id !== b.duenoId) && b.duenoId) { V.cliente = { id: b.duenoId, nombre: b.dueno, saldo: 0 }; V.mascota = { id: b.mascotaId, nombre: b.mascota }; G.refrescarCliente(); }
+        }
         vibrar(); G.pintarVender();
       };
     });
@@ -521,11 +591,11 @@
   }
   var hojaCobrarBase = G.hojaCobrar;
   G.hojaCobrar = function () {
-    var V = G.V;
+    var V = G.V, args = arguments, yo = this;
     if (!V || !V.lineas.length) { toast("La cuenta está vacía", true); return; }
     var seguir = function (cajas) {
       V.datos.cajas = cajas; V.turno = G.turnoElegido(cajas);
-      hojaCobrarBase();
+      hojaCobrarBase.apply(yo, args);   // la hoja de cobro del armazón (con sus medios, mixto y "varios medios"), con lo que le pasen
       // lo que debe y el cupo de fiado, como el cuadro de cobrar del PC
       var hs = document.querySelectorAll(".velo .hoja h2"), h2 = hs[hs.length - 1];
       if (h2 && V.cliente && V.cliente.id) {
@@ -536,8 +606,13 @@
         h2.parentNode.insertBefore(n, h2.nextSibling);
       }
     };
-    if (V.datos && V.datos.cajas && V.datos.cajas.abiertos.length) seguir(V.datos.cajas); else abrirCajaYSeguir(seguir);
+    if (V.datos && V.datos.cajas && V.datos.cajas.abiertos.length) seguir(V.datos.cajas);
+    else if (typeof G.hojaAbrirCaja === "function") G.hojaAbrirCaja(seguir);   // la del armazón: abre aquí mismo sin perder la cuenta
+    else abrirCajaYSeguir(seguir);
   };
 
-  G.CelMenu.push({ k: "cierres", icono: "📚", texto: "Cierres de caja", abrir: function () { pantallaCierres(30); } });
+  G.CelMenu.push({ k: "caja", icono: "💰", texto: "Caja", linea: "Abrir, entradas, salidas, cerrar y los cierres", grupo: "plata", orden: 10, abrir: function () { G.pantallaCaja(); } });
+  G.CelMenu.push({ k: "ventas", icono: "🧾", texto: "Ventas", linea: "Las facturas del día y todo el movimiento", grupo: "plata", orden: 20, abrir: function () { G.pantallaVentas(""); } });
+  // Cierres de caja es la pestaña "Cierres" de Caja: no sale en Más (irA("cierres") sí la abre).
+  G.CelMenu.push({ k: "cierres", icono: "📚", texto: "Cierres de caja", dentroDe: "caja", abrir: function () { G.pantallaCierresCaja(30); } });
 })();

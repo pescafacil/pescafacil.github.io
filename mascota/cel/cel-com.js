@@ -345,10 +345,10 @@
   // ---------------- PANTALLA PRINCIPAL ----------------
   function pantallaCompras(tab) {
     if (tab) CO.tab = tab;
-    pantalla("🛍️ Compras", "Mercancía y proveedores",
-      '<button class="btn b-pri" id="cnu">➕ Registrar una compra</button>' +
-      '<div class="chips"><button class="chip' + (CO.tab === "compras" ? " on" : "") + '" data-tab="compras">🛒 Compras</button>' +
-      '<button class="chip' + (CO.tab === "prov" ? " on" : "") + '" data-tab="prov">🚚 Proveedores</button></div><div id="cz"><div class="vacio">Cargando…</div></div>');
+    pantalla("Compras", "Mercancía y proveedores",
+      '<div class="pestanas" role="tablist"><button role="tab" data-tab="compras"' + (CO.tab === "compras" ? ' class="on"' : '') + '>🛒 Compras</button>' +
+      '<button role="tab" data-tab="prov"' + (CO.tab === "prov" ? ' class="on"' : '') + '>🚚 Proveedores</button></div><div id="cz"><div class="vacio">Cargando…</div></div>' +
+      '<div style="height:76px"></div><button class="fab" id="cnu">➕ Registrar una compra</button>', function () { pantallaCompras(); });
     document.getElementById("cnu").onclick = function () { pantallaNuevaCompra({}); };
     todos(document, "[data-tab]", function (b) { b.onclick = function () { pantallaCompras(b.dataset.tab); }; });
     if (CO.tab === "prov") pintarProveedores(); else pintarCompras();
@@ -423,14 +423,14 @@
   }
 
   function pantallaProveedor(id) {
-    pantalla("🚚 Proveedor", "", '<div id="pz"><div class="vacio">Cargando…</div></div>');
+    pantalla("Proveedor", "", '<div id="pz"><div class="vacio">Cargando…</div></div>', function () { pantallaProveedor(id); });
     atras(function () { pantallaCompras("prov"); });
     api("/api/com/proveedor", { id: id }).then(function (p) {
       var tel = String(p.telefono || "").replace(/\D/g, ""); if (tel.length === 10) tel = "57" + tel;
       var z = document.getElementById("pz"); if (!z) return;
       z.innerHTML = '<div class="card"><h3>' + esc(p.nombre) + '</h3><small class="gris">' + [p.nit ? "NIT " + esc(p.nit) : "", esc(p.telefono), esc(p.contacto)].filter(function (s) { return s; }).join(" · ") + '</small>' +
         '<div class="grande" style="color:' + (p.saldo > 0 ? "var(--rojo)" : "var(--verde)") + '">' + plata(p.saldo) + '</div><div style="text-align:center;margin-top:-6px" class="gris">' + (p.saldo > 0 ? "le debo" : "estoy al día") + '</div>' +
-        '<div class="botones3">' + (p.saldo > 0 ? '<button class="btn b-verde" id="ppa">💵 Pagar</button>' : '') + '<button class="btn b-pri" id="pco">🛒 Compra</button><button class="btn b-neu" id="ped">✏️ Editar</button></div>' +
+        '<div class="fila-b">' + (p.saldo > 0 ? '<button class="btn b-verde" id="ppa">💵 Pagar</button>' : '') + '<button class="btn ' + (p.saldo > 0 ? 'b-neu' : 'b-verde') + '" id="pco">🛒 Compra</button><button class="btn b-neu" id="ped">✏️ Editar</button></div>' +
         (tel.length >= 10 ? '<a class="btn b-neu" style="margin-top:8px;display:block;text-align:center;text-decoration:none" target="_blank" href="https://wa.me/' + tel + '">💬 WhatsApp</a>' : '') + '</div>' +
         '<div class="titulo">ESTADO DE CUENTA</div>' + (p.cuenta.length ? p.cuenta.map(function (m, i) {
           var pago = m.tipo === "Pago" && m.pagoId;
@@ -474,14 +474,17 @@
   var C = null;
   function pantallaNuevaCompra(pre) {
     C = { proveedor: pre.proveedor || 0, lineas: [], forma: "Credito", medio: "Efectivo", provs: [], prod: [] };
-    pantalla("🛒 Nueva compra", "Sube el inventario",
+    pantalla("Nueva compra", "Sube el inventario",
       '<div class="card"><label class="mini">PROVEEDOR</label><select id="ncp"><option value="0">(sin proveedor)</option></select><button class="link" id="ncpn">➕ Proveedor nuevo</button>' +
       '<div class="fila"><div><label class="mini">FACTURA N°</label><input id="ncf" placeholder="Opcional"></div><div><label class="mini">FECHA</label><input type="date" id="ncd" class="fecha" value="' + diaISO(new Date()) + '" max="' + diaISO(new Date()) + '"></div></div></div>' +
       '<div class="titulo">PRODUCTOS DE LA FACTURA</div><div id="ncc"></div>' +
       '<input class="buscar" id="ncq" placeholder="🔍 Agregar producto (nombre o código)"><div id="ncl" class="lista"></div><button class="link" id="ncpr">➕ Producto nuevo</button>' +
       '<div class="card"><div class="linea total"><span>TOTAL</span><b id="nct">$0</b></div><label class="mini">¿CÓMO SE PAGÓ?</label><div class="chips" id="ncfo"></div><div id="ncme"></div>' +
-      '<label class="mini">NOTA</label><input id="ncn" placeholder="Opcional"></div><button class="btn b-verde" id="ncok" style="margin-top:12px">💾 Guardar compra</button>');
-    atras(function () { if (!C.lineas.length || confirm("¿Salir sin guardar la compra?")) pantallaCompras(); });
+      '<label class="mini">NOTA</label><input id="ncn" placeholder="Opcional"></div><button class="btn b-verde" id="ncok" style="margin-top:12px">💾 Guardar compra</button>', function () { pantallaNuevaCompra(pre); });
+    // Con productos anotados, salir pregunta: S.alSalir lo revisa el armazón en la ← de la pantalla Y en el atrás de Android
+    // (se borra solo al cambiar de pantalla). La ← propia solo corre cuando la pila no sabe a dónde volver: pregunta igual.
+    S.alSalir = salirDeCompra;
+    atras(function () { if (salirDeCompra() === false) return; pantallaCompras(); });
     var sel = document.getElementById("ncp");
     var cargarProvs = function (elegir) {
       return api("/api/com/proveedores", {}).then(function (r) {
@@ -566,11 +569,19 @@
     }).then(function (r) {
       vibrar(); toast("✔ Compra guardada · " + plata(r.total) + (C.forma === "Credito" ? " · le debo " + plata(r.saldo) : ""));
       var prov = C.proveedor; C = null;
+      // la compra ya quedó: que ← no vuelva a abrir un formulario de compra vacío
+      if (G.S && G.S.pila && G.S.pila.length) G.S.actual = G.S.pila.pop();
       if (prov) pantallaProveedor(prov); else pantallaCompras("compras");
     }, function (e) { b.disabled = false; toast(e.message, true); });
   }
 
   G.pantallaCompras = pantallaCompras;
   G.pantallaNuevaCompra = pantallaNuevaCompra;
-  (G.CelMenu = G.CelMenu || []).push({ k: "compras", icono: "🛍️", texto: "Compras", soloAdmin: false, abrir: function () { pantallaCompras(); } });
+  /** ¿Se puede salir de Nueva compra? false = se queda (tiene productos y la persona dijo que no). */
+  function salirDeCompra() {
+    if (!document.getElementById("ncok") || !C || !C.lineas || !C.lineas.length) return true;
+    if (confirm("¿Salir sin guardar la compra?")) { C.lineas = []; return true; }
+    return false;
+  }
+  (G.CelMenu = G.CelMenu || []).push({ k: "compras", icono: "🛍️", texto: "Compras", linea: "Mercancía y proveedores", grupo: "inventario", orden: 20, soloAdmin: false, abrir: function () { pantallaCompras(); } });
 })();

@@ -269,6 +269,45 @@
   // ===================================================================================================
   //                                         LA PANTALLA
   // ===================================================================================================
+  // ---- Pestañas de una pantalla: Caja (Ahora · Cierres) y Ventas (Del día · Todo) ----
+  // Las dejan cel-vc.js y cel-tr.js (el mismo código en los dos: la primera que cargue lo arma). Cualquier pantalla las pinta con
+  // window.CelPestanas.html('caja' | 'ventas', claveActiva); un toque abre la otra con la MISMA cabecera (no suma a la ←).
+  // Una pestaña cuya sección no cargó no sale.
+  (function pestanasComunes(W) {
+    if (typeof document === "undefined" || !document.head) return;
+    if (!document.getElementById("mc-pestanas")) {
+      var st = document.createElement("style"); st.id = "mc-pestanas";
+      st.textContent = ".pestanas{display:flex;gap:4px;background:var(--borde);border-radius:12px;padding:4px;margin:6px 0 8px}" +
+        ".pestanas button{flex:1;min-height:44px;border-radius:9px;font-weight:700;font-size:15px;color:var(--gris);background:none;padding:4px 6px;min-width:0}" +
+        ".pestanas button.on{background:#fff;color:var(--pri2);box-shadow:0 1px 3px rgba(0,0,0,.15)}" +
+        ".pest-linea{font-size:13px;color:var(--gris);margin:0 4px 6px}" +
+        ".fila-b{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.fila-b>.btn{flex:1 1 140px;width:auto;font-size:15px;padding:12px 10px;min-height:48px}";
+      document.head.appendChild(st);
+    }
+    if (W.CelPestanas) return;
+    var P = W.CelPestanas = {
+      caja: [{ k: "ahora", texto: "💰 Ahora", fn: "pantallaCaja", arg: [] }, { k: "cierres", texto: "📚 Cierres", fn: "pantallaCierresCaja", arg: [30] }],
+      ventas: [{ k: "dia", texto: "🧾 Del día", fn: "pantallaVentas", arg: [] }, { k: "todo", texto: "📋 Todo", fn: "pantallaTransacciones", arg: [] }],
+      linea: { ventas: "Del día = las facturas · Todo = ventas, abonos, gastos y movimientos de caja" },
+      html: function (grupo, activa) {
+        var l = (P[grupo] || []).filter(function (p) { return p.k === activa || typeof W[p.fn] === "function"; });
+        if (l.length < 2) return "";
+        return '<div class="pestanas" role="tablist">' + l.map(function (p) {
+          return '<button role="tab" data-pest="' + grupo + ':' + p.k + '"' + (p.k === activa ? ' class="on" aria-selected="true"' : '') + '>' + p.texto + '</button>'; }).join("") + '</div>' +
+          (P.linea[grupo] ? '<div class="pest-linea">' + P.linea[grupo] + '</div>' : '');
+      },
+      abrir: function (grupo, k) {
+        var p = (P[grupo] || []).filter(function (y) { return y.k === k; })[0];
+        if (p && typeof W[p.fn] === "function") W[p.fn].apply(W, p.arg);
+      }
+    };
+    document.addEventListener("click", function (e) {
+      var b = e.target && e.target.closest && e.target.closest("[data-pest]");
+      if (!b || b.classList.contains("on")) return;
+      var x = String(b.dataset.pest).split(":");
+      P.abrir(x[0], x[1]);
+    });
+  })(typeof window !== "undefined" ? window : globalThis);
   var TR = { desde: "", hasta: "", rango: false, tipo: "todo", medio: "", quien: "", q: "", datos: null, reloj: null, quitar: null };
   var TIPOS = [
     ["todo", "Todo"], ["ventas", "💲 Ventas"], ["abonos", "💰 Abonos"], ["gastos", "💸 Gastos"], ["caja", "🗃️ Caja"],
@@ -344,19 +383,20 @@
     if (!TR.desde) TR.desde = TR.hasta = iso(new Date());
     var admin = typeof soyAdmin === "function" && soyAdmin();
     var esHoy = TR.desde === TR.hasta && TR.desde === iso(new Date());
-    pantalla("🧾 Transacciones", admin ? "Todo lo del negocio" : "Solo lo tuyo",
+    pantalla("Ventas", admin ? "Todo lo del negocio" : "Todo · solo lo tuyo",
+      (window.CelPestanas ? window.CelPestanas.html("ventas", "todo") : "") +
       '<div class="chips" style="align-items:center">' +
-        '<button class="chip" id="trAnt">◀</button><button class="chip' + (esHoy ? " on" : "") + '" id="trHoy">Hoy</button>' +
-        '<button class="chip" id="trSig">▶</button>' +
-        (TR.rango ? '' : '<input type="date" id="trDia" class="fecha" value="' + TR.desde + '">') +
+        '<button class="chip" id="trAnt" aria-label="Antes">◀</button><button class="chip' + (esHoy ? " on" : "") + '" id="trHoy">Hoy</button>' +
+        '<button class="chip" id="trSig" aria-label="Después">▶</button>' +
+        (TR.rango ? '' : '<input type="date" id="trDia" class="fecha" style="min-width:0;max-width:100%" value="' + TR.desde + '">') +
         '<button class="chip' + (TR.rango ? " on" : "") + '" id="trRango">📅 Rango</button></div>' +
-      (TR.rango ? '<div class="fila" style="margin-top:6px"><div><span class="mini">DESDE</span><input type="date" id="trDesde" class="buscar" style="margin:0" value="' + TR.desde + '"></div>' +
-        '<div><span class="mini">HASTA</span><input type="date" id="trHasta" class="buscar" style="margin:0" value="' + TR.hasta + '"></div></div>' : '') +
+      (TR.rango ? '<div class="fila" style="margin-top:6px"><div style="min-width:0"><span class="mini">DESDE</span><input type="date" id="trDesde" class="buscar" style="margin:0" value="' + TR.desde + '"></div>' +
+        '<div style="min-width:0"><span class="mini">HASTA</span><input type="date" id="trHasta" class="buscar" style="margin:0" value="' + TR.hasta + '"></div></div>' : '') +
       '<div id="trAviso"></div><div id="trKpis"></div>' +
       '<div class="chips" id="trTipos">' + TIPOS.map(function (x) { return '<button class="chip' + (TR.tipo === x[0] ? " on" : "") + '" data-trt="' + x[0] + '">' + x[1] + '</button>'; }).join("") + '</div>' +
-      '<div class="fila" style="margin-top:4px"><select id="trMedio" class="buscar" style="margin:0"></select>' + (admin ? '<select id="trQuien" class="buscar" style="margin:0"></select>' : '') + '</div>' +
-      '<input class="buscar" id="trQ" placeholder="🔍 Cliente, mascota, número, concepto…" value="' + esc(TR.q) + '">' +
-      '<div id="trCuenta" class="nota" style="color:var(--gris)"></div><div id="trLista" class="lista"><div class="vacio">Cargando…</div></div>');
+      '<div class="fila" style="margin-top:4px"><select id="trMedio" class="buscar" style="margin:0;min-width:0"></select>' + (admin ? '<select id="trQuien" class="buscar" style="margin:0;min-width:0"></select>' : '') + '</div>' +
+      '<input class="buscar" id="trQ" type="search" autocomplete="off" placeholder="🔍 Cliente, mascota, número, concepto…" value="' + esc(TR.q) + '">' +
+      '<div id="trCuenta" class="nota" style="color:var(--gris)"></div><div id="trLista" class="lista"><div class="vacio">Cargando…</div></div>', function () { window.pantallaTransacciones(); });
     var ir = function (desde, hasta) { TR.desde = desde; TR.hasta = hasta || desde; pantallaTransacciones(); };
     document.getElementById("trAnt").onclick = function () { var n = TR.rango ? -dias() : -1; ir(mover(TR.desde, n), mover(TR.hasta, n)); };
     document.getElementById("trSig").onclick = function () { var n = TR.rango ? dias() : 1; ir(mover(TR.desde, n), mover(TR.hasta, n)); };
@@ -470,7 +510,7 @@
       (f.tipo !== "Apertura" && f.tipo !== "Cierre" ? linea("Medio", f.medio) : "") + linea("Caja", f.caja) + linea("Quién", f.quien) +
       (f.enCamino ? '<div class="aviso">⏳ En camino: el computador todavía no lo ha registrado.</div>' : '') +
       (f.anulada ? '<div class="aviso">ANULAD' + (f.tipo === "Compra" ? "A" : "O") + (f.motivo ? ' · ' + esc(f.motivo) : '') + '</div>' : '') +
-      (f.tipo === "PorCobrar" ? '<button class="btn b-verde" id="trCob" style="margin-top:12px">💲 Cobrarlo en Vender</button>' : '') +
+      (f.tipo === "PorCobrar" ? '<button class="btn b-verde" id="trCob" style="margin-top:12px">💵 Cobrarlo</button>' : '') +
       (f.puedeAnular && f.id ? '<button class="btn b-neu" id="trAnu" style="margin-top:8px;color:var(--rojo)">🚫 Anular</button>' : '') +
       (!f.anulada && !f.puedeAnular && PREFIJO[f.tipo] && f.id && f.turnoCaja && !f.enCamino ? '<div class="gris" style="font-size:13px;margin-top:10px">Ya no se puede anular: su turno de caja se cerró.</div>' : '') +
       '<button class="btn b-neu" id="trCer" style="margin-top:8px">Cerrar</button>';
@@ -531,7 +571,8 @@
 
   window.pantallaTransacciones = pantallaTransacciones;
   window.CelMenu = window.CelMenu || [];
-  window.CelMenu.push({ k: "transacciones", icono: "🧾", texto: "Transacciones", soloAdmin: false, abrir: function () { pantallaTransacciones(); } });
+  // Es la pestaña "Todo" de Ventas: no sale en Más (irA("transacciones") sí la abre).
+  window.CelMenu.push({ k: "transacciones", icono: "🧾", texto: "Transacciones", linea: "Ventas, abonos, gastos y movimientos de caja", dentroDe: "ventas", soloAdmin: false, abrir: function () { window.pantallaTransacciones(); } });
   // para las pruebas (Node): los totales y los filtros de la pantalla
   window.TrCel = {
     totales: totales,

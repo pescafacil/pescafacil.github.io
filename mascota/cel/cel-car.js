@@ -200,7 +200,7 @@
   // ===================== PANTALLAS =====================
   if (typeof document === "undefined" || typeof G.pantalla !== "function") return;
 
-  var F = { filtro: "todos", orden: "total", buscar: "" };
+  var F = { filtro: "todos", orden: "dias", buscar: "" };   // de entrada: primero el que lleva más días sin abonar
   var FILTROS = [["todos", "Todos"], ["fiado", "📒 Fiado"], ["banos", "🛁 Baños sin pagar"], ["d15", "⏰ +15 días"], ["d30", "🔴 +30 días"], ["cupo", "⚠️ Pasados del cupo"], ["favor", "💚 A favor"]];
   var ORDENES = [["total", "Más debe"], ["dias", "Más días"], ["nombre", "A–Z"]];
   var ROJO = 'style="background:var(--rojo);color:#fff"';
@@ -243,14 +243,14 @@
 
   // ---------- QUIÉN DEBE ----------
   G.pantallaCartera = function () {
-    pantalla("📒 Cartera", "Quién debe y cuánto", '<div id="ct" class="encaja">Cargando…</div>' +
-      '<input class="buscar" id="bq" placeholder="🔍 Buscar cliente o teléfono" value="' + esc(F.buscar) + '">' +
+    pantalla("Cartera", "Quién debe y cuánto", '<div id="ct" class="card" style="margin-top:4px;text-align:center">Cargando…</div>' +
+      '<input class="buscar" id="bq" type="search" autocomplete="off" placeholder="🔍 Buscar cliente o teléfono" value="' + esc(F.buscar) + '">' +
       '<div class="chips">' + FILTROS.map(function (f) { return '<button class="chip' + (F.filtro === f[0] ? " on" : "") + '" data-f="' + f[0] + '">' + f[1] + '</button>'; }).join("") + '</div>' +
       '<div class="chips" style="padding-top:4px">' + ORDENES.map(function (o) { return '<button class="chip' + (F.orden === o[0] ? " on" : "") + '" data-o="' + o[0] + '">↕ ' + o[1] + '</button>'; }).join("") + '</div>' +
-      '<div id="cn" class="nota"></div><div id="lc" class="lista"><div class="vacio">Cargando…</div></div>');
+      '<div id="cn" class="nota"></div><div id="lc" class="lista"><div class="vacio">Cargando…</div></div>', function () { G.pantallaCartera(); });
     api("/api/car/deudores", {}).then(function (r) {
       var ct = document.getElementById("ct"); if (!ct) return;
-      ct.innerHTML = '<b>' + r.cantidad + ' cliente' + (r.cantidad === 1 ? '' : 's') + '</b> deben <b style="font-size:18px">' + plata(r.total) + '</b><br><small>fiado ' + plata(r.fiado) + ' · baños sin pagar ' + plata(r.banos) + '</small>';
+      ct.innerHTML = '<small class="gris">' + r.cantidad + ' cliente' + (r.cantidad === 1 ? ' debe' : 's deben') + '</small><div style="font-size:30px;font-weight:800;color:' + (r.total > 0 ? 'var(--rojo)' : 'var(--osc)') + '">' + plata(r.total) + '</div><small class="gris">fiado ' + plata(r.fiado) + ' · baños sin pagar ' + plata(r.banos) + '</small>';
       var pintar = function () {
         var b = sinTildes(F.buscar.trim()), dig = b.replace(/\D/g, "");
         var l = r.deudores.filter(function (x) {
@@ -281,12 +281,12 @@
 
   // ---------- ESTADO DE CUENTA DE UN CLIENTE ----------
   function pantallaCuenta(id) {
-    pantalla("📒 Estado de cuenta", "Cargando…", '<div id="cc"><div class="vacio">Cargando…</div></div>');
+    pantalla("Estado de cuenta", "Cargando…", '<div id="cc"><div class="vacio">Cargando…</div></div>', function () { G.pantallaCuentaCartera(id); });
     document.getElementById("atras").onclick = G.pantallaCartera;
     api("/api/car/cuenta", { dueno: id }).then(function (r) {
       var cc = document.getElementById("cc"); if (!cc) return;
       var du = r.dueno, h1 = document.querySelector("header h1");
-      if (h1) h1.innerHTML = '👤 ' + esc(du.nombre) + '<span class="sub">' + esc(du.telefono || "sin teléfono") + '</span>';
+      var sb = h1 && h1.querySelector(".sub"); if (sb) sb.textContent = du.nombre + " · " + (du.telefono || "sin teléfono");
       var lin = function (t, v, cls) { return '<div class="linea"><span>' + t + '</span><b' + (cls ? ' class="' + cls + '"' : '') + '>' + v + '</b></div>'; };
       var cupoTxt = du.cupo > 0 ? plata(du.cupo) + (du.saldo < du.cupo ? " · le quedan " + plata(du.cupo - du.saldo) : " · ⚠️ ya no se le puede fiar") : "Sin límite";
       cc.innerHTML = '<div class="ficha" style="padding:12px">' +
@@ -294,11 +294,12 @@
         (r.banos > 0 ? lin("Baños sin pagar (" + r.turnos + ")", plata(r.banos), "rojo") : "") +
         lin("<b>TOTAL</b>", '<span style="font-size:20px">' + plata(r.total) + '</span>') +
         lin("Cupo para fiar", cupoTxt, du.cupo > 0 && du.saldo >= du.cupo ? "rojo" : "") + '</div>' +
+        '<h3 style="margin:12px 0 0;overflow-wrap:anywhere">👤 ' + esc(du.nombre) + '</h3>' +
         '<div class="acciones">' +
         (du.saldo > 0 ? '<button class="btn b-verde" id="cAb">💰 Abonar</button>' : '') +
-        (r.banos > 0 ? '<button class="btn b-pri" id="cBa">💲 Cobrar los baños (' + r.turnos + ')</button>' : '') +
-        (r.total > 0 ? '<button class="btn b-neu" id="cWa">💬 Cobrar por WhatsApp</button>' : '') +
-        '<div class="fila"><button class="btn b-neu" id="cCu">🎚️ Cupo</button><button class="btn b-neu" id="cSa">✏️ Ajustar saldo</button></div></div>' +
+        (r.banos > 0 ? '<button class="btn ' + (du.saldo > 0 ? 'b-neu' : 'b-verde') + '" id="cBa">💵 Cobrar los baños (' + r.turnos + ')</button>' : '') +
+        (r.total > 0 && r.wa ? '<button class="btn b-neu" id="cWa">💬 Cobrar por WhatsApp</button>' : '') +
+        '<div class="fila-b" style="margin-top:0"><button class="btn b-neu" id="cCu">🎚️ Cupo</button><button class="btn b-neu" id="cSa">✏️ Ajustar saldo</button></div></div>' +
         '<div class="titulo">MOVIMIENTOS (lo último arriba)</div>' +
         (r.movimientos.length ? r.movimientos.map(function (m, i) {
           var ico = m.tipo === "Fiado" ? "📒" : m.tipo === "Abono" ? "💰" : "📌";
@@ -311,7 +312,7 @@
         }).join("") : '<div class="vacio">Sin movimientos.</div>');
       var on = function (sel, f) { var b = document.getElementById(sel); if (b) b.onclick = f; };
       on("cAb", function () { hojaAbonar(r); });
-      on("cBa", function () { pantallaVender({}); });
+      on("cBa", function () { pantallaVender({ dueno: du.id }); });
       on("cWa", function () { mandarWa(r.wa, r.mensaje); });
       on("cCu", function () { hojaCupo(r); });
       on("cSa", function () { hojaSaldo(r); });
@@ -353,7 +354,7 @@
       '<div class="fila"><div><label>ABONA</label>' + campoPlata("mon", 0) + '</div><div><label>CÓMO</label><select id="med">' + MEDIOS_CAJA.map(function (m) { return '<option>' + m + '</option>'; }).join("") + '</select></div></div>' +
       '<button class="todo ancho" id="todo">💯 Todo lo fiado (' + plata(du.saldo) + ')</button><label>NOTA</label><input id="nota" placeholder="Opcional">' +
       '<div class="nota" id="queda"></div><button class="btn b-verde" id="ok" style="margin-top:12px">✅ Registrar abono</button>' +
-      (r.banos > 0 ? '<div class="nota" style="color:var(--gris)">Los baños sin pagar (' + plata(r.banos) + ') se cobran en 💲 Vender.</div>' : ''));
+      (r.banos > 0 ? '<div class="nota" style="color:var(--gris)">Los baños sin pagar (' + plata(r.banos) + ') se cobran en 💵 Cobrar.</div>' : ''));
     var mon = q(v, "#mon"), queda = q(v, "#queda");
     var ver = function (n) {
       queda.textContent = n > 0 ? (n > du.saldo ? "⚠️ Es más de lo que debe" : n === du.saldo ? "Queda a PAZ Y SALVO 🎉" : "Queda debiendo " + plata(du.saldo - n)) : "";

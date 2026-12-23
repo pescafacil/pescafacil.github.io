@@ -204,12 +204,12 @@
 
   // ---------- la lista ----------
   G.pantallaProductos = function () {
-    pantalla("📦 Productos e inventario", "Existencias, conteos y mermas",
+    pantalla("Productos", "Existencias, conteos y mermas",
       '<div id="ik" class="kpis"></div>' +
-      '<input class="buscar" id="iq" placeholder="🔍 Nombre, categoría o código" value="' + esc(F.q) + '">' +
+      '<input class="buscar" id="iq" type="search" autocomplete="off" placeholder="🔍 Nombre, categoría o código" value="' + esc(F.q) + '">' +
       '<div class="chips"><button class="chip" id="ib">⚠️ Por pedir</button><button class="chip" id="ii">Ver inactivos</button><button class="chip" id="im">📜 Movimientos</button></div>' +
-      '<button class="btn b-pri" id="inu">➕ Producto nuevo</button>' +
-      '<div id="ipe"></div><div class="lista" id="il"><div class="vacio">Cargando…</div></div>');
+      '<div id="ipe"></div><div class="lista" id="il"><div class="vacio">Cargando…</div></div><div style="height:76px"></div>' +
+      '<button class="fab" id="inu">➕ Producto nuevo</button>', function () { G.pantallaProductos(); });
     var t = null;
     var pintarChips = function () { document.getElementById("ib").className = "chip" + (F.bajos ? " on" : ""); document.getElementById("ii").className = "chip" + (F.inactivos ? " on" : ""); };
     var cargar = function () {
@@ -341,9 +341,9 @@
 
   // ---------- movimientos de todos ----------
   function pantallaMovimientos(dias) {
-    pantalla("📜 Movimientos del inventario", "De todos los productos",
+    pantalla("Movimientos del inventario", "De todos los productos",
       '<div class="chips">' + [[1, "Hoy"], [7, "7 días"], [31, "Un mes"]].map(function (x) { return '<button class="chip' + (x[0] === dias ? " on" : "") + '" data-d="' + x[0] + '">' + x[1] + '</button>'; }).join("") + '</div>' +
-      '<div id="ml"><div class="vacio">Cargando…</div></div>');
+      '<div id="ml"><div class="vacio">Cargando…</div></div>', function () { pantallaMovimientos(dias); });
     document.getElementById("atras").onclick = function () { G.pantallaProductos(); };
     todos(document, "[data-d]", function (b) { b.onclick = function () { pantallaMovimientos(+b.dataset.d); }; });
     api("/api/inv/movimientos", { dias: dias }).then(function (r) {

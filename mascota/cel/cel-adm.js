@@ -252,10 +252,10 @@
 
   // ---------- 🔐 USUARIOS ----------
   function pantallaUsuarios() {
-    G.pantalla("🔐 Usuarios", "Quién entra y qué puede hacer",
-      '<button class="btn b-pri" id="uNuevo">➕ Nuevo usuario</button>' +
+    G.pantalla("Usuarios", "Quién entra y qué puede hacer",
       '<div class="nota" style="color:var(--gris)">Admin: todo · Recepción: recibe y cobra · Peluquero y Veterinario: atienden</div>' +
-      '<div id="ul" class="lista"><div class="vacio">Cargando…</div></div>');
+      '<div id="ul" class="lista"><div class="vacio">Cargando…</div></div><div style="height:76px"></div>' +
+      '<button class="fab" id="uNuevo">➕ Usuario nuevo</button>', pantallaUsuarios);
     G.api("/api/adm/usuarios", {}).then(function (r) {
       var z = G.document.getElementById("ul"); if (!z) return;
       G.document.getElementById("uNuevo").onclick = function () { hojaUsuario(null, r.roles); };
@@ -304,10 +304,10 @@
   var ETQ = [["p", "PEQUEÑO"], ["m", "MEDIANO"], ["g", "GRANDE"], ["xg", "GIGANTE"]];
   var SV = { tamanos: [] };
   function pantallaServicios() {
-    G.pantalla("✂️ Servicios y precios", "El precio sale solo según el TAMAÑO",
-      '<button class="btn b-pri" id="sNuevo">➕ Servicio nuevo</button>' +
+    G.pantalla("Servicios y precios", "El precio sale solo según el TAMAÑO",
       '<div class="nota" style="color:var(--gris)">A un cliente con otro precio se le pone en su turno (⭐ precio especial). Cambiar los precios no toca los turnos ya dados.</div>' +
-      '<div id="sl"><div class="vacio">Cargando…</div></div>');
+      '<div id="sl"><div class="vacio">Cargando…</div></div><div style="height:76px"></div>' +
+      '<button class="fab" id="sNuevo">➕ Servicio nuevo</button>', pantallaServicios);
     G.document.getElementById("sNuevo").onclick = function () { hojaServicio(null); };
     G.api("/api/adm/servicios", {}).then(function (r) { SV.tamanos = r.tamanos; pintarServicios(r.servicios); }, function (e) { G.toast(e.message, true); });
   }
@@ -317,8 +317,8 @@
     z.innerHTML = l.length ? l.map(function (s, i) {
       return '<div class="card"' + (s.activo ? '' : ' style="opacity:.6"') + '><h3>' + G.esc(s.nombre) + (s.activo ? '' : ' <small class="rojo">· APAGADO</small>') + '</h3>' +
         '<small class="gris">⏱ ' + s.minutos + ' min</small>' +
-        '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center;margin-top:8px">' + ETQ.map(function (t) {
-          return '<div><small class="gris" style="font-size:11px;font-weight:800">' + t[1] + '</small><br><b>' + G.plata(s[t[0]]) + '</b></div>'; }).join("") + '</div>' +
+        '<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;text-align:center;margin-top:8px">' + ETQ.map(function (t) {
+          return '<div><small class="gris" style="font-size:10px;font-weight:800">' + t[1] + '</small><br><b style="font-size:14px;overflow-wrap:anywhere">' + G.plata(s[t[0]]) + '</b></div>'; }).join("") + '</div>' +
         '<div class="fila" style="margin-top:10px"><button class="btn b-neu" data-sub="' + s.id + '"' + (i === 0 ? " disabled" : "") + '>▲</button>' +
         '<button class="btn b-neu" data-baj="' + s.id + '"' + (i === l.length - 1 ? " disabled" : "") + '>▼</button>' +
         '<button class="btn b-neu" data-ed="' + s.id + '" style="flex:2">✏️ Editar</button></div></div>';
@@ -351,8 +351,8 @@
     };
   }
 
-  G.CelMenu.push({ k: "adm-usuarios", icono: "🔐", texto: "Usuarios", soloAdmin: true, abrir: pantallaUsuarios });
-  G.CelMenu.push({ k: "adm-servicios", icono: "✂️", texto: "Servicios y precios", soloAdmin: true, abrir: pantallaServicios });
+  G.CelMenu.push({ k: "adm-usuarios", icono: "🔐", texto: "Usuarios", linea: "Quién entra y qué puede hacer", grupo: "admin", orden: 20, roles: ["Admin"], soloAdmin: true, abrir: pantallaUsuarios });
+  G.CelMenu.push({ k: "adm-servicios", icono: "✂️", texto: "Servicios y precios", linea: "Precio por tamaño y duración", grupo: "admin", orden: 30, roles: ["Admin"], soloAdmin: true, abrir: pantallaServicios });
   G.pantallaUsuarios = pantallaUsuarios;
   G.pantallaServicios = pantallaServicios;
 })(typeof window !== "undefined" ? window : globalThis);

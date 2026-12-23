@@ -434,11 +434,6 @@
     if (u || !esNube() || !H) return u;
     try { var mm = H.estadoActual().get("mas_mini", id); return mm && mm.mini ? (/^data:/.test(mm.mini) ? mm.mini : "data:image/jpeg;base64," + mm.mini) : ""; } catch (e) { return ""; }
   }
-  function fotoOEmoji(id, especie, tam) {
-    var u = imgUrl(id, 160);
-    return u ? '<img loading="lazy" src="' + esc(u) + '" style="width:' + tam + 'px;height:' + tam + 'px;border-radius:10px;object-fit:cover;flex-shrink:0">'
-      : '<div style="width:' + tam + 'px;height:' + tam + 'px;border-radius:10px;background:var(--fondo);display:flex;align-items:center;justify-content:center;font-size:' + Math.round(tam * 0.55) + 'px;flex-shrink:0">' + emoji(especie) + '</div>';
-  }
   function telLink(t) { return t ? '<a href="tel:' + esc(t) + '" style="color:var(--pri2);font-weight:700;text-decoration:none">📞 ' + esc(t) + '</a>' : ''; }
   function waLink(t) {
     var d = String(t || "").replace(/\D/g, ""); if (d.length === 10 && d.charAt(0) === "3") d = "57" + d;
@@ -449,25 +444,64 @@
   function marca(texto) { return '<label style="display:flex;gap:8px;align-items:center;font-size:15px;color:var(--osc)">' + texto + '</label>'; }
 
   G.CelMenu = G.CelMenu || [];
-  G.CelMenu.push({ k: "mas", icono: "🐶", texto: "Mascotas y dueños", abrir: function () { pantallaMascotas(); } });
+  G.CelMenu.push({ k: "mas", icono: "🐶", texto: "Mascotas y dueños", linea: "Fichas, dueños y fotos", grupo: "atender", orden: 20, abrir: function () { pantallaMascotas(); } });
+
+  // Estilos de esta sección (las pestañas son las mismas de Caja y Ventas: mismo id, la primera que cargue las deja).
+  (function estilos() {
+    if (!document.getElementById("mc-pestanas")) {
+      var p = document.createElement("style"); p.id = "mc-pestanas";
+      p.textContent = ".pestanas{display:flex;gap:4px;background:var(--borde);border-radius:12px;padding:4px;margin:6px 0 8px}" +
+        ".pestanas button{flex:1;min-height:44px;border-radius:9px;font-weight:700;font-size:15px;color:var(--gris);background:none;padding:4px 6px;min-width:0}" +
+        ".pestanas button.on{background:#fff;color:var(--pri2);box-shadow:0 1px 3px rgba(0,0,0,.15)}" +
+        ".pest-linea{font-size:13px;color:var(--gris);margin:0 4px 6px}" +
+        ".fila-b{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.fila-b>.btn{flex:1 1 140px;width:auto;font-size:15px;padding:12px 10px;min-height:48px}";
+      document.head.appendChild(p);
+    }
+    var s = document.createElement("style");
+    s.textContent = ".mas-lista{display:grid;gap:6px;margin-top:8px}.mas-lista .mrow.anulado{opacity:.55}" +
+      ".mas-al{color:var(--rojo)}.mas-debe{background:var(--rcl,#fee2e2);color:var(--rojo)}.mas-favor{background:var(--vcl,#dcfce7);color:var(--verde)}" +
+      ".mas-check{display:flex;gap:8px;align-items:center;font-size:15px;color:var(--osc);min-height:44px}" +
+      ".mas-fin{height:76px}.mas-esp{display:flex;gap:8px}.mas-esp button{flex:1;min-height:48px;border-radius:12px;border:1.5px solid var(--borde);background:#fff;font-weight:700;font-size:15px;color:var(--osc)}" +
+      ".mas-esp button.on{background:var(--pricl);border-color:var(--pri);color:var(--pri2)}" +
+      "details.mas-mas{margin-top:12px;border-top:1px solid var(--borde);padding-top:4px}details.mas-mas>summary{min-height:44px;display:flex;align-items:center;font-weight:700;color:var(--pri2);cursor:pointer;list-style:none}" +
+      "details.mas-mas>summary::-webkit-details-marker{display:none}" +
+      ".mas-ayuda{display:block;font-size:12px;color:var(--gris);font-weight:400;margin-top:2px}" +
+      ".mas-due{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center}" +
+      ".mas-paso{margin-top:12px}.mas-paso>*{width:100%}" +
+      ".mas-nota{background:var(--amcl,#fef3c7);color:#92400e;border-radius:10px;padding:10px 12px;margin-bottom:8px;font-weight:600;overflow-wrap:anywhere}" +
+      ".mas-sec{display:flex;gap:8px;margin-top:10px}.mas-sec button{flex:1 1 0;min-width:0;min-height:46px;border-radius:12px;background:#fff;border:1.5px solid var(--borde);font-weight:700;font-size:15px;color:var(--osc);padding:4px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}" +
+      ".mas-sec-ay{font-size:12px;color:var(--gris);margin:4px 2px 0}" +
+      "details.mas-pl{background:#fff;border-radius:12px;margin-top:10px}details.mas-pl>summary{padding:12px;font-weight:800;min-height:44px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}" +
+      "details.mas-pl>div{padding:0 12px 12px}" +
+      ".mas-tel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.mas-tel .btn{font-size:15px;padding:12px 6px;text-align:center;text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:46px}" +
+      ".mas-links{display:flex;flex-wrap:wrap;gap:2px 14px;margin-top:2px}.mas-links .link{min-height:40px;font-size:14px;text-align:left}";
+    document.head.appendChild(s);
+  })();
+  /** Una mascota en un renglón (como el buscador de Hoy): foto de 44 px, ⚠️, nombre, raza y dueño. */
+  function renglonMascota(m, conDueno) {
+    var u = imgUrl(m.foto, 120);
+    return '<button class="mrow' + (m.activo === false ? " anulado" : "") + '" data-id="' + m.id + '">' +
+      (u ? '<img loading="lazy" src="' + esc(u) + '" alt="">' : '<div class="sf">' + emoji(m.especie) + '</div>') +
+      '<div class="n"><b>' + (m.alerta ? '<span class="mas-al" title="' + esc(m.alerta) + '">⚠️ </span>' : '') + esc(m.nombre) + (m.activo === false ? " (inactiva)" : "") + '</b>' +
+      '<small>' + esc([m.desc, conDueno ? (m.dueno ? "👤 " + m.dueno : "") : "", conDueno ? m.tel : ""].filter(function (y) { return y; }).join(" · ")) + '</small>' +
+      (m.alerta ? '<small class="mas-al">' + esc(m.alerta) + '</small>' : '') + '</div></button>';
+  }
 
   // ======================= LISTA DE MASCOTAS Y DE DUEÑOS =======================
-  var L = { pestana: "mascotas", q: "", especie: "", inactivas: false };
-  var volverA = null;   // a dónde vuelve la ficha (la lista o el dueño)
+  var L = { pestana: "mascotas", q: "", especie: "", inactivas: false, n: 0 };
   function pantallaMascotas(p) {
     if (p) L.pestana = p;
     if (typeof apagarCamara === "function") apagarCamara();
-    volverA = function () { pantallaMascotas(); };
     var esM = L.pestana === "mascotas";
-    pantalla("🐶 Mascotas y dueños", "", '<div class="chips"><button class="chip' + (esM ? " on" : "") + '" data-p="mascotas">🐾 Mascotas</button>' +
-      '<button class="chip' + (esM ? "" : " on") + '" data-p="duenos">👤 Dueños</button></div>' +
-      '<input class="buscar" id="mBus" placeholder="🔍 ' + (esM ? "Mascota, dueño, raza o teléfono" : "Nombre, celular o cédula") + '" value="' + esc(L.q) + '">' +
+    pantalla("Mascotas", esM ? "Las fichas" : "Los dueños", '<div class="pestanas" role="tablist"><button role="tab" data-p="mascotas"' + (esM ? ' class="on"' : '') + '>🐾 Mascotas</button>' +
+      '<button role="tab" data-p="duenos"' + (esM ? '' : ' class="on"') + '>👤 Dueños</button></div>' +
+      '<input class="buscar" id="mBus" type="search" autocomplete="off" enterkeyhint="search" style="margin-top:4px" placeholder="🔍 ' + (esM ? "Mascota, dueño, raza o teléfono" : "Nombre, celular o cédula") + '" value="' + esc(L.q) + '">' +
       (esM ? '<div class="chips">' + [["", "Todas"], ["Perro", "🐶 Perros"], ["Gato", "🐱 Gatos"], ["Otro", "🐾 Otros"]].map(function (e) {
         return '<button class="chip esp' + (L.especie === e[0] ? " on" : "") + '" data-e="' + e[0] + '">' + e[1] + '</button>'; }).join("") + '</div>' : '') +
-      marca('<input type="checkbox" id="mInac" style="width:22px;height:22px"' + (L.inactivas ? " checked" : "") + '> Ver también ' + (esM ? "las inactivas" : "los inactivos")) +
-      '<button class="btn b-verde" id="mNuevo">➕ ' + (esM ? "Nueva mascota" : "Nuevo dueño") + '</button>' +
-      '<div class="nota" id="mCuenta" style="color:var(--gris);font-weight:400"></div><div id="mLista" class="lista"><div class="vacio">Cargando…</div></div>');
-    todos(app, "[data-p]", function (b) { b.onclick = function () { L.pestana = b.dataset.p; pantallaMascotas(); }; });
+      '<label class="mas-check"><input type="checkbox" id="mInac" style="width:22px;height:22px"' + (L.inactivas ? " checked" : "") + '> Ver también ' + (esM ? "las inactivas" : "los inactivos") + '</label>' +
+      '<div class="nota" id="mCuenta" style="color:var(--gris);font-weight:400"></div><div id="mLista" class="mas-lista"><div class="vacio">Cargando…</div></div><div class="mas-fin"></div>' +
+      '<button class="fab" id="mNuevo">➕ ' + (esM ? "Mascota nueva" : "Dueño nuevo") + '</button>', function () { pantallaMascotas(); });
+    todos(app, "[data-p]", function (b) { b.onclick = function () { if (L.pestana === b.dataset.p) return; L.pestana = b.dataset.p; pantallaMascotas(); }; });
     todos(app, ".esp", function (b) { b.onclick = function () { L.especie = b.dataset.e; todos(app, ".esp", function (y) { y.classList.toggle("on", y === b); }); cargarLista(); }; });
     var bus = document.getElementById("mBus"), t = null;
     bus.oninput = function () { clearTimeout(t); t = setTimeout(function () { L.q = bus.value.trim(); cargarLista(); }, 300); };
@@ -480,19 +514,16 @@
     var esM = L.pestana === "mascotas";
     var ruta = (esM ? "/api/mas/lista" : "/api/mas/duenos") + "?q=" + encodeURIComponent(L.q) + (L.inactivas ? (esM ? "&inactivas=1" : "&inactivos=1") : "") +
       (esM && L.especie ? "&especie=" + encodeURIComponent(L.especie) : "");
+    var k = ++L.n;
     api(ruta).then(function (j) {
-      var lista = document.getElementById("mLista"); if (!lista) return;
+      var lista = document.getElementById("mLista"); if (!lista || k !== L.n) return;
       var filas = esM ? j.mascotas : j.duenos, nom = esM ? ["mascota", "mascotas"] : ["dueño", "dueños"];
       document.getElementById("mCuenta").textContent = j.total + " " + (j.total === 1 ? nom[0] : nom[1]) + (j.total > filas.length ? " (se ven los primeros " + filas.length + ": busca para ver otros)" : "");
-      lista.innerHTML = esM ? filas.map(function (m) {
-        return '<button class="item' + (m.activo ? "" : " anulado") + '" data-id="' + m.id + '">' + fotoOEmoji(m.foto, m.especie, 54) +
-          '<div class="n"><b>' + esc(m.nombre) + (m.activo ? "" : " (inactiva)") + '</b><small>' + esc(m.desc) + '</small><small>👤 ' + esc(m.dueno) + (m.tel ? " · " + esc(m.tel) : "") + '</small>' +
-          (m.alerta ? '<small style="color:var(--rojo);font-weight:700">⚠️ ' + esc(m.alerta) + '</small>' : '') + '</div></button>';
-      }).join("") || '<div class="vacio">No hay mascotas con eso.</div>' : filas.map(function (d) {
-        return '<button class="item' + (d.activo ? "" : " anulado") + '" data-id="' + d.id + '"><div style="font-size:30px">👤</div><div class="n"><b>' + esc(d.nombre) + (d.activo ? "" : " (inactivo)") + '</b>' +
-          '<small>' + esc([d.telefono, d.telefono2, d.documento ? "C.C. " + d.documento : ""].filter(function (v) { return v; }).join(" · ")) + '</small>' +
-          '<small>🐾 ' + esc(d.mascotas.length ? d.mascotas.join(", ") : "sin mascotas activas") + '</small></div>' +
-          (d.saldo > 0 ? '<div class="v debe">debe ' + plata(d.saldo) + '</div>' : d.saldo < 0 ? '<div class="v afavor">a favor ' + plata(-d.saldo) + '</div>' : '') + '</button>';
+      lista.innerHTML = esM ? filas.map(function (m) { return renglonMascota(m, true); }).join("") || '<div class="vacio">No hay mascotas con eso.</div>' : filas.map(function (d) {
+        return '<button class="mrow' + (d.activo ? "" : " anulado") + '" data-id="' + d.id + '"><div class="sf">👤</div><div class="n"><b>' + esc(d.nombre) + (d.activo ? "" : " (inactivo)") + '</b>' +
+          '<small>🐾 ' + esc(d.mascotas.length ? d.mascotas.join(", ") : "sin mascotas activas") + '</small>' +
+          '<small>' + esc([d.telefono, d.telefono2, d.documento ? "C.C. " + d.documento : ""].filter(function (v) { return v; }).join(" · ")) + '</small></div>' +
+          (d.saldo > 0 ? '<span class="marca-t mas-debe">debe ' + plata(d.saldo) + '</span>' : d.saldo < 0 ? '<span class="marca-t mas-favor">a favor ' + plata(-d.saldo) + '</span>' : '') + '</button>';
       }).join("") || '<div class="vacio">No hay dueños con eso.</div>';
       todos(lista, "[data-id]", function (b) { b.onclick = function () { if (esM) G.abrirFicha(+b.dataset.id); else pantallaDueno(+b.dataset.id); }; });
     }, function (e) { var lista = document.getElementById("mLista"); if (lista) lista.innerHTML = '<div class="vacio">' + esc(e.message) + '</div>'; });
@@ -501,20 +532,16 @@
   // ======================= UN DUEÑO =======================
   function pantallaDueno(id) {
     api("/api/mas/dueno?id=" + id).then(function (dn) {
-      volverA = function () { pantallaDueno(dn.id); };
       var filas = [["Celular", telLink(dn.telefono) + (dn.telefono ? " &nbsp; " + waLink(dn.telefono) : "")], ["Otro teléfono", telLink(dn.telefono2)], ["Cédula", esc(dn.documento)],
         ["Dirección", esc(dn.direccion)], ["Correo", esc(dn.correo)], ["Nota", esc(dn.nota)]].filter(function (r) { return r[1]; });
-      pantalla("👤 " + dn.nombre, dn.activo ? "Dueño" : "Dueño inactivo", '<div class="card"><h3>' + esc(dn.nombre) + '</h3>' +
-        filas.map(function (r) { return '<div class="linea"><span class="gris">' + r[0] + '</span><span style="text-align:right">' + r[1] + '</span></div>'; }).join("") +
+      pantalla(dn.nombre, dn.activo ? "Dueño" : "Dueño inactivo", '<div class="card"><h3 style="overflow-wrap:anywhere">' + esc(dn.nombre) + '</h3>' +
+        filas.map(function (r) { return '<div class="linea"><span class="gris">' + r[0] + '</span><span style="text-align:right;overflow-wrap:anywhere;min-width:0">' + r[1] + '</span></div>'; }).join("") +
         (dn.saldo ? '<div class="linea total"><span>' + (dn.saldo > 0 ? "Debe" : "A favor") + '</span><b' + (dn.saldo > 0 ? ' class="rojo"' : '') + '>' + plata(Math.abs(dn.saldo)) + '</b></div>' : '') +
         (dn.activo ? '' : '<div class="aviso">Este dueño está inactivo.</div>') + '</div>' +
-        '<div class="acciones"><button class="btn b-neu" id="dEdit">✏️ Corregir sus datos</button><button class="btn b-verde" id="dMas">➕ Agregarle una mascota</button></div>' +
-        '<div class="titulo">SUS MASCOTAS</div><div class="lista">' + (dn.mascotas.map(function (m) {
-          return '<button class="item' + (m.activo ? "" : " anulado") + '" data-id="' + m.id + '">' + fotoOEmoji(m.foto, m.especie, 54) + '<div class="n"><b>' + esc(m.nombre) + (m.activo ? "" : " (inactiva)") + '</b><small>' + esc(m.desc) + '</small>' +
-            (m.alerta ? '<small style="color:var(--rojo);font-weight:700">⚠️ ' + esc(m.alerta) + '</small>' : '') + '</div></button>';
-        }).join("") || '<div class="vacio">Todavía no tiene mascotas.</div>') + '</div>');
-      document.getElementById("atras").onclick = function () { pantallaMascotas(); };
-      todos(app, ".item[data-id]", function (b) { b.onclick = function () { G.abrirFicha(+b.dataset.id); }; });
+        '<div class="fila-b"><button class="btn b-verde" id="dMas">➕ Agregarle una mascota</button><button class="btn b-neu" id="dEdit">✏️ Corregir sus datos</button></div>' +
+        '<div class="titulo">SUS MASCOTAS</div><div class="mas-lista">' + (dn.mascotas.map(function (m) { return renglonMascota(m, false); }).join("") ||
+          '<div class="vacio">Todavía no tiene mascotas.</div>') + '</div>', function () { pantallaDueno(id); });
+      todos(app, ".mrow[data-id]", function (b) { b.onclick = function () { G.abrirFicha(+b.dataset.id); }; });
       document.getElementById("dEdit").onclick = function () { hojaDueno(dn, function () { pantallaDueno(dn.id); }); };
       document.getElementById("dMas").onclick = function () { hojaMascota(null, { dueno: dn }); };
     }, function (e) { toast(e.message, true); });
@@ -562,33 +589,39 @@
   function hojaMascota(f, op) {
     op = op || {};
     var m = f ? f.mas : null, nueva = !f;
+    var esp0 = m ? m.especie : (["Perro", "Gato", "Otro"].indexOf(S.especie) >= 0 ? S.especie : "Perro");
     var v = hoja('<h2>' + (nueva ? "➕ Mascota nueva" : "✏️ Corregir a " + esc(f.nombre)) + '</h2>' +
-      (op.conFoto && S.capturaUrl ? '<img src="' + S.capturaUrl + '" style="width:90px;height:90px;object-fit:cover;border-radius:10px">' : '') +
-      '<div class="titulo" style="margin-top:6px">🐾 LA MASCOTA</div>' +
-      '<label>NOMBRE</label><input id="hNom" value="' + esc(f ? f.nombre : "") + '">' +
-      '<div class="fila"><div><label>ESPECIE</label><select id="hEsp">' + opciones(["Perro", "Gato", "Otro"], m ? m.especie : (S.especie || "Perro")) + '</select></div>' +
-      '<div><label>SEXO</label><select id="hSexo">' + opciones(["Macho", "Hembra"], m ? m.sexo : "", "—") + '</select></div></div>' +
-      '<div class="fila"><div><label>RAZA</label><input id="hRaza" list="masRazas" value="' + esc(m ? m.raza : "") + '"><datalist id="masRazas">' + RAZAS.map(function (r) { return '<option value="' + esc(r) + '">'; }).join("") + '</datalist></div>' +
-      '<div><label>COLOR</label><input id="hColor" value="' + esc(m ? m.color : "") + '"></div></div>' +
-      '<div class="fila"><div><label>TAMAÑO</label><select id="hTam">' + opciones(TAMANOS, m ? m.tamano : "", "(sin tamaño)") + '</select></div>' +
-      '<div><label>PESO (kg)</label><input id="hPeso" inputmode="decimal" value="' + (m && m.peso > 0 ? String(m.peso).replace(".", ",") : "") + '"></div></div>' +
-      '<div class="fila"><div><label>NACIÓ (más o menos)</label><input id="hNac" type="date" max="' + hoyISO() + '" value="' + esc(m ? m.nacimiento : "") + '"></div>' +
-      '<div><label>&nbsp;</label>' + marca('<input type="checkbox" id="hEst" style="width:22px;height:22px"' + (m && m.esterilizado ? " checked" : "") + '> Esterilizado(a)') + '</div></div>' +
-      '<label style="color:var(--rojo)">⚠️ ALERTA (muerde, alérgico, no usar secador…)</label><input id="hAle" value="' + esc(m ? m.alerta : "") + '">' +
+      (op.conFoto && S.captura && S.capturaUrl ? '<div style="display:flex;gap:10px;align-items:center"><img src="' + esc(S.capturaUrl) + '" alt="" style="width:72px;height:72px;object-fit:cover;border-radius:10px;flex:none">' +
+        '<span class="gris" style="font-size:13px">Se guarda con esta foto: la próxima vez la reconoce.</span></div>' : '') +
+      '<label>' + (nueva ? "¿CÓMO SE LLAMA?" : "NOMBRE DE LA MASCOTA") + '</label><input id="hNom" autocomplete="off" enterkeyhint="next" value="' + esc(f ? f.nombre : "") + '">' +
+      '<label>ES UN…</label><div class="mas-esp">' + [["Perro", "🐶 Perro"], ["Gato", "🐱 Gato"], ["Otro", "🐾 Otro"]].map(function (e) {
+        return '<button type="button" data-esp="' + e[0] + '"' + (e[0] === esp0 ? ' class="on"' : '') + '>' + e[1] + '</button>'; }).join("") + '</div>' +
+      '<input type="hidden" id="hEsp" value="' + esc(esp0) + '">' +
+      '<label>CELULAR DEL DUEÑO</label><input id="hTel" inputmode="tel" autocomplete="off"><div class="nota" id="hDInfo" style="color:var(--gris);font-weight:400"></div>' +
+      '<label>NOMBRE DEL DUEÑO</label><input id="hDNom" autocomplete="off">' +
+      '<div class="mas-links"><button type="button" class="link" id="hBuscar">🔍 Escoger un dueño que ya existe</button><button type="button" class="link" id="hOtro">✨ Es otro dueño</button></div>' +
+      '<label style="color:var(--rojo)">⚠️ ALERTA ' + (nueva ? "(opcional: muerde, alérgico, no usar secador…)" : "(muerde, alérgico, no usar secador…)") + '</label><input id="hAle" autocomplete="off" value="' + esc(m ? m.alerta : "") + '">' +
+      '<details class="mas-mas"' + (nueva ? '' : ' open') + '><summary>+ Más datos (raza, tamaño, peso, cédula…)</summary>' +
+      '<div class="fila"><div style="min-width:0"><label>RAZA</label><input id="hRaza" list="masRazas" value="' + esc(m ? m.raza : "") + '"><datalist id="masRazas">' + RAZAS.map(function (r) { return '<option value="' + esc(r) + '">'; }).join("") + '</datalist></div>' +
+      '<div style="min-width:0"><label>COLOR</label><input id="hColor" value="' + esc(m ? m.color : "") + '"></div></div>' +
+      '<div class="fila"><div style="min-width:0"><label>TAMAÑO</label><select id="hTam">' + opciones(TAMANOS, m ? m.tamano : "", "(sin tamaño)") + '</select></div>' +
+      '<div style="min-width:0"><label>PESO (kg)</label><input id="hPeso" inputmode="decimal" value="' + (m && m.peso > 0 ? String(m.peso).replace(".", ",") : "") + '"></div></div>' +
+      '<div class="fila"><div style="min-width:0"><label>SEXO</label><select id="hSexo">' + opciones(["Macho", "Hembra"], m ? m.sexo : "", "—") + '</select></div>' +
+      '<div style="min-width:0"><label>&nbsp;</label>' + marca('<input type="checkbox" id="hEst" style="width:22px;height:22px"' + (m && m.esterilizado ? " checked" : "") + '> Esterilizado(a)') + '</div></div>' +
+      '<label>NACIÓ (más o menos)</label><input id="hNac" type="date" max="' + hoyISO() + '" value="' + esc(m ? m.nacimiento : "") + '">' +
       '<label>NOTAS</label><input id="hNota" value="' + esc(m ? m.nota : "") + '">' +
       (nueva ? '' : '<br>' + marca('<input type="checkbox" id="hAct" style="width:22px;height:22px"' + (m.activo !== false ? " checked" : "") + '> Activa (desmárcala si ya no viene o falleció)')) +
-      '<div class="titulo">👤 EL DUEÑO</div><div class="nota" id="hDInfo" style="color:var(--gris);font-weight:400"></div>' +
-      '<label>CELULAR</label><input id="hTel" inputmode="tel">' +
-      '<div class="fila" style="margin-top:8px"><button class="btn b-neu" id="hBuscar" style="font-size:15px;padding:11px">🔍 Escoger dueño</button><button class="btn b-neu" id="hOtro" style="font-size:15px;padding:11px">✨ Es otro dueño</button></div>' +
-      '<label>NOMBRE COMPLETO</label><input id="hDNom"><div class="fila"><div><label>CÉDULA</label><input id="hDoc" inputmode="numeric"></div><div><label>OTRO TELÉFONO</label><input id="hTel2" inputmode="tel"></div></div>' +
-      '<label>DIRECCIÓN</label><input id="hDir"><label>CORREO</label><input id="hCor" type="email">' +
-      '<br><br><button class="btn b-verde" id="hOk">💾 ' + (nueva ? "Registrar" : "Guardar") + '</button>');
+      '<div class="fila"><div style="min-width:0"><label>CÉDULA DEL DUEÑO</label><input id="hDoc" inputmode="numeric"></div><div style="min-width:0"><label>OTRO TELÉFONO</label><input id="hTel2" inputmode="tel"></div></div>' +
+      '<label>DIRECCIÓN</label><input id="hDir"><label>CORREO</label><input id="hCor" type="email"></details>' +
+      '<button class="btn b-verde" id="hOk" style="margin-top:16px">💾 ' + (nueva ? (op.conTurno ? "Guardar y poner en espera" : "Registrar") : "Guardar") + '</button>');
+    todos(v, "[data-esp]", function (b) { b.onclick = function () { q(v, "#hEsp").value = b.dataset.esp; todos(v, "[data-esp]", function (y) { y.classList.toggle("on", y === b); }); }; });
     var escogido = null;
     var ponerDueno = function (d) {
       escogido = d && d.id ? d : null;
       [["#hTel", "telefono"], ["#hDNom", "nombre"], ["#hDoc", "documento"], ["#hTel2", "telefono2"], ["#hDir", "direccion"], ["#hCor", "correo"]]
         .forEach(function (c) { q(v, c[0]).value = d ? d[c[1]] || "" : ""; });
       var otras = escogido && d.mascotas ? d.mascotas.filter(function (y) { return y.activo !== false && (!f || String(y.id) !== String(f.id)); }).map(function (y) { return y.nombre; }) : [];
+      q(v, "#hOtro").style.display = escogido ? "" : "none";
       q(v, "#hDInfo").textContent = escogido ? "✔ Ya es cliente" + (otras.length ? " · trae a " + otras.join(", ") : "") + ". Si corriges algo aquí, se corrige en sus datos." : "Escribe el celular: si ya es cliente, aparece solo.";
     };
     var completar = function (d) { api("/api/mas/dueno?id=" + d.id).then(ponerDueno, function () { ponerDueno(d); }); };
@@ -608,6 +641,7 @@
     };
     q(v, "#hBuscar").onclick = function () { escogerDueno(function (d) { document.body.appendChild(v); completar(d); }); };
     q(v, "#hOtro").onclick = function () { ponerDueno(null); tel.focus(); };
+    if (nueva && !op.dueno) setTimeout(function () { var n = q(v, "#hNom"); if (n && v.parentNode) n.focus(); }, 60);
     q(v, "#hOk").onclick = function () {
       var b = this;
       var datos = { id: nueva ? 0 : f.id, nombre: q(v, "#hNom").value, especie: q(v, "#hEsp").value, sexo: q(v, "#hSexo").value, raza: q(v, "#hRaza").value,
@@ -619,7 +653,9 @@
       if (!datos.dueno.nombre.trim()) { toast("Escribe el nombre del dueño.", true); return; }
       b.disabled = true;
       api("/api/mas/mascota/guardar", datos).then(function (r) {
-        var fin = function (ficha) { v.remove(); vibrar(); S.ficha = ficha; toast("✔ " + ficha.nombre + (nueva ? " registrada" : " guardada")); G.pintarFicha(); window.scrollTo(0, 0); };
+        var fin = function (ficha) { v.remove(); vibrar(); S.ficha = ficha; toast("✔ " + ficha.nombre + (nueva ? " registrada" : " guardada")); G.pintarFicha(); window.scrollTo(0, 0);
+          if (nueva && op.conTurno && typeof G.hojaTurno === "function") G.hojaTurno({ mascota: ficha.id });
+        };
         if (!(op.conFoto && S.captura)) { fin(r); return; }
         // la foto que se tomó en Reconocer: por la ruta de siempre (así queda también para reconocerla sin el PC)
         api("/api/foto/guardar", { mascota: r.mascota, captura: S.captura }).then(function (r2) { S.captura = null; fin(r2); },
@@ -643,25 +679,35 @@
     var hist = (m.historial || []).filter(function (a) { return verAnuladas || !a.anulada; });
     var anuladas = (m.historial || []).filter(function (a) { return a.anulada; }).length;
     var principal = fotos.length ? imgUrl(fotos[0].id, 300) : "";
+    var pelu = typeof vistaRol === "function" && vistaRol() === "peluquero";
+    var tel = String(dn.telefono || f.tel || ""), dig = tel.replace(/\D/g, ""), wa = dig.length === 10 && dig.charAt(0) === "3" ? "57" + dig : dig;
+    var resumen = '<div class="resumen">' + (f.visitas ? f.visitas + (f.visitas === 1 ? " visita" : " visitas") + ' · ha gastado ' + esc(f.total) + ' · última vez ' + esc(f.ultima) : 'Primera vez: todavía no tiene historial.') + '</div>' +
+      (f.ultimos && f.ultimos.length ? '<div class="ultimos">' + f.ultimos.map(function (u) { return '<div><b>' + esc(u.tipo) + '</b>' + esc(u.valor) + ' · ' + esc(u.fecha) + '</div>'; }).join("") + '</div>' : '');
+    S.reabrir = function () { return G.abrirFicha(f.id); }; S.reabrirT = Date.now();
+    // Arriba lo que no se puede pasar por alto (alerta y nota del corte), luego quién es, el paso del turno de hoy y lo demás con menos peso.
     app.innerHTML = cabecera(emoji(f.especie) + " " + f.nombre, f.dueno, true) + '<main>' +
       (inactiva ? '<div class="aviso">🚫 Esta mascota está INACTIVA: no sale al buscarla ni al reconocerla. Para que vuelva, corrígela y marca "Activa".</div>' : '') +
-      '<div class="ficha"><div class="cab">' + (principal ? '<img src="' + esc(principal) + '">' : '<div class="sinfoto">' + emoji(f.especie) + '</div>') +
-      '<div><h2>' + esc(f.nombre) + '</h2><div class="d">' + esc(f.desc) + '</div>' +
+      (f.alerta ? '<div class="alerta" style="margin:0 0 8px">⚠️ ' + esc(f.alerta) + '</div>' : '') +
+      (f.nota ? '<div class="mas-nota">📝 ' + esc(f.nota) + '</div>' : '') +
+      '<div class="ficha"><div class="cab">' + (principal ? '<img src="' + esc(principal) + '" alt="">' : '<div class="sinfoto">' + emoji(f.especie) + '</div>') +
+      '<div style="min-width:0"><h2 style="overflow-wrap:anywhere">' + esc(f.nombre) + '</h2><div class="d">' + esc(f.desc) + '</div>' +
       (detalles.length ? '<div class="d">' + esc(detalles.join(" · ")) + '</div>' : '') +
-      '<div class="d" style="margin-top:6px"><button class="link" id="fDueno">👤 ' + esc(dn.nombre) + '</button>' + (dn.telefono ? ' · ' + telLink(dn.telefono) : '') + '</div>' +
-      (dn.telefono ? '<div class="d">' + waLink(dn.telefono) + '</div>' : '') +
-      (f.otras && f.otras.length ? '<div class="d">🐾 También trae a ' + esc(f.otras.join(", ")) + '</div>' : '') +
-      (dn.saldo > 0 ? '<div class="debe">Debe ' + plata(dn.saldo) + '</div>' : '') + '</div></div>' +
-      (f.alerta ? '<div class="alerta">⚠️ ' + esc(f.alerta) + '</div>' : '') +
-      (f.nota ? '<div class="d" style="padding:0 12px 10px">📝 ' + esc(f.nota) + '</div>' : '') +
-      '<div class="resumen">' + (f.visitas ? f.visitas + (f.visitas === 1 ? " visita" : " visitas") + ' · ha gastado ' + f.total + ' · última vez ' + f.ultima : 'Primera vez: todavía no tiene historial.') + '</div>' +
-      (f.ultimos && f.ultimos.length ? '<div class="ultimos">' + f.ultimos.map(function (u) { return '<div><b>' + esc(u.tipo) + '</b>' + u.valor + ' · ' + u.fecha + '</div>'; }).join("") + '</div>' : '') +
-      '</div><div class="acciones">' +
-      (S.captura ? '<button class="btn b-pri" id="guardarFoto">📸 Guardar la foto de hoy en sus fotos</button>' : '') +
-      (inactiva ? '' : (f.turno ? '<button class="btn b-neu" id="verTurno">🛁 Tiene turno hoy: ' + esc(f.turno.estado) + ' (' + esc(f.turno.servicios) + ')</button>' : '<button class="btn b-pri" id="darTurno" style="background:#2563eb">🛁 Dar turno de baño</button>')) +
-      '<button class="btn b-verde" id="atencion">➕ Registrar atención</button>' +
-      (inactiva ? '' : '<button class="btn b-neu" id="venderle">💲 Venderle / cobrarle</button>') +
-      '<div class="botones3"><button class="btn b-neu" id="fEditar">✏️ Corregir datos</button><button class="btn b-neu" id="fCambiar">👤 Cambiar de dueño</button><button class="btn b-neu" id="fPrecios">⭐ Precios especiales</button></div></div>' +
+      '<div class="d" style="margin-top:4px;overflow-wrap:anywhere">👤 ' + esc(dn.nombre) + '</div>' +
+      (dn.saldo > 0 ? '<div class="debe">Debe ' + plata(dn.saldo) + '</div>' : '') + '</div></div></div>' +
+      (S.captura ? '<button class="btn b-neu" id="guardarFoto" style="margin-top:10px;border-color:var(--pri);color:var(--pri2)">📸 Guardar la foto de hoy en sus fotos</button>' : '') +
+      (inactiva ? '' : '<div class="mas-paso" id="fPaso">' + (f.turno
+        ? '<button class="btn b-neu" id="verTurno">🛁 Turno de hoy: ' + esc(f.turno.estado) + (f.turno.servicios ? ' · ' + esc(f.turno.servicios) : '') + '</button>'
+        : '<button class="btn b-pri" id="darTurno">🛁 Dar turno</button>') + '</div>') +
+      '<div class="mas-sec">' + (inactiva ? '' : '<button id="venderle">💵 Cobrar</button>') +
+      '<button id="atencion">➕ Atención</button><button id="fMas" aria-label="Más: corregir, dueño, precios">⋯ Más</button></div>' +
+      '<div class="mas-sec-ay">➕ Atención = consulta, vacuna o algo que no es un baño de la cola. ⋯ Más = corregir, cambiar de dueño, precios.</div>' +
+      '<details class="mas-pl"' + (pelu ? '' : ' open') + '><summary>👤 Dueño: ' + esc(dn.nombre) + '</summary><div>' +
+      (tel ? '<div class="mas-tel"><a class="btn b-neu" href="tel:' + esc(dig || tel) + '">📞 ' + esc(tel) + '</a>' +
+        (wa.length >= 10 ? '<a class="btn" style="background:#25d366;color:#fff" target="_blank" rel="noopener" href="https://wa.me/' + esc(wa) + '">💬 WhatsApp</a>' : '') + '</div>'
+        : '<div class="gris" style="font-size:14px">Sin teléfono.</div>') +
+      (f.otras && f.otras.length ? '<div class="d" style="margin-top:6px">🐾 También trae a ' + esc(f.otras.join(", ")) + '</div>' : '') +
+      (dn.id ? '<button class="link" id="fDueno" style="min-height:40px;margin-top:4px;text-align:left">Ver sus datos y sus mascotas ›</button>' : '') + '</div></details>' +
+      '<details class="mas-pl"' + (pelu ? '' : ' open') + '><summary>📋 ' + (f.visitas ? esc(f.visitas + (f.visitas === 1 ? " visita" : " visitas")) + ' · ha gastado ' + esc(f.total) : 'Primera vez') + '</summary><div>' + resumen + '</div></details>' +
       '<div class="titulo">📷 FOTOS (' + fotos.length + ')</div><div class="card" style="margin-top:0"><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px">' +
       fotos.map(function (p) {
         var u = imgUrl(p.id, 240);
@@ -678,20 +724,14 @@
       }).join("") : '<div class="vacio">Sin atenciones todavía.</div>') +
       (m.hayMas ? '<button class="btn b-neu" id="fTodo" style="margin-top:10px">📋 Ver todo el historial</button>' : '') + '</main>';
 
-    document.getElementById("atras").onclick = function () { if (volverA) volverA(); else inicio(); };
-    document.getElementById("fDueno").onclick = function () { if (dn.id) pantallaDueno(dn.id); };
+    // la ← la maneja la pila del armazón (vuelve a donde se abrió: Hoy, la lista, el dueño, Turnos…)
+    var fd = document.getElementById("fDueno"); if (fd) fd.onclick = function () { pantallaDueno(dn.id); };
     document.getElementById("atencion").onclick = function () { G.hojaAtencion(); };
     var vd = document.getElementById("venderle"); if (vd) vd.onclick = function () { pantallaVender({ mascota: f.id }); };
-    var dt = document.getElementById("darTurno"); if (dt) dt.onclick = function () { hojaTurno(); };
+    var dt = document.getElementById("darTurno"); if (dt) dt.onclick = function () { if (typeof G.hojaTurno === "function") G.hojaTurno({ mascota: f.id }); else hojaTurno(); };
     var vt = document.getElementById("verTurno"); if (vt) vt.onclick = function () { pantallaTurnos(""); };
-    document.getElementById("fEditar").onclick = function () { hojaMascota(f); };
-    document.getElementById("fCambiar").onclick = function () {
-      escogerDueno(function (d) {
-        if (!confirm("¿Pasar a " + f.nombre + " a " + d.nombre + "?")) return;
-        api("/api/mas/mascota/cambiar-dueno", { id: f.id, duenoId: d.id }).then(function (r) { S.ficha = r; vibrar(); toast("✔ Ahora es de " + d.nombre); G.pintarFicha(); }, function (e) { toast(e.message, true); });
-      }, "👤 ¿De quién es ahora " + f.nombre + "?");
-    };
-    document.getElementById("fPrecios").onclick = hojaPrecios;
+    if (f.turno && !inactiva) pasoDelTurno(f);
+    document.getElementById("fMas").onclick = function () { hojaMasFicha(f); };
     document.getElementById("fAgregar").onclick = function () {
       pedirFoto(function (datos) {
         cargando("📷 Guardando la foto…");
@@ -707,6 +747,77 @@
       api("/api/foto/guardar", { mascota: f.id, captura: S.captura }).then(function () { S.captura = null; toast("✔ Foto guardada: la próxima vez la reconoce mejor"); G.abrirFicha(f.id); }, function (e) { toast(e.message, true); });
     };
   };
+
+  /** Lo que se le corrige a la ficha, en una hoja (antes eran tres botones del mismo peso). */
+  function hojaMasFicha(f) {
+    var v = hoja('<h2>⋯ ' + esc(f.nombre) + '</h2><div class="acciones">' +
+      '<button class="btn b-neu" id="xEdit">✏️ Corregir datos</button><button class="btn b-neu" id="xDue">👤 Cambiar de dueño</button>' +
+      '<button class="btn b-neu" id="xPre">⭐ Precios especiales</button></div>');
+    q(v, "#xEdit").onclick = function () { v.remove(); hojaMascota(f); };
+    q(v, "#xDue").onclick = function () {
+      v.remove();
+      escogerDueno(function (d) {
+        if (!confirm("¿Pasar a " + f.nombre + " a " + d.nombre + "?")) return;
+        api("/api/mas/mascota/cambiar-dueno", { id: f.id, duenoId: d.id }).then(function (r) { S.ficha = r; vibrar(); toast("✔ Ahora es de " + d.nombre); G.pintarFicha(); }, function (e) { toast(e.message, true); });
+      }, "👤 ¿De quién es ahora " + f.nombre + "?");
+    };
+    q(v, "#xPre").onclick = function () { v.remove(); hojaPrecios(); };
+  }
+
+  /** Si tiene turno hoy, el botón principal es el PASO de ese turno (Empezar, Lista, Entregar y cobrar). Se busca el turno
+   *  completo en el día (/api/tur/dia, o /api/turnos en un PC de antes); si no aparece, queda el botón que lleva a Turnos. */
+  function pasoDelTurno(f) {
+    var id = f.id, tid = f.turno.id;
+    var recargar = function () { if (S.ficha && S.ficha.id === id && document.getElementById("fPaso")) G.abrirFicha(id); };
+    api("/api/tur/dia").catch(function () { return api("/api/turnos"); }).then(function (j) {
+      var z = document.getElementById("fPaso"); if (!z || !S.ficha || S.ficha.id !== id) return;
+      var t = ((j && j.turnos) || []).filter(function (x) { return String(x.id) === String(tid); })[0];
+      if (!t || !t.abierto) return;
+      var b = null, propio = false;
+      if (G.CelTurnos && typeof G.CelTurnos.boton === "function") { try { b = G.CelTurnos.boton(t, recargar, { compacto: false }); } catch (e) { b = null; } }
+      if (!b) { b = botonPaso(t, recargar); propio = true; }
+      if (!b) return;
+      b.style.flex = "1 1 auto"; b.style.minWidth = "0";
+      z.innerHTML = "";
+      var fila = document.createElement("div"); fila.style.cssText = "display:flex;gap:8px"; fila.appendChild(b); z.appendChild(fila);
+      if (propio && t.estado === "Lista" && t.whatsapp && /^https:\/\/(wa\.me|api\.whatsapp\.com)\//.test(t.whatsapp)) {
+        var a = document.createElement("a"); a.className = "paso-ancho wa"; a.href = t.whatsapp; a.target = "_blank"; a.rel = "noopener";
+        a.textContent = t.avisado ? "💬 Otra vez" : "💬 Avisar";
+        a.onclick = function () { api("/api/turno/avisado", { id: t.id }).then(recargar).catch(function () {}); };
+        fila.appendChild(a);
+      }
+      var ver = document.createElement("button"); ver.className = "link"; ver.style.cssText = "min-height:40px;margin-top:4px";
+      ver.textContent = "🛁 " + (t.nombreEstado || f.turno.estado) + (t.servicios ? " · " + t.servicios : "") + " · ver el turno ›";
+      ver.onclick = function () { if (typeof G.menuTurno === "function") G.menuTurno(t); else pantallaTurnos(""); };
+      z.appendChild(ver);
+    }).catch(function () {});
+  }
+  var COLOR_PASO = { Agendado: "#2563eb", EnEspera: "#d97706", Banando: "#7c3aed", Lista: "#16a34a" };
+  function botonPaso(t, alCambiar) {
+    if (!t.paso) return null;
+    var cobrar = t.estado === "Lista" && (!t.puede || t.puede.cobrar !== false), b = document.createElement("button");
+    b.className = "paso-ancho"; b.style.background = cobrar ? "var(--verde)" : (COLOR_PASO[t.estado] || "var(--pri)");
+    b.textContent = cobrar ? "💵 Entregar y cobrar" : t.paso;
+    b.onclick = function () {
+      if (cobrar) {
+        if (G.CelCobro && typeof G.CelCobro.entregarYCobrar === "function") G.CelCobro.entregarYCobrar(t, alCambiar);
+        else pantallaVender({ mascota: t.mascotaId, turno: t.id });
+        return;
+      }
+      b.disabled = true;
+      api("/api/turno/paso", { id: t.id, estado: t.estado }).then(function (r) {
+        vibrar(); toast(r.mascota + ": " + String(r.nombreEstado || "").toLowerCase());
+        if (r.estado === "Lista" && r.whatsapp) {
+          var v = hoja('<h2>✅ ' + esc(r.mascota) + ' ya está lista</h2><a class="btn b-verde" id="avisar" style="text-align:center;text-decoration:none;background:#25d366" target="_blank" rel="noopener" href="' + esc(r.whatsapp) + '">💬 Avisarle al dueño por WhatsApp</a>' +
+            '<button class="btn b-neu" id="luego" style="margin-top:8px">Avisar después</button>');
+          q(v, "#avisar").onclick = function () { api("/api/turno/avisado", { id: t.id }).catch(function () {}); setTimeout(function () { v.remove(); }, 300); };
+          q(v, "#luego").onclick = function () { v.remove(); };
+        }
+        alCambiar();
+      }, function (e) { b.disabled = false; toast(e.message, true); alCambiar(); });
+    };
+    return b;
+  }
 
   function hojaFoto(p) {
     if (!p) return;
@@ -779,7 +890,8 @@
   };
 
   /** "No es ninguna: registrar mascota nueva" de Reconocer: el cuadro completo, con la foto que se tomó. */
-  G.hojaNueva = function () { hojaMascota(null, { conFoto: true }); };
+  //   opc.conTurno = true: el botón dice "Guardar y poner en espera" y, al guardar, abre la hoja del turno (G.hojaTurno).
+  G.hojaNueva = function (opc) { hojaMascota(null, { conFoto: true, conTurno: !!(opc && opc.conTurno === true) }); };
 
   function hojaPrecios() {
     var f = S.ficha;
