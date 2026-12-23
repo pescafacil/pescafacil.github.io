@@ -762,11 +762,19 @@ function reconocer(datos){
   }, function(e){ cargando(); toast(e.message, true); });
 }
 
+// La cámara arranca en la de ATRÁS del celular (la que apunta a la mascota); 🔄 la gira y el celular recuerda la última.
+function modoCamara(){ return localStorage.getItem("mc_cam") === "user" ? "user" : "environment"; }
 function prenderCamara(){
-  navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1280 }, height: { ideal: 960 } }, audio: false }).then(function(st){
+  apagarCamara();
+  var modo = modoCamara();
+  navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: modo }, width: { ideal: 1280 }, height: { ideal: 960 } }, audio: false }).then(function(st){
     S.stream = st;
-    document.getElementById("zonaCam").innerHTML = '<div class="camara"><video id="vid" autoplay playsinline muted></video></div>' +
-      '<div class="acciones"><button class="btn b-pri" id="disparar">📸 Tomar la foto</button><button class="btn b-neu" id="apagar">Apagar la cámara</button></div>';
+    var z = document.getElementById("zonaCam"); if (!z) { apagarCamara(); return; }
+    z.innerHTML = '<div class="camara"><video id="vid" autoplay playsinline muted' + (modo === "user" ? ' style="transform:scaleX(-1)"' : '') + '></video></div>' +
+      '<div class="acciones"><button class="btn b-pri" id="disparar">📸 Tomar la foto</button>' +
+      '<button class="btn b-neu" id="girar">🔄 Girar la cámara (' + (modo === "user" ? "ahora la de adelante" : "ahora la de atrás") + ')</button>' +
+      '<button class="btn b-neu" id="apagar">Apagar la cámara</button></div>';
+    document.getElementById("girar").onclick = function(){ localStorage.setItem("mc_cam", modo === "user" ? "environment" : "user"); prenderCamara(); };
     document.getElementById("vid").srcObject = st;
     document.getElementById("disparar").onclick = function(){
       var v = document.getElementById("vid");
