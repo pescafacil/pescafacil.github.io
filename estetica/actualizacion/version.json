@@ -1,7 +1,7 @@
 {
-    "version":  "0.1.0",
-    "url":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/estetica-v0.1.0/EsteticaFacil-Actualizacion-0.1.0.exe",
-    "sha256":  "5cc3b22945b1b4d5232a71afed6a6806c8b10030cad9e2185f914b4fdb7aada2",
-    "notas":  "Primera versión: agenda, clientas, cobro, caja, paquetes, comisiones, cartera, proveedores, bancos, informes, celular y factura electrónica DIAN.",
-    "fecha":  "2026-12-21"
+    "version": "0.1.1",
+    "url": "https://github.com/pescafacil/pescafacil.github.io/releases/download/estetica-v0.1.1/EsteticaFacil-Actualizacion-0.1.1.exe",
+    "sha256": "1bc20aa9ac7f2f1567d5ef21b3ab322f93114eed6f18216c57042962bc08daf5",
+    "notas": "Agenda: los nombres largos de las clientas ya no se montan encima del servicio en las citas.",
+    "fecha": "2026-12-23"
 }
