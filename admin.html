@@ -105,10 +105,11 @@
 
   <div id="vApp" hidden>
     <div class="tabs"><button type="button" id="tEquipos" class="on">💻 Equipos y pagos</button><button type="button" id="tTablero">📱 Tablero móvil</button></div>
+    <div class="sistemas" id="sistemas"></div>
 
     <!-- Equipos instalados: aviso de pago, suspender, reactivar, mensajes -->
     <div id="secEquipos">
-      <h2 style="display:flex;justify-content:space-between;align-items:center">Equipos instalados <button type="button" class="b2" id="eRecargar">Actualizar</button></h2>
+      <h2 style="display:flex;justify-content:space-between;align-items:center"><span id="tEquiposTit">Equipos instalados</span> <button type="button" class="b2" id="eRecargar">Actualizar</button></h2>
       <div class="card">
         <input id="eBuscar" placeholder="Buscar negocio, NIT, teléfono o ID del equipo…" style="margin-bottom:10px">
         <div class="chips" id="eFiltros"></div>
@@ -118,7 +119,6 @@
     </div>
 
     <div id="secTablero" hidden>
-    <div class="sistemas" id="sistemas"></div>
     <h2 id="tNuevo">Cliente nuevo</h2>
     <div class="card">
       <form id="fNuevo">
@@ -251,10 +251,47 @@
     cargarEquipos();
   }
 
+  // ----- Secciones por sistema (negocios.sistema; sin esa columna todos salen en PescaFácil) -----
+  var SISTEMAS=[
+    { k:"pesca", n:"🐟 PescaFácil", q:"pescadería, carnicería, pollería", link:LINK_CLIENTE },
+    { k:"mesa", n:"🍽️ MesaFácil", q:"restaurante", link:LINK_CLIENTE+"mesa/" },
+    { k:"mascota", n:"🐾 MascotaFácil", q:"mascotas", link:LINK_CLIENTE+"mascota/" },
+    { k:"auto", n:"🚗 AutoFácil", q:"llantas y lujos", link:LINK_CLIENTE+"auto/" },
+    { k:"estetica", n:"💆 EstéticaFácil", q:"centro de estética", link:"" }];
+  var sistemaVer=localStorage.getItem("adm_sistema")||"pesca";
+  function sis(k){ return SISTEMAS.filter(function(x){ return x.k===k; })[0]||SISTEMAS[0]; }
+  function sisDe(n){ return sis(n.sistema||"pesca").k; }
+  // Un equipo dice su sistema en "edicion" (lo reporta su programa): CarniFácil y PolloFácil son PescaFácil.
+  function sisEquipo(e){
+    var t=String(e.edicion||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+    for(var i=1;i<SISTEMAS.length;i++) if(t.indexOf(SISTEMAS[i].k)===0) return SISTEMAS[i].k;
+    return "pesca";
+  }
+  el("nSistema").innerHTML=SISTEMAS.map(function(x){ return '<option value="'+x.k+'">'+x.n+' ('+x.q+')</option>'; }).join("");
+  function pintarSistemas(){
+    el("sistemas").innerHTML=SISTEMAS.map(function(x){
+      var c=seccionVer==="equipos" ? equipos.filter(function(e){ return sisEquipo(e)===x.k; }).length : negocios.filter(function(n){ return sisDe(n)===x.k; }).length;
+      return '<button type="button" data-s="'+x.k+'" class="'+(x.k===sistemaVer?"on":"")+'">'+x.n+' <span>'+c+'</span></button>';
+    }).join("");
+    var s=sis(sistemaVer);
+    el("tEquiposTit").textContent="Equipos de "+s.n;
+    el("tNuevo").textContent="Cliente nuevo de "+s.n;
+    el("tClientes").textContent="Clientes de "+s.n;
+    el("nSistema").value=s.k; el("nMarcaFila").hidden=s.k!=="pesca";
+  }
+  el("sistemas").addEventListener("click", function(e){
+    var b=e.target.closest("button[data-s]"); if(!b) return;
+    sistemaVer=b.getAttribute("data-s"); localStorage.setItem("adm_sistema", sistemaVer); el("nOk").hidden=true; pintar(); pintarEquipos();
+  });
+  el("nSistema").onchange=function(){ el("nMarcaFila").hidden=this.value!=="pesca"; };
+
   // ----- Pestañas -----
+  var seccionVer="equipos";
   function verSeccion(cual){
+    seccionVer=cual;
     el("secEquipos").hidden = cual!=="equipos"; el("secTablero").hidden = cual!=="tablero";
     el("tEquipos").classList.toggle("on", cual==="equipos"); el("tTablero").classList.toggle("on", cual==="tablero");
+    pintarSistemas();
   }
   el("tEquipos").onclick=function(){ verSeccion("equipos"); };
   el("tTablero").onclick=function(){ verSeccion("tablero"); };
@@ -287,7 +324,10 @@
   el("eBuscar").addEventListener("input", pintarEquipos);
   el("eFiltros").addEventListener("click", function(e){ var b=e.target.closest("button[data-f]"); if(!b) return; filtroEq=b.getAttribute("data-f"); pintarEquipos(); });
 
+  function equiposDelSistema(){ return equipos.filter(function(e){ return sisEquipo(e)===sistemaVer; }); }
   function pintarEquipos(){
+    pintarSistemas();
+    var equipos=equiposDelSistema();
     el("eFiltros").innerHTML=FILTROS.map(function(f){
       var n=equipos.filter(function(e){ var g=filtroEq; filtroEq=f[0]; var r=pasaFiltro(e); filtroEq=g; return r; }).length;
       return '<button type="button" data-f="'+f[0]+'" class="'+(filtroEq===f[0]?"on":"")+'">'+f[1]+' ('+n+')</button>';
@@ -300,10 +340,10 @@
     });
     // Primero los suspendidos y con aviso, luego por última conexión.
     vis.sort(function(a,b){ var o={suspendido:0,aviso:1,activo:2}; return (o[a.estado]-o[b.estado]) || (new Date(b.ultima_conexion)-new Date(a.ultima_conexion)); });
-    if(!vis.length){ el("eLista").innerHTML='<p class="muted">'+(equipos.length?"Nada con ese filtro.":"Todavía no se ha conectado ningún equipo.")+'</p>'; return; }
+    if(!vis.length){ el("eLista").innerHTML='<p class="muted">'+(equipos.length?"Nada con ese filtro.":"Todavía no se ha conectado ningún equipo de "+sis(sistemaVer).n+".")+'</p>'; return; }
     // 1.4.66: resumen de todos los clientes arriba
     var activos=equipos.filter(function(e){ return !sinConectar(e); }).length, tot=equipos.reduce(function(s,e){ return s+Number((e.stats||{}).ventas_mes_total||0); },0);
-    var resumen='<div class="det" style="margin:0 0 10px">💻 '+equipos.length+' equipos · '+activos+' conectados esta semana · 🧾 vendido este mes entre todos: <b>'+plata(tot)+'</b> · 🐞 '+equipos.filter(conErrores).length+' con errores · ☁️ '+equipos.filter(sinCopia).length+' sin copia reciente</div>';
+    var resumen='<div class="det" style="margin:0 0 10px">💻 '+equipos.length+' equipos · '+activos+' conectados esta semana · 🧾 vendido este mes entre los de '+sis(sistemaVer).n+': <b>'+plata(tot)+'</b> · 🐞 '+equipos.filter(conErrores).length+' con errores · ☁️ '+equipos.filter(sinCopia).length+' sin copia reciente</div>';
     el("eLista").innerHTML=vis.map(function(e){
       var pill = e.estado==="suspendido" ? '<span class="pill bad">⛔ SUSPENDIDO</span>' : e.estado==="aviso" ? '<span class="pill warn">⚠️ AVISO DE PAGO</span>' : '<span class="pill good">✅ Activo</span>';
       var con = '<span class="pill '+(sinConectar(e)?'warn':'good')+'">Abrió '+hace(e.ultima_conexion)+'</span>';
@@ -460,33 +500,6 @@
       cargarEquipos(); if(cambiaTablero) cargar();
     }, function(err){ el("dGuardar").disabled=false; el("dErr").textContent="No se pudo: "+err.message; });
   });
-
-  // ----- Secciones por sistema (negocios.sistema; sin esa columna todos salen en PescaFácil) -----
-  var SISTEMAS=[
-    { k:"pesca", n:"🐟 PescaFácil", q:"pescadería, carnicería, pollería", link:LINK_CLIENTE },
-    { k:"mesa", n:"🍽️ MesaFácil", q:"restaurante", link:LINK_CLIENTE+"mesa/" },
-    { k:"mascota", n:"🐾 MascotaFácil", q:"mascotas", link:LINK_CLIENTE+"mascota/" },
-    { k:"auto", n:"🚗 AutoFácil", q:"llantas y lujos", link:LINK_CLIENTE+"auto/" },
-    { k:"estetica", n:"💆 EstéticaFácil", q:"centro de estética", link:"" }];
-  var sistemaVer=localStorage.getItem("adm_sistema")||"pesca";
-  function sis(k){ return SISTEMAS.filter(function(x){ return x.k===k; })[0]||SISTEMAS[0]; }
-  function sisDe(n){ return sis(n.sistema||"pesca").k; }
-  el("nSistema").innerHTML=SISTEMAS.map(function(x){ return '<option value="'+x.k+'">'+x.n+' ('+x.q+')</option>'; }).join("");
-  function pintarSistemas(){
-    el("sistemas").innerHTML=SISTEMAS.map(function(x){
-      var c=negocios.filter(function(n){ return sisDe(n)===x.k; }).length;
-      return '<button type="button" data-s="'+x.k+'" class="'+(x.k===sistemaVer?"on":"")+'">'+x.n+' <span>'+c+'</span></button>';
-    }).join("");
-    var s=sis(sistemaVer);
-    el("tNuevo").textContent="Cliente nuevo de "+s.n;
-    el("tClientes").textContent="Clientes de "+s.n;
-    el("nSistema").value=s.k; el("nMarcaFila").hidden=s.k!=="pesca";
-  }
-  el("sistemas").addEventListener("click", function(e){
-    var b=e.target.closest("button[data-s]"); if(!b) return;
-    sistemaVer=b.getAttribute("data-s"); localStorage.setItem("adm_sistema", sistemaVer); el("nOk").hidden=true; pintar();
-  });
-  el("nSistema").onchange=function(){ el("nMarcaFila").hidden=this.value!=="pesca"; };
 
   function cargar(){
     el("lista").innerHTML='<p class="muted">Cargando…</p>';
