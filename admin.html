@@ -66,6 +66,10 @@
   .tabs{display:flex; gap:8px; margin:0 0 6px}
   .tabs button{flex:1; appearance:none; border:1px solid var(--line); background:var(--surface); color:var(--muted); border-radius:12px; padding:11px 8px; font:800 .9rem var(--f-ui); cursor:pointer}
   .tabs button.on{background:var(--ocean); border-color:var(--ocean); color:#fff}
+  .sistemas{display:flex; gap:6px; overflow-x:auto; margin:14px 0 4px; padding-bottom:2px}
+  .sistemas button{flex-shrink:0; appearance:none; border:1px solid var(--line); background:var(--surface); color:inherit; border-radius:999px; padding:8px 13px; font:700 .86rem var(--f-ui); cursor:pointer; white-space:nowrap}
+  .sistemas button.on{background:var(--ocean); border-color:var(--ocean); color:#fff}
+  .sistemas button span{opacity:.75; font-weight:600}
   .chips{display:flex; flex-wrap:wrap; gap:6px; margin:0 0 12px}
   .chips button{appearance:none; border:1px solid var(--line); background:var(--chip); color:var(--ink); border-radius:999px; padding:6px 11px; font:700 .78rem var(--f-ui); cursor:pointer}
   .chips button.on{background:var(--ocean); border-color:var(--ocean); color:#fff}
@@ -114,7 +118,8 @@
     </div>
 
     <div id="secTablero" hidden>
-    <h2>Cliente nuevo</h2>
+    <div class="sistemas" id="sistemas"></div>
+    <h2 id="tNuevo">Cliente nuevo</h2>
     <div class="card">
       <form id="fNuevo">
         <label for="nNombre">Nombre del negocio</label>
@@ -123,8 +128,12 @@
         <input id="nEmail" type="email" autocomplete="off" placeholder="correo@cliente.com" required>
         <label for="nClave">Clave inicial (el cliente la cambia después con 🔑)</label>
         <div class="fila"><input id="nClave" autocomplete="off" minlength="6" placeholder="mínimo 6 caracteres"><button type="button" class="b2" id="nGenerar">Generar</button></div>
+        <label for="nSistema">Sistema</label>
+        <select id="nSistema"></select>
+        <div id="nMarcaFila">
         <label for="nMarca">Tipo de negocio (así se ve el tablero mientras su PC no sincroniza)</label>
         <select id="nMarca"><option value="">🐟 PescaFácil (pescadería)</option><option value="?carni">🥩 CarniFácil (carnicería / fama)</option><option value="?pollo">🍗 PolloFácil (pollería)</option></select>
+        </div>
         <p class="muted" style="margin:6px 0 0">Si ese correo ya tiene cuenta (otro negocio suyo), se usa la misma y la clave no cambia.</p>
         <p class="err" id="nErr"></p>
         <button class="btn" id="nBtn" type="submit">Crear cliente</button>
@@ -142,7 +151,7 @@
       </div>
     </div>
 
-    <h2 style="display:flex;justify-content:space-between;align-items:center">Clientes <button type="button" class="b2" id="recargar">Actualizar</button></h2>
+    <h2 style="display:flex;justify-content:space-between;align-items:center"><span id="tClientes">Clientes</span> <button type="button" class="b2" id="recargar">Actualizar</button></h2>
     <div class="card">
       <input id="buscar" placeholder="Buscar negocio o correo…" style="margin-bottom:12px">
       <div id="lista"><p class="muted">Cargando…</p></div>
@@ -452,6 +461,33 @@
     }, function(err){ el("dGuardar").disabled=false; el("dErr").textContent="No se pudo: "+err.message; });
   });
 
+  // ----- Secciones por sistema (negocios.sistema; sin esa columna todos salen en PescaFácil) -----
+  var SISTEMAS=[
+    { k:"pesca", n:"🐟 PescaFácil", q:"pescadería, carnicería, pollería", link:LINK_CLIENTE },
+    { k:"mesa", n:"🍽️ MesaFácil", q:"restaurante", link:LINK_CLIENTE+"mesa/" },
+    { k:"mascota", n:"🐾 MascotaFácil", q:"mascotas", link:LINK_CLIENTE+"mascota/" },
+    { k:"auto", n:"🚗 AutoFácil", q:"llantas y lujos", link:LINK_CLIENTE+"auto/" },
+    { k:"estetica", n:"💆 EstéticaFácil", q:"centro de estética", link:"" }];
+  var sistemaVer=localStorage.getItem("adm_sistema")||"pesca";
+  function sis(k){ return SISTEMAS.filter(function(x){ return x.k===k; })[0]||SISTEMAS[0]; }
+  function sisDe(n){ return sis(n.sistema||"pesca").k; }
+  el("nSistema").innerHTML=SISTEMAS.map(function(x){ return '<option value="'+x.k+'">'+x.n+' ('+x.q+')</option>'; }).join("");
+  function pintarSistemas(){
+    el("sistemas").innerHTML=SISTEMAS.map(function(x){
+      var c=negocios.filter(function(n){ return sisDe(n)===x.k; }).length;
+      return '<button type="button" data-s="'+x.k+'" class="'+(x.k===sistemaVer?"on":"")+'">'+x.n+' <span>'+c+'</span></button>';
+    }).join("");
+    var s=sis(sistemaVer);
+    el("tNuevo").textContent="Cliente nuevo de "+s.n;
+    el("tClientes").textContent="Clientes de "+s.n;
+    el("nSistema").value=s.k; el("nMarcaFila").hidden=s.k!=="pesca";
+  }
+  el("sistemas").addEventListener("click", function(e){
+    var b=e.target.closest("button[data-s]"); if(!b) return;
+    sistemaVer=b.getAttribute("data-s"); localStorage.setItem("adm_sistema", sistemaVer); el("nOk").hidden=true; pintar();
+  });
+  el("nSistema").onchange=function(){ el("nMarcaFila").hidden=this.value!=="pesca"; };
+
   function cargar(){
     el("lista").innerHTML='<p class="muted">Cargando…</p>';
     api({ accion:"listar" }).then(function(d){ negocios=d.negocios||[]; pintar(); }, function(err){
@@ -463,11 +499,12 @@
   el("buscar").addEventListener("input", pintar);
 
   function pintar(){
+    pintarSistemas();
     var q=el("buscar").value.trim().toLowerCase();
     var vis=negocios.filter(function(n){
-      return !q || n.nombre.toLowerCase().indexOf(q)>=0 || n.duenos.some(function(d){ return d.email.toLowerCase().indexOf(q)>=0; });
+      return sisDe(n)===sistemaVer && (!q || n.nombre.toLowerCase().indexOf(q)>=0 || n.duenos.some(function(d){ return d.email.toLowerCase().indexOf(q)>=0; }));
     });
-    if(!vis.length){ el("lista").innerHTML='<p class="muted">'+(negocios.length?"Nada con esa búsqueda.":"Todavía no hay clientes.")+'</p>'; return; }
+    if(!vis.length){ el("lista").innerHTML='<p class="muted">'+(q?"Nada con esa búsqueda.":"Todavía no hay clientes de "+sis(sistemaVer).n+".")+'</p>'; return; }
     el("lista").innerHTML=vis.map(function(n){
       var sync = n.ultima_sync ? '<span class="pill '+((Date.now()-new Date(n.ultima_sync))<3600e3?'good':'warn')+'">PC: '+hace(n.ultima_sync)+'</span>' : '<span class="pill bad">PC: sin conectar</span>';
       return '<div class="neg" data-id="'+n.id+'">'
@@ -477,7 +514,7 @@
         +'<ul class="duenos">'+(n.duenos.length?n.duenos.map(function(d){
             return '<li><span>👤 '+esc(d.email)+' <span class="muted">· entró '+hace(d.ultimo_ingreso)+'</span></span><button type="button" class="b2" data-a="clave" data-u="'+d.user_id+'" data-e="'+esc(d.email)+'">Nueva clave</button></li>';
           }).join(""):'<li class="muted">Sin correo vinculado</li>')+'</ul>'
-        +'<div class="acciones"><button type="button" class="b2" data-a="vincular">+ Otro correo</button><button type="button" class="b2" data-a="renombrar">✏️ Nombre en el celular</button><button type="button" class="b2" data-a="grupo">🏢 Grupo</button>'
+        +'<div class="acciones"><button type="button" class="b2" data-a="vincular">+ Otro correo</button><button type="button" class="b2" data-a="renombrar">✏️ Nombre en el celular</button><button type="button" class="b2" data-a="grupo">🏢 Grupo</button><button type="button" class="b2" data-a="sistema">🔀 Sistema</button>'
         +'<button type="button" class="b2 '+(n.activo?'peligro':'')+'" data-a="activo">'+(n.activo?'Pausar':'Reactivar')+'</button></div>'
         +'</div>';
     }).join("");
@@ -512,6 +549,14 @@
       if(g===null) return;
       return api({ accion:"grupo", negocio_id:n.id, grupo:g.trim() }).then(function(){ say(g.trim()?"En el grupo "+g.trim():"Fuera del grupo"); cargar(); }, function(err){ say("No se pudo: "+err.message); });
     }
+    if(a==="sistema"){
+      var txt=SISTEMAS.map(function(x,i){ return (i+1)+". "+x.n; }).join("\n");
+      var r=window.prompt("¿A qué sistema pertenece "+n.nombre+"?\n"+txt+"\n\nEscribe el número:", String(SISTEMAS.indexOf(sis(sisDe(n)))+1));
+      if(r===null) return;
+      var nuevo=SISTEMAS[parseInt(r,10)-1]; if(!nuevo){ say("Ese número no está en la lista."); return; }
+      if(nuevo.k===sisDe(n)) return;
+      return api({ accion:"sistema", negocio_id:n.id, sistema:nuevo.k }).then(function(){ say(n.nombre+" pasó a "+nuevo.n); cargar(); }, function(err){ say("No se pudo: "+err.message); });
+    }
     if(a==="activo"){
       if(n.activo && !window.confirm("¿Pausar "+n.nombre+"?\nSu PC deja de subir datos hasta que lo reactives (por ejemplo, si no pagó).")) return;
       return api({ accion:"activo", negocio_id:n.id, activo:!n.activo }).then(cargar, function(err){ say("No se pudo: "+err.message); });
@@ -522,20 +567,21 @@
   el("nGenerar").onclick=function(){ el("nClave").value=claveAlAzar(); };
   el("fNuevo").addEventListener("submit", function(e){
     e.preventDefault();
-    var nombre=el("nNombre").value.trim(), email=el("nEmail").value.trim(), clave=el("nClave").value, marca=el("nMarca").value;
+    var nombre=el("nNombre").value.trim(), email=el("nEmail").value.trim(), clave=el("nClave").value, marca=el("nMarca").value, sistema=el("nSistema").value;
     if(clave && clave.length<6){ el("nErr").textContent="La clave debe tener al menos 6 caracteres."; return; }
     var b=el("nBtn"); b.disabled=true; b.textContent="Creando…"; el("nErr").textContent=""; el("nOk").hidden=true;
-    api({ accion:"crear", nombre:nombre, email:email, clave:clave }).then(function(d){
+    api({ accion:"crear", nombre:nombre, email:email, clave:clave, sistema:sistema }).then(function(d){
       b.disabled=false; b.textContent="Crear cliente";
       el("okToken").textContent=d.negocio.token;
       var msg="Hola 👋 Ya puedes ver tu negocio "+d.negocio.nombre+" desde el celular:\n\n"
-        +"1. Entra a "+LINK_CLIENTE+marca+"\n"
+        +"1. Entra a "+(sistema==="pesca" ? LINK_CLIENTE+marca : (sis(sistema).link||LINK_CLIENTE))+"\n"
         +"2. Correo: "+d.email+"\n"
         +(d.cuenta_nueva ? "3. Clave: "+clave+"\n\nCuando entres, toca la 🔑 de arriba para cambiarla por una tuya." : "3. Tu clave es la misma que ya usas.")
         +"\n\nTip: en el menú del navegador elige \"Agregar a pantalla de inicio\" para tenerlo como una app.";
       el("okMsg").value=msg;
       el("okWhats").href="https://wa.me/?text="+encodeURIComponent(msg);
       el("nOk").hidden=false;
+      sistemaVer=sistema; localStorage.setItem("adm_sistema", sistemaVer);
       el("fNuevo").reset(); el("nClave").value=claveAlAzar();
       cargar();
     }, function(err){
