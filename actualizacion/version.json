@@ -1,11 +1,11 @@
 {
-    "version":  "1.4.94",
-    "url":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.94/PescaFacil-Actualizacion-1.4.94.exe",
-    "sha256":  "33ebccb39aa62aa7d095ca752b846e176cf934821a86be60ebb59d14004d1c9f",
-    "url_carni":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.94/CarniFacil-Actualizacion-1.4.94.exe",
-    "sha256_carni":  "31b35afa8ad2f7c38a892d98efa768fc3885009c11e031f9ddeca45702abce32",
-    "url_pollo":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.94/PolloFacil-Actualizacion-1.4.94.exe",
-    "sha256_pollo":  "f4aa50b7b0615616979641e149bac31aca73b2d7d6e9e6c7cf6bdae61d6dafcc",
-    "notas":  "Transacciones: las columnas ya no se desajustan despues de registrar un prestamo, un abono o un gasto (quedaban todas del mismo ancho y se cortaban el cliente y el detalle).",
-    "fecha":  "2026-12-21"
+    "version":  "1.4.95",
+    "url":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.95/PescaFacil-Actualizacion-1.4.95.exe",
+    "sha256":  "dfa0230bf31113d390398ceff0193fcf9cc5b83d2688b5e8569eca012622f79b",
+    "url_carni":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.95/CarniFacil-Actualizacion-1.4.95.exe",
+    "sha256_carni":  "f23b20ff31a8628905e2089846437410ef92150f66a8bd0d66d50bce2130f080",
+    "url_pollo":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.95/PolloFacil-Actualizacion-1.4.95.exe",
+    "sha256_pollo":  "bbd3b76fa62f337d23af5ef9ce62f9b17ae92660dcf4f42ef3ab6340714d4344",
+    "notas":  "Factura electrónica con Siigo: la CANTIDAD va con los kilos (o cajas/unidades) reales y el precio por kilo; editar un gasto deja ponerle o cambiarle el viaje; en Transacciones se pueden seleccionar varias filas y cambiarles el viaje de una vez; si el viaje escogido no trae el producto, la venta pasa sola al viaje que lo tiene (y si ninguno lo tiene, no deja venderlo); el balance de viaje muestra la fecha de cada gasto; en Pago (F7) el atajo \u0027Por viaje\u0027 paga un viaje de comisión directamente.",
+    "fecha":  "2026-12-23"
 }
