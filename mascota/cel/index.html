@@ -1,0 +1,1129 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#7c3aed">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>MascotaFácil</title>
+<style>
+:root{--pri:#7c3aed;--pri2:#6d28d9;--pricl:#ede9fe;--osc:#1e293b;--gris:#64748b;--gcl:#94a3b8;--borde:#e2e8f0;--fondo:#f1f5f9;
+--verde:#16a34a;--vcl:#dcfce7;--ambar:#d97706;--amcl:#fef3c7;--rojo:#dc2626;--rcl:#fee2e2}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%;background:var(--fondo);color:var(--osc);font-family:"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-size:16px}
+button{font:inherit;border:0;cursor:pointer;touch-action:manipulation}
+input,select,textarea{font:inherit}
+.oculto{display:none!important}
+header{position:sticky;top:0;z-index:20;background:var(--pri);color:#fff;padding:10px 14px;display:flex;align-items:center;gap:10px;min-height:56px}
+header h1{font-size:19px;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header .sub{font-size:12px;opacity:.85;display:block;font-weight:400}
+.hbtn{background:rgba(255,255,255,.18);color:#fff;border-radius:10px;padding:8px 12px;font-weight:600}
+main{padding:12px 12px 40px;max-width:900px;margin:0 auto}
+.btn{border-radius:14px;padding:15px 16px;font-weight:700;font-size:17px;width:100%;display:block}
+.b-pri{background:var(--pri);color:#fff} .b-verde{background:var(--verde);color:#fff} .b-neu{background:#fff;color:var(--osc);border:1.5px solid var(--borde)}
+.foto-grande{background:var(--pri);color:#fff;border-radius:18px;padding:26px 16px;text-align:center;font-weight:800;font-size:21px;width:100%;box-shadow:0 6px 18px rgba(124,58,237,.3)}
+.foto-grande span{display:block;font-size:52px;margin-bottom:6px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:12px 0 4px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{background:#fff;border:1.5px solid var(--borde);border-radius:999px;padding:8px 16px;white-space:nowrap;font-weight:600;color:var(--osc)}
+.chip.on{background:var(--osc);color:#fff;border-color:var(--osc)}
+.buscar{width:100%;padding:13px 14px;border-radius:12px;border:1.5px solid var(--borde);font-size:17px;background:#fff;margin-top:10px}
+.titulo{font-size:13px;font-weight:800;color:var(--gris);letter-spacing:.5px;margin:16px 4px 8px}
+.vacio{color:var(--gris);text-align:center;padding:24px 10px}
+.tarjetas{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.tarjeta{background:#fff;border:2px solid var(--borde);border-radius:14px;overflow:hidden;text-align:left;padding:0;color:var(--osc);position:relative}
+.tarjeta.mejor{border-color:var(--pri);box-shadow:0 0 0 2px var(--pricl)}
+.tarjeta img,.tarjeta .sinfoto{width:100%;aspect-ratio:1;object-fit:cover;display:block;background:var(--fondo)}
+.tarjeta .sinfoto{display:flex;align-items:center;justify-content:center;font-size:48px}
+.tarjeta .i{padding:8px 10px 10px}
+.tarjeta b{display:block;font-size:17px}
+.tarjeta small{display:block;color:var(--gris);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tarjeta .al{position:absolute;top:0;left:0;right:0;background:rgba(220,38,38,.9);color:#fff;font-size:12px;font-weight:700;padding:4px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pct{display:flex;align-items:center;gap:6px;margin-top:6px;font-weight:800;font-size:13px}
+.pct i{flex:1;height:7px;border-radius:9px;background:var(--fondo);overflow:hidden;display:block}
+.pct i em{display:block;height:100%}
+.captura{display:flex;gap:12px;align-items:center;background:#fff;border-radius:14px;padding:10px;margin-top:12px}
+.captura img{width:84px;height:84px;object-fit:cover;border-radius:10px}
+.captura div{flex:1;font-size:14px;color:var(--gris)}
+.acciones{display:grid;gap:8px;margin-top:12px}
+.ficha{background:#fff;border-radius:16px;overflow:hidden}
+.ficha .cab{display:flex;gap:12px;padding:12px}
+.ficha .cab img,.ficha .cab .sinfoto{width:110px;height:110px;border-radius:12px;object-fit:cover;background:var(--fondo);display:flex;align-items:center;justify-content:center;font-size:44px;flex-shrink:0}
+.ficha h2{margin:0;font-size:24px}
+.ficha .d{color:var(--gris);font-size:14px}
+.ficha a{color:var(--pri2);font-weight:700;text-decoration:none}
+.alerta{background:var(--rcl);color:var(--rojo);font-weight:800;padding:10px 12px;margin:0 12px 10px;border-radius:10px}
+.resumen{background:var(--pricl);color:var(--pri2);font-weight:700;padding:10px 12px;font-size:14px}
+.ultimos{display:flex;gap:8px;overflow-x:auto;padding:10px 12px}
+.ultimos div{background:var(--fondo);border-radius:10px;padding:8px 10px;white-space:nowrap;font-size:13px}
+.ultimos b{display:block;color:var(--pri2)}
+.hist{background:#fff;border-radius:12px;padding:10px 12px;margin-bottom:8px;display:flex;gap:10px}
+.hist .n{flex:1;min-width:0}
+.hist .n b{display:block}
+.hist small{color:var(--gris)}
+.hist .v{font-weight:800;white-space:nowrap}
+.fotos{display:flex;gap:8px;overflow-x:auto;padding:0 12px 12px}
+.fotos img{width:76px;height:76px;border-radius:10px;object-fit:cover}
+.velo{position:fixed;inset:0;background:rgba(15,23,42,.5);z-index:40;display:flex;align-items:flex-end;justify-content:center}
+.hoja{background:#fff;width:100%;max-width:560px;border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));max-height:90vh;overflow:auto}
+.hoja h2{margin:2px 0 12px;font-size:19px}
+.hoja label{display:block;font-size:12px;font-weight:800;color:var(--gris);margin:10px 0 4px}
+.hoja input,.hoja select{width:100%;padding:12px;border-radius:12px;border:1.5px solid var(--borde);font-size:17px;background:#fff}
+.fila{display:flex;gap:10px}.fila>*{flex:1}
+.nota{font-size:13px;color:var(--verde);font-weight:700;margin-top:4px;min-height:18px}
+.camara{position:relative;background:#000;border-radius:16px;overflow:hidden}
+.camara video{width:100%;display:block}
+.ingreso{max-width:520px;margin:0 auto;padding:18px}
+.marca{text-align:center;padding:26px 0 8px}
+.marca .logo{font-size:46px}
+.marca h1{margin:4px 0;font-size:28px;color:var(--pri2)}
+.marca p{margin:0;color:var(--gris)}
+.personas{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;margin-top:18px}
+.persona{background:#fff;border:2px solid var(--borde);border-radius:14px;padding:16px 10px;font-weight:700;color:var(--osc)}
+.persona .av{width:48px;height:48px;border-radius:50%;background:var(--pricl);color:var(--pri2);display:flex;align-items:center;justify-content:center;margin:0 auto 8px;font-size:20px;font-weight:800}
+.persona small{display:block;color:var(--gris);font-weight:400;margin-top:2px}
+.pin{display:flex;justify-content:center;gap:12px;margin:14px 0}
+.pin i{width:16px;height:16px;border-radius:50%;border:2px solid var(--pri);display:block}
+.pin i.on{background:var(--pri)}
+.teclado{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:320px;margin:0 auto}
+.teclado button{background:#fff;border:1.5px solid var(--borde);border-radius:14px;height:64px;font-size:26px;font-weight:700;color:var(--osc)}
+.error{color:var(--rojo);text-align:center;min-height:22px;font-weight:600}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:30px;background:var(--osc);color:#fff;padding:12px 18px;border-radius:12px;z-index:60;font-weight:600;max-width:92%;text-align:center}
+.toast.mal{background:var(--rojo)}
+.cargando{position:fixed;inset:0;background:rgba(255,255,255,.75);z-index:50;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px;color:var(--pri2)}
+.accesos{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:12px}
+.accesos.menu{grid-template-columns:repeat(3,1fr)}
+.acc{background:#fff;border:1.5px solid var(--borde);border-radius:14px;padding:12px 4px;font-weight:700;font-size:13px;color:var(--osc)}
+.acc span{display:block;font-size:26px;margin-bottom:2px}
+.lista{display:grid;gap:8px;margin-top:8px}
+.item{background:#fff;border:1.5px solid var(--borde);border-radius:12px;padding:10px 12px;display:flex;gap:10px;align-items:center;text-align:left;color:var(--osc);width:100%}
+.item.col{flex-direction:column;align-items:stretch}
+.item .n{flex:1;min-width:0;background:none;text-align:left;color:inherit;padding:0}
+.item .n b{display:block}
+.item small{display:block;color:var(--gris);font-size:13px}
+.item .v{font-weight:800;white-space:nowrap;text-align:right}
+.item.pend{background:var(--amcl);border-color:var(--ambar)}
+.item.ya{background:var(--vcl);border-color:var(--verde)}
+.item.anulado,.hist.anulado{opacity:.55;text-decoration:line-through}
+.mascotas{display:flex;flex-wrap:wrap;gap:6px}
+.mascotas .chip{padding:6px 12px}
+.rojo{color:var(--rojo)!important}.gris{color:var(--gris)}
+.cliente{width:100%;background:#fff;border:1.5px solid var(--borde);border-radius:12px;padding:12px;text-align:left;margin-top:10px;color:var(--osc);display:flex;justify-content:space-between;gap:8px;align-items:center}
+.cliente small{color:var(--pri2);font-weight:700;white-space:nowrap}
+.debe{color:var(--rojo);font-size:13px;font-weight:700}.afavor{color:var(--verde);font-size:13px;font-weight:700}
+.encaja{background:var(--pricl);color:var(--pri2);border-radius:12px;padding:10px 12px;margin-top:4px;font-size:14px}
+.encaja select{border:0;background:transparent;font-weight:800;color:var(--pri2);font-size:15px}
+.aviso{background:var(--amcl);color:#92400e;border-radius:12px;padding:12px;margin-top:8px;font-weight:600}
+.link{background:none;color:var(--pri2);font-weight:800;text-decoration:underline;padding:0}
+.renglon{background:#fff;border-radius:12px;padding:10px 12px;margin-bottom:6px;display:flex;gap:8px;align-items:center}
+.renglon .n{flex:1;min-width:0}.renglon .n b{display:block;font-size:15px}
+.renglon small{color:var(--gris);display:flex;align-items:center;gap:6px;margin-top:4px}
+.renglon .v{font-weight:800;display:flex;align-items:center;gap:8px;white-space:nowrap}
+.mas{width:32px;height:32px;border-radius:8px;background:var(--fondo);font-weight:800;font-size:18px}
+.precio{background:var(--fondo);border-radius:8px;padding:4px 8px;font-weight:700}
+.quitar{background:var(--rcl);color:var(--rojo);border-radius:8px;width:30px;height:30px;font-weight:800}
+.pie-venta{position:sticky;bottom:0;background:var(--fondo);padding:10px 0 6px}
+.pie-venta input{width:100%;padding:11px;border-radius:12px;border:1.5px solid var(--borde);font-size:16px}
+.mini{display:block;font-size:11px;font-weight:800;color:var(--gris);margin:8px 0 3px}
+.medio{display:flex;align-items:center;gap:8px;margin-top:8px}
+.medio span{flex:1;font-weight:700}.medio span small{display:block;color:var(--gris);font-weight:400;font-size:12px}
+.hoja .medio input{flex:1;max-width:150px;width:auto}
+.todo{background:var(--pricl);color:var(--pri2);border-radius:10px;padding:10px 12px;font-weight:800}
+.todo.ancho{width:100%;margin-top:8px}
+.estado{margin-top:12px;padding:12px;border-radius:12px;font-weight:800;text-align:center;font-size:18px}
+.estado.bien{background:var(--vcl);color:var(--verde)}.estado.mal{background:var(--rcl);color:var(--rojo)}
+.grande{font-size:38px;font-weight:900;text-align:center;color:var(--verde);margin:8px 0}
+.cambio{font-size:22px;font-weight:800;text-align:center;background:var(--amcl);border-radius:12px;padding:10px}
+.card{background:#fff;border-radius:14px;padding:12px 14px;margin-top:10px}
+.card h3{margin:0 0 6px;font-size:17px}.card h4{margin:12px 0 4px;font-size:12px;color:var(--gris);letter-spacing:.5px}
+.card select,.card input{width:100%;padding:11px;border-radius:12px;border:1.5px solid var(--borde);font-size:16px;background:#fff}
+.kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:10px}
+.kpis>div{background:var(--fondo);border-radius:12px;padding:10px}
+.kpis small{display:block;color:var(--gris);font-size:11px;font-weight:700}
+.kpis b{display:block;font-size:19px}
+.kpis.grandes>div{background:#fff}.kpis .bien b{color:var(--verde)}.kpis .mal b{color:var(--rojo)}
+.linea{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--fondo)}
+.linea.total{font-size:17px;border-bottom:2px solid var(--borde)}
+.botones3{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px;margin-top:10px}
+.botones3 .btn{font-size:15px;padding:13px 8px}
+.fecha{border:1.5px solid var(--borde);border-radius:999px;padding:7px 10px;background:#fff}
+#franja{position:sticky;top:0;z-index:30;padding:7px 12px;font-size:13px;font-weight:700;text-align:center;cursor:pointer;background:#ede9fe;color:#5b21b6;border-bottom:1px solid #ddd6fe}
+#franja.mal{background:#fef2f2;color:#b91c1c;border-color:#fecaca}#franja.sin{background:#fff7ed;color:#c2410c;border-color:#fed7aa}#franja.bien{background:#f0fdf4;color:#15803d;border-color:#bbf7d0}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<input id="archivo" type="file" accept="image/*" capture="environment" class="oculto">
+<script>
+"use strict";
+var S = { token: localStorage.getItem("mc_token") || "", yo: JSON.parse(localStorage.getItem("mc_yo") || "null"),
+  especie: "", resultado: null, captura: null, capturaUrl: null, ficha: null, buscar: "", stream: null };
+var app = document.getElementById("app");
+var esLocal = location.hostname === "localhost" || location.hostname === "127.0.0.1";
+// ¿Celular por internet (sin el PC)? Con https, con ?n=<negocio> o si la página lo pide. Por el WiFi del local todo sigue igual.
+var MODO_NUBE = window.MODO_NUBE === true || location.protocol === "https:" || /[?&]n=/.test(location.search);
+// En modo nube la página corre en internet: Content-Security-Policy ANTES de cargar cualquier otro script. Sin 'unsafe-inline'
+// en script-src (este script ya corrió): un texto que se cuele en el HTML (onerror=…) no se ejecuta. Solo habla con la nube
+// de Supabase (y, en pruebas, con la nube simulada en 127.0.0.1/localhost); onnxruntime-web sale de cdn.jsdelivr.net con
+// su wasm ('wasm-unsafe-eval'); las fotos son data:/blob:. Por el WiFi del local (el PC la sirve) no cambia nada.
+(function(){
+  if (!MODO_NUBE) return;
+  var conectar = ["'self'", "https://phrsccoipcgjxlqlctjl.supabase.co", "https://cdn.jsdelivr.net", "data:", "blob:"];
+  var m = /[?&]nube=([^&#]*)/.exec(location.search), u = m ? decodeURIComponent(m[1]).replace(/\/+$/, "") : "";
+  if (/^http:\/\/(127\.0\.0\.1|localhost)(:\d{1,5})?$/.test(u)) conectar.push(u);
+  var c = "default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; " +
+    "media-src 'self' blob: mediastream:; connect-src " + conectar.join(" ") + "; worker-src 'self' blob: https://cdn.jsdelivr.net; " +
+    "object-src 'none'; base-uri 'none'; form-action 'none'";
+  var meta = document.createElement("meta");
+  meta.httpEquiv = "Content-Security-Policy"; meta.content = c;
+  document.head.insertBefore(meta, document.head.firstChild);
+  window.CSP_CEL = c;
+})();
+function nube(){ return MODO_NUBE && window.MotorNube; }
+/** El src de una foto, SIEMPRE seguro para pegarlo en HTML: en modo nube solo una dataURL de imagen (el motor la revisa);
+    por el WiFi la ruta del PC con el número de la foto. Igual pasa por esc() donde se usa. */
+function imgSrc(f, lado){
+  if (!f) return "";
+  if (MODO_NUBE) { var u = nube() ? (MotorNube.img(f, lado) || "") : ""; return /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(u) ? u : ""; }
+  return "/api/img?f=" + encodeURIComponent(f) + "&lado=" + encodeURIComponent(lado || 320) + "&t=" + encodeURIComponent(S.token);
+}
+
+function esc(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]; }); }
+function plata(n){ n = Math.round(+n || 0); var s = String(Math.abs(n)).replace(/\B(?=(\d{3})+(?!\d))/g, "."); return (n < 0 ? "-$" : "$") + s; }
+function vibrar(p){ try { if (navigator.vibrate) navigator.vibrate(p || 30); } catch(e){} }
+function toast(t, mal){ var d = document.createElement("div"); d.className = "toast" + (mal ? " mal" : ""); d.textContent = t; document.body.appendChild(d); setTimeout(function(){ d.remove(); }, mal ? 3500 : 2000); }
+function cargando(t){ var c = document.getElementById("carg"); if (!t) { if (c) c.remove(); return; } if (!c) { c = document.createElement("div"); c.id = "carg"; c.className = "cargando"; document.body.appendChild(c); } c.textContent = t; }
+function img(f, lado){ var u = imgSrc(f, lado); return u ? '<img loading="lazy" src="' + esc(u) + '">' : ''; }
+function emoji(e){ return e === "Gato" ? "🐱" : e === "Perro" ? "🐶" : "🐾"; }
+
+function api(ruta, datos){
+  if (MODO_NUBE) {
+    if (!nube()) return Promise.reject(new Error("No cargó la app: revisa la señal y abre otra vez el enlace."));
+    return MotorNube.pedir(ruta, datos).catch(function(e){
+      if (e && e.codigo === 401 && ruta !== "/api/entrar" && ruta !== "/api/personas") salir();
+      throw e;
+    });
+  }
+  var op = { method: datos ? "POST" : "GET", headers: { "X-Token": S.token } };
+  if (datos) { op.body = JSON.stringify(datos); op.headers["Content-Type"] = "application/json"; }
+  return fetch(ruta, op).then(function(r){
+    return r.json().catch(function(){ return {}; }).then(function(j){
+      if (r.status === 401 && ruta !== "/api/entrar") { salir(); throw new Error(j.error || "Vuelve a entrar"); }
+      if (!r.ok) throw new Error(j.error || ("Error " + r.status));
+      return j;
+    });
+  }, function(){ throw new Error("Sin conexión con el computador. ¿Estás en el WiFi del local?"); });
+}
+
+// ======================= INGRESO =======================
+function pantallaIngreso(){
+  app.innerHTML = '<div class="ingreso"><div class="marca"><div class="logo">🐾</div><h1>MascotaFácil</h1><p id="neg">¿Quién eres?</p></div><div class="personas" id="per"><div class="vacio">Cargando…</div></div></div>';
+  (MODO_NUBE ? api("/api/personas") : fetch("/api/personas").then(function(r){ return r.json(); })).then(function(j){
+    document.getElementById("neg").textContent = j.negocio + " · ¿Quién eres?";
+    document.getElementById("per").innerHTML = j.personas.map(function(p){
+      return '<button class="persona" data-id="' + p.id + '" data-nombre="' + esc(p.nombre) + '" data-pin="' + (p.pin ? 1 : 0) + '"><div class="av">' + esc(p.nombre.charAt(0).toUpperCase()) + '</div>' + esc(p.nombre) + '<small>' + esc(p.rol) + '</small></button>';
+    }).join("") || '<div class="vacio">No hay usuarios activos.</div>';
+    Array.prototype.forEach.call(document.querySelectorAll(".persona"), function(b){
+      b.onclick = function(){ pedirPin(+b.dataset.id, b.dataset.nombre, b.dataset.pin === "1"); };
+    });
+  }, function(e){ document.getElementById("per").innerHTML = MODO_NUBE ? '<div class="vacio">' + esc(e.message) + '<br><br><button class="btn b-neu" id="reint">🔄 Intentar otra vez</button></div>' : '<div class="vacio">No hay conexión con el computador.<br>Revisa que el celular esté en el WiFi del local.</div>';
+    var ri = document.getElementById("reint"); if (ri) ri.onclick = pantallaIngreso; });
+}
+
+function pedirPin(id, nombre, conPin){
+  if (!conPin) {
+    app.innerHTML = '<div class="ingreso"><div class="marca"><h1>' + esc(nombre) + '</h1><p>Escribe tu contraseña</p></div>' +
+      '<input id="clave" type="password" class="buscar" autocomplete="current-password"><div class="error" id="err"></div>' +
+      '<button class="btn b-pri" id="ok">Entrar</button><br><button class="btn b-neu" id="vol">Volver</button></div>';
+    var c = document.getElementById("clave"); c.focus();
+    var entrar = function(){ entrarCon(id, c.value); };
+    document.getElementById("ok").onclick = entrar;
+    c.onkeydown = function(e){ if (e.key === "Enter") entrar(); };
+    document.getElementById("vol").onclick = pantallaIngreso;
+    return;
+  }
+  var pin = "";
+  app.innerHTML = '<div class="ingreso"><div class="marca"><h1>' + esc(nombre) + '</h1><p>Escribe tu PIN</p></div><div class="pin" id="pts"></div><div class="error" id="err"></div><div class="teclado">' +
+    [1,2,3,4,5,6,7,8,9,"⬅",0,"✔"].map(function(k){ return '<button data-k="' + k + '">' + k + '</button>'; }).join("") + '</div><br><button class="btn b-neu" id="vol">Volver</button></div>';
+  var pts = function(){ document.getElementById("pts").innerHTML = new Array(Math.max(4, pin.length) + 1).join("·").split("").map(function(_, i){ return '<i class="' + (i < pin.length ? "on" : "") + '"></i>'; }).join(""); };
+  pts();
+  Array.prototype.forEach.call(document.querySelectorAll(".teclado button"), function(b){
+    b.onclick = function(){
+      var k = b.dataset.k;
+      if (k === "⬅") pin = pin.slice(0, -1);
+      else if (k === "✔") { if (pin.length >= 4) entrarCon(id, pin); return; }
+      else if (pin.length < 8) pin += k;
+      pts();
+    };
+  });
+  document.getElementById("vol").onclick = pantallaIngreso;
+}
+
+function entrarCon(id, pin){
+  api("/api/entrar", { id: id, pin: pin }).then(function(j){
+    S.token = j.token; S.yo = j;
+    localStorage.setItem("mc_token", j.token); localStorage.setItem("mc_yo", JSON.stringify(j));
+    inicio();
+  }, function(e){ var er = document.getElementById("err"); if (er) er.textContent = e.message; });
+}
+
+/** Salir desde el menú: si en modo nube quedó algo SUYO sin mandar (sin señal), se le avisa antes. Lo que no se mandó se
+    queda guardado en este celular y se manda cuando ESTA persona vuelva a entrar aquí con señal (nunca con la sesión de otro). */
+function confirmarSalir(){
+  var e = nube() ? MotorNube.estado() : null;
+  if (!e || !e.sinEnviar) { api("/api/salir", {}).catch(function(){}); salir(); return; }
+  var v = hoja('<h2>📤 Tienes ' + e.sinEnviar + (e.sinEnviar === 1 ? ' cosa' : ' cosas') + ' sin mandar</h2>' +
+    '<div class="nota">Lo que registraste sin señal todavía no ha salido de este celular. Si sales, se queda guardado aquí y se manda cuando <b>tú</b> vuelvas a entrar en este celular con señal (no se manda con la sesión de otra persona).</div>' +
+    '<button class="btn b-pri" id="mandar" style="margin-top:12px">🔄 Intentar mandarlo ahora</button>' +
+    '<button class="btn b-neu" id="igual" style="margin-top:8px">🚪 Salir de todas formas</button><button class="btn b-neu" id="no" style="margin-top:8px">Quedarme</button>');
+  q(v, "#no").onclick = function(){ v.remove(); };
+  q(v, "#igual").onclick = function(){ v.remove(); api("/api/salir", {}).catch(function(){}); salir(); };
+  q(v, "#mandar").onclick = function(){ var b = this; b.disabled = true; b.textContent = "Mandando…";
+    MotorNube.sincronizar().then(function(){ v.remove(); var x = MotorNube.estado(); if (!x.sinEnviar) { toast("✔ Todo mandado"); api("/api/salir", {}).catch(function(){}); salir(); } else confirmarSalir(); }); };
+}
+function salir(){
+  apagarCamara();
+  if (nube()) MotorNube.pedir("/api/salir").catch(function(){});
+  S.token = ""; S.yo = null; localStorage.removeItem("mc_token"); localStorage.removeItem("mc_yo");
+  pantallaIngreso();
+}
+
+// ======================= INICIO =======================
+function cabecera(titulo, sub, volver){
+  return '<header>' + (volver ? '<button class="hbtn" id="atras">←</button>' : '') + '<h1>' + esc(titulo) + '<span class="sub">' + esc(sub || "") + '</span></h1>' +
+    (volver ? '' : '<button class="hbtn" id="menu">☰ Menú</button>') + '</header>';
+}
+
+function inicio(){
+  apagarCamara();
+  S.ficha = null;
+  var r = S.resultado;
+  app.innerHTML = cabecera("🐾 MascotaFácil", (S.yo ? S.yo.nombre + " · " : "") + (S.yo ? S.yo.negocio : "")) + '<main>' +
+    ((esLocal || MODO_NUBE) && navigator.mediaDevices && navigator.mediaDevices.getUserMedia
+      ? '<div id="zonaCam"><button class="foto-grande" id="camVivo"><span>🎥</span>Prender la cámara</button></div><button class="btn b-neu" style="margin-top:8px" id="tomar">📁 Escoger una foto guardada</button>'
+      : '<button class="foto-grande" id="tomar"><span>📷</span>Tomar foto de la mascota</button>') +
+    accesosRapidos() +
+    '<div class="chips">' + [["", "Todas"], ["Perro", "🐶 Perros"], ["Gato", "🐱 Gatos"], ["Otro", "🐾 Otros"]].map(function(e){
+      return '<button class="chip' + (S.especie === e[0] ? " on" : "") + '" data-e="' + e[0] + '">' + e[1] + '</button>'; }).join("") + '</div>' +
+    '<input class="buscar" id="buscar" placeholder="🔍 Nombre, dueño o teléfono" value="' + esc(S.buscar) + '">' +
+    (S.capturaUrl ? '<div class="captura"><img src="' + esc(S.capturaUrl) + '"><div>' + (r && r.mascotas.length ? 'Las ' + r.mascotas.length + ' más parecidas, de más a menos. <b>Toca la que es.</b>' : 'Todavía no hay mascotas con foto. Regístrala como nueva.') + '</div></div>' : '') +
+    '<div id="lista"></div>' +
+    (S.captura ? '<div class="acciones"><button class="btn b-verde" id="nueva">➕ No es ninguna: registrar mascota nueva</button>' +
+      (r && r.pc ? '<button class="btn b-neu" id="alpc">🖥️ Mandar la foto al computador</button>' : '') + '</div>' : '') +
+    '</main>';
+  document.getElementById("menu").onclick = menuPrincipal;
+  document.getElementById("tomar").onclick = function(){ document.getElementById("archivo").click(); };
+  var cv = document.getElementById("camVivo"); if (cv) cv.onclick = prenderCamara;
+  Array.prototype.forEach.call(document.querySelectorAll(".chip"), function(b){
+    b.onclick = function(){ S.especie = b.dataset.e; if (S.captura && S.fotoDatos) reconocer(S.fotoDatos); else inicio(); };
+  });
+  var bus = document.getElementById("buscar"), t = null;
+  bus.oninput = function(){ clearTimeout(t); t = setTimeout(function(){ S.buscar = bus.value.trim(); buscar(); }, 300); };
+  var nu = document.getElementById("nueva"); if (nu) nu.onclick = hojaNueva;
+  var ap = document.getElementById("alpc"); if (ap) ap.onclick = function(){
+    api("/api/alpc", { captura: S.captura }).then(function(){ toast("✔ La foto ya está en el computador"); }, function(e){ toast(e.message, true); });
+  };
+  if (S.buscar) buscar(); else if (r) pintarLista(r.mascotas, true);
+}
+
+function pintarLista(lista, conPct){
+  var l = document.getElementById("lista"); if (!l) return;
+  if (!lista.length) { l.innerHTML = conPct ? '' : '<div class="vacio">No hay mascotas con eso.</div>'; return; }
+  l.innerHTML = '<div class="titulo">' + (conPct ? "¿CUÁL ES?" : lista.length + " ENCONTRADA(S)") + '</div><div class="tarjetas">' + lista.map(function(m, i){
+    var col = m.pct >= 75 ? "var(--verde)" : m.pct >= 50 ? "var(--ambar)" : "var(--gcl)";
+    return '<button class="tarjeta' + (conPct && i === 0 ? " mejor" : "") + '" data-id="' + m.id + '">' +
+      (m.foto ? img(m.foto, 300) : '<div class="sinfoto">' + emoji(m.especie) + '</div>') +
+      (m.alerta ? '<div class="al">⚠️ ' + esc(m.alerta) + '</div>' : '') +
+      '<div class="i"><b>' + esc(m.nombre) + '</b><small>' + esc(m.desc) + '</small><small>👤 ' + esc(m.dueno) + '</small>' +
+      (m.pct >= 0 ? '<div class="pct" style="color:' + col + '"><i><em style="width:' + m.pct + '%;background:' + col + '"></em></i>' + m.pct + '%</div>' : '') +
+      '</div></button>';
+  }).join("") + '</div>';
+  Array.prototype.forEach.call(l.querySelectorAll(".tarjeta"), function(b){ b.onclick = function(){ abrirFicha(+b.dataset.id); }; });
+}
+
+function buscar(){
+  if (!S.buscar) { pintarLista(S.resultado ? S.resultado.mascotas : [], !!S.resultado); return; }
+  api("/api/buscar?q=" + encodeURIComponent(S.buscar)).then(function(j){ pintarLista(j.mascotas, false); }, function(e){ toast(e.message, true); });
+}
+
+// ======================= FOTO =======================
+document.getElementById("archivo").onchange = function(){
+  var f = this.files && this.files[0]; this.value = "";
+  if (!f) return;
+  var url = URL.createObjectURL(f), im = new Image();
+  im.onload = function(){ var d = reducir(im, im.naturalWidth, im.naturalHeight); URL.revokeObjectURL(url); reconocer(d); };
+  im.onerror = function(){ toast("No se pudo abrir esa foto", true); };
+  im.src = url;
+};
+
+/** La foto del celular pesa varios MB: se reduce a 1000 px antes de mandarla por el WiFi. */
+function reducir(fuente, w, h){
+  var f = Math.min(1, 1000 / Math.max(w, h)), c = document.createElement("canvas");
+  c.width = Math.round(w * f); c.height = Math.round(h * f);
+  c.getContext("2d").drawImage(fuente, 0, 0, c.width, c.height);
+  return c.toDataURL("image/jpeg", 0.88);
+}
+
+function reconocer(datos){
+  S.fotoDatos = datos; S.capturaUrl = datos; S.buscar = "";
+  cargando("🔍 Buscando parecidas…");
+  api("/api/reconocer", { foto: datos, especie: S.especie }).then(function(j){
+    cargando(); S.resultado = j; S.captura = j.captura; inicio();
+  }, function(e){ cargando(); toast(e.message, true); });
+}
+
+function prenderCamara(){
+  navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1280 }, height: { ideal: 960 } }, audio: false }).then(function(st){
+    S.stream = st;
+    document.getElementById("zonaCam").innerHTML = '<div class="camara"><video id="vid" autoplay playsinline muted></video></div>' +
+      '<div class="acciones"><button class="btn b-pri" id="disparar">📸 Tomar la foto</button><button class="btn b-neu" id="apagar">Apagar la cámara</button></div>';
+    document.getElementById("vid").srcObject = st;
+    document.getElementById("disparar").onclick = function(){
+      var v = document.getElementById("vid");
+      if (!v.videoWidth) return;
+      var d = reducir(v, v.videoWidth, v.videoHeight);
+      apagarCamara(); reconocer(d);
+    };
+    document.getElementById("apagar").onclick = function(){ apagarCamara(); inicio(); };
+  }, function(){ toast("No se pudo prender la cámara (¿está conectada o la usa otro programa?)", true); });
+}
+
+function apagarCamara(){ if (S.stream) { S.stream.getTracks().forEach(function(t){ t.stop(); }); S.stream = null; } }
+
+// ======================= FICHA =======================
+function abrirFicha(id){
+  api("/api/mascota?id=" + id).then(function(f){ S.ficha = f; pintarFicha(); window.scrollTo(0, 0); }, function(e){ toast(e.message, true); });
+}
+
+function pintarFicha(){
+  var f = S.ficha;
+  app.innerHTML = cabecera(emoji(f.especie) + " " + f.nombre, f.dueno, true) + '<main><div class="ficha">' +
+    '<div class="cab">' + (f.fotos.length ? img(f.fotos[0], 300) : '<div class="sinfoto">' + emoji(f.especie) + '</div>') +
+    '<div><h2>' + esc(f.nombre) + '</h2><div class="d">' + esc(f.desc) + (f.peso ? ' · ' + esc(f.peso) : '') + '</div>' +
+    '<div class="d" style="margin-top:6px">👤 ' + esc(f.dueno) + (f.tel ? ' · <a href="tel:' + esc(f.tel) + '">📞 ' + esc(f.tel) + '</a>' : '') + '</div>' +
+    (f.otras.length ? '<div class="d">🐾 También trae a ' + esc(f.otras.join(", ")) + '</div>' : '') + '</div></div>' +
+    (f.alerta ? '<div class="alerta">⚠️ ' + esc(f.alerta) + '</div>' : '') +
+    (f.nota ? '<div class="d" style="padding:0 12px 10px">📝 ' + esc(f.nota) + '</div>' : '') +
+    '<div class="resumen">' + (f.visitas ? f.visitas + (f.visitas === 1 ? " visita" : " visitas") + ' · ha gastado ' + f.total + ' · última vez ' + f.ultima : 'Primera vez: todavía no tiene historial.') + '</div>' +
+    (f.ultimos.length ? '<div class="ultimos">' + f.ultimos.map(function(u){ return '<div><b>' + esc(u.tipo) + '</b>' + u.valor + ' · ' + u.fecha + '</div>'; }).join("") + '</div>' : '') +
+    (f.fotos.length > 1 ? '<div class="fotos">' + f.fotos.slice(1).map(function(x){ return img(x, 160); }).join("") + '</div>' : '') +
+    '</div><div class="acciones">' +
+    (S.captura ? '<button class="btn b-pri" id="guardarFoto">📸 Guardar la foto de hoy en sus fotos</button>' : '') +
+    (f.turno ? '<button class="btn b-neu" id="verTurno">🛁 Tiene turno hoy: ' + esc(f.turno.estado) + ' (' + esc(f.turno.servicios) + ')</button>' : '<button class="btn b-pri" id="darTurno" style="background:#2563eb">🛁 Dar turno de baño</button>') +
+    '<button class="btn b-verde" id="atencion">➕ Registrar atención</button><button class="btn b-neu" id="venderle">💲 Venderle / cobrarle</button></div>' +
+    '<div class="titulo">HISTORIAL</div>' +
+    (f.historial.length ? f.historial.map(function(h){
+      return '<div class="hist"><div class="n"><b>' + esc(h.tipo) + '</b><small>' + h.fecha + (h.detalle ? ' · ' + esc(h.detalle) : '') + (h.peso ? ' · ' + esc(h.peso) : '') + (h.atendio ? ' · ' + esc(h.atendio) : '') + '</small></div><div class="v">' + h.valor + '</div></div>';
+    }).join("") : '<div class="vacio">Sin atenciones todavía.</div>') + '</main>';
+  document.getElementById("atras").onclick = inicio;
+  document.getElementById("atencion").onclick = hojaAtencion;
+  document.getElementById("venderle").onclick = function(){ pantallaVender({ mascota: f.id }); };
+  var dt = document.getElementById("darTurno"); if (dt) dt.onclick = hojaTurno;
+  var vt = document.getElementById("verTurno"); if (vt) vt.onclick = function(){ pantallaTurnos(""); };
+  var g = document.getElementById("guardarFoto");
+  if (g) g.onclick = function(){
+    api("/api/foto/guardar", { mascota: f.id, captura: S.captura }).then(function(j){ S.captura = null; S.ficha = j; toast("✔ Foto guardada: la próxima vez la reconoce mejor"); pintarFicha(); }, function(e){ toast(e.message, true); });
+  };
+}
+
+function hoja(html){
+  var v = document.createElement("div"); v.className = "velo"; v.innerHTML = '<div class="hoja">' + html + '</div>';
+  v.onclick = function(e){ if (e.target === v) v.remove(); };
+  document.body.appendChild(v); return v;
+}
+
+function hojaAtencion(){
+  var f = S.ficha;
+  var v = hoja('<h2>➕ Atención de ' + esc(f.nombre) + '</h2><label>QUÉ SE LE HIZO</label><select id="tipo">' + f.tipos.map(function(t){ return '<option>' + esc(t) + '</option>'; }).join("") + '</select>' +
+    '<div class="nota" id="ult"></div><label>DETALLE</label><input id="det" placeholder="Corte, producto, vacuna…">' +
+    '<div class="fila"><div><label>VALOR</label><input id="val" inputmode="numeric" placeholder="$"></div><div><label>PESO (kg)</label><input id="peso" inputmode="decimal"></div></div><br>' +
+    '<button class="btn b-verde" id="ok">💾 Guardar</button>');
+  var tipo = v.querySelector("#tipo"), val = v.querySelector("#val");
+  var ult = function(){
+    var u = f.ultimos.filter(function(x){ return x.tipo === tipo.value; })[0];
+    v.querySelector("#ult").textContent = u ? "La última vez (" + u.fecha + "): " + u.valor : "";
+    val.value = u ? u.valor.replace(/[^\d]/g, "") : "";
+  };
+  tipo.onchange = ult; ult();
+  v.querySelector("#ok").onclick = function(){
+    api("/api/atencion", { mascota: f.id, tipo: tipo.value, detalle: v.querySelector("#det").value, valor: val.value, peso: v.querySelector("#peso").value })
+      .then(function(j){ v.remove(); S.ficha = j; toast("✔ Guardado"); pintarFicha(); }, function(e){ toast(e.message, true); });
+  };
+}
+
+function hojaNueva(){
+  var v = hoja('<h2>➕ Mascota nueva</h2>' + (S.capturaUrl ? '<img src="' + esc(S.capturaUrl) + '" style="width:90px;height:90px;object-fit:cover;border-radius:10px">' : '') +
+    '<label>NOMBRE DE LA MASCOTA</label><input id="nom">' +
+    '<div class="fila"><div><label>ESPECIE</label><select id="esp"><option>Perro</option><option>Gato</option><option>Otro</option></select></div><div><label>RAZA</label><input id="raza"></div></div>' +
+    '<label>COLOR</label><input id="color"><label>⚠️ ALERTA (muerde, alérgico…)</label><input id="alerta">' +
+    '<label>CELULAR DEL DUEÑO</label><input id="tel" inputmode="tel"><div class="nota" id="ya"></div>' +
+    '<label>NOMBRE DEL DUEÑO</label><input id="due"><br><br><button class="btn b-verde" id="ok">💾 Registrar</button>');
+  if (S.especie) v.querySelector("#esp").value = S.especie;
+  var tel = v.querySelector("#tel"), t = null;
+  tel.oninput = function(){
+    clearTimeout(t);
+    t = setTimeout(function(){
+      api("/api/dueno?tel=" + encodeURIComponent(tel.value)).then(function(j){
+        v.querySelector("#ya").textContent = j.existe ? "✔ Ya es cliente: " + j.nombre + (j.mascotas.length ? " (trae a " + j.mascotas.join(", ") + ")" : "") : "";
+        if (j.existe) v.querySelector("#due").value = j.nombre;
+      }).catch(function(){});
+    }, 400);
+  };
+  v.querySelector("#ok").onclick = function(){
+    api("/api/mascota/nueva", { captura: S.captura, nombre: v.querySelector("#nom").value, especie: v.querySelector("#esp").value,
+      raza: v.querySelector("#raza").value, color: v.querySelector("#color").value, alerta: v.querySelector("#alerta").value,
+      telefono: tel.value, dueno: v.querySelector("#due").value })
+      .then(function(j){ v.remove(); S.captura = null; S.ficha = j; toast("✔ " + j.nombre + " registrada"); pintarFicha(); }, function(e){ toast(e.message, true); });
+  };
+}
+
+// ======================= BAÑO Y TURNOS =======================
+var TURNO_COL = [["Agendado","📅 Con cita","#2563eb"],["EnEspera","⏳ En espera","#d97706"],["Banando","🛁 Bañándose","#7c3aed"],["Lista","✅ Listas para recoger","#16a34a"],["Entregada","🏠 Entregadas","#64748b"]];
+var relojTurnos = null;
+
+function pantallaTurnos(dia){
+  apagarCamara();
+  S.turnosDia = dia || S.turnosDia || "";
+  if (relojTurnos) clearInterval(relojTurnos);
+  relojTurnos = setInterval(function(){ if (document.getElementById("tablero")) cargarTurnos(); else { clearInterval(relojTurnos); relojTurnos = null; } }, 20000);
+  app.innerHTML = cabecera("🛁 Baño y turnos", "", true) + '<main><div class="chips" style="align-items:center">' +
+    '<button class="chip" id="dAntes">◀</button><button class="chip on" id="dHoy">Hoy</button><button class="chip" id="dDesp">▶</button>' +
+    '<span id="tDia" style="font-weight:700;margin-left:6px"></span></div><div class="nota" id="tRes" style="color:var(--gris)"></div><div id="tablero"><div class="vacio">Cargando…</div></div></main>';
+  document.getElementById("atras").onclick = inicio;
+  var mover = function(n){ var d = S.turnosDia ? new Date(S.turnosDia + "T12:00") : new Date(); d.setDate(d.getDate() + n); S.turnosDia = n === 0 ? "" : d.toISOString().slice(0, 10); cargarTurnos(); };
+  document.getElementById("dAntes").onclick = function(){ mover(-1); };
+  document.getElementById("dDesp").onclick = function(){ mover(1); };
+  document.getElementById("dHoy").onclick = function(){ S.turnosDia = ""; cargarTurnos(); };
+  cargarTurnos();
+}
+
+function cargarTurnos(){
+  api("/api/turnos" + (S.turnosDia ? "?dia=" + S.turnosDia : "")).then(function(j){
+    var tb = document.getElementById("tablero"); if (!tb) return;
+    S.turnosDia = j.hoy ? "" : j.dia;
+    document.getElementById("tDia").textContent = j.titulo;
+    document.getElementById("tRes").textContent = j.resumen;
+    var html = "";
+    TURNO_COL.forEach(function(c){
+      var l = j.turnos.filter(function(t){ return c[0] === "Entregada" ? !t.abierto : t.estado === c[0]; });
+      if (!l.length && c[0] === "Entregada") return;
+      html += '<div class="titulo" style="color:' + c[2] + '">' + c[1] + ' (' + l.length + ')</div>';
+      if (!l.length) { html += '<div class="vacio" style="padding:8px">—</div>'; return; }
+      l.forEach(function(t){
+        html += '<div class="hist turno" data-id="' + t.id + '" style="border-left:5px solid ' + c[2] + ';align-items:center' + (t.abierto ? '' : ';opacity:.65') + '">' +
+          (imgSrc(t.foto, 120) ? '<img src="' + esc(imgSrc(t.foto, 120)) + '" style="width:54px;height:54px;border-radius:10px;object-fit:cover">' : '<div style="font-size:34px">' + emoji(t.especie) + '</div>') +
+          '<div class="n"><b>' + (t.alerta ? '⚠️ ' : '') + esc(t.mascota) + '</b><small>👤 ' + esc(t.dueno) + '</small><br><small>' + esc(t.servicios) + (t.nota ? ' · 📝 ' + esc(t.nota) : '') + '</small><br><small style="color:' + c[2] + ';font-weight:700">' + esc(t.info) + '</small>' +
+          (t.alerta ? '<br><small style="color:var(--rojo);font-weight:700">⚠️ ' + esc(t.alerta) + '</small>' : '') + '</div>' +
+          '<div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end"><div class="v">' + t.total + '</div>' +
+          (t.paso ? '<button class="chip paso" data-id="' + t.id + '" data-estado="' + t.estado + '" style="background:' + c[2] + ';color:#fff;border-color:' + c[2] + '">' + t.paso + '</button>' : '') +
+          (t.whatsapp ? '<a class="chip wa" data-id="' + t.id + '" data-lista="' + (t.estado === "Lista" ? 1 : 0) + '" href="' + esc(t.whatsapp) + '" target="_blank" rel="noopener" style="background:#25d366;color:#fff;border-color:#25d366;text-decoration:none">💬 ' + (t.estado === "Lista" ? (t.avisado ? "Avisar otra vez" : "Avisar") : "Recordar") + '</a>' : '') +
+          '</div></div>';
+      });
+    });
+    tb.innerHTML = html || '<div class="vacio">No hay turnos este día.</div>';
+    Array.prototype.forEach.call(tb.querySelectorAll(".paso"), function(b){
+      b.onclick = function(e){
+        e.stopPropagation();
+        var entregar = b.dataset.estado === "Lista";
+        if (entregar && !confirm("¿Entregar? Lo cobrado queda en su historial.")) return;
+        b.disabled = true;
+        api("/api/turno/paso", { id: +b.dataset.id, estado: b.dataset.estado }).then(function(t){
+          vibrar(); toast(t.mascota + ": " + t.nombreEstado.toLowerCase());
+          cargarTurnos();
+          if (t.estado === "Lista" && t.whatsapp && confirm(t.mascota + " ya está lista. ¿Le avisas al dueño por WhatsApp?")) { window.open(t.whatsapp, "_blank"); api("/api/turno/avisado", { id: t.id }).then(cargarTurnos).catch(function(){}); }
+        }, function(er){ toast(er.message, true); cargarTurnos(); });
+      };
+    });
+    Array.prototype.forEach.call(tb.querySelectorAll(".wa"), function(a){
+      a.onclick = function(e){ e.stopPropagation(); if (a.dataset.lista === "1") api("/api/turno/avisado", { id: +a.dataset.id }).then(cargarTurnos).catch(function(){}); };
+    });
+    Array.prototype.forEach.call(tb.querySelectorAll(".turno"), function(c){
+      c.onclick = function(){ var t = j.turnos.filter(function(x){ return x.id === +c.dataset.id; })[0]; if (t) menuTurno(t); };
+    });
+  }, function(e){ var tb = document.getElementById("tablero"); if (tb) tb.innerHTML = '<div class="vacio">' + esc(e.message) + '</div>'; });
+}
+
+function menuTurno(t){
+  var v = hoja('<h2>' + esc(t.mascota) + ' · ' + esc(t.nombreEstado) + '</h2><div class="nota" style="color:var(--gris)">' + esc(t.servicios) + ' · ' + t.total + '</div><div class="acciones">' +
+    '<button class="btn b-neu" id="mFicha">🐾 Ver la ficha y el historial</button>' +
+    (t.estado !== "Agendado" || !t.abierto ? '<button class="btn b-neu" id="mAtras">↩️ ' + (t.estado === "Entregada" ? "Deshacer la entrega" : t.abierto ? "Devolver al paso de antes" : "Volver a abrir el turno") + '</button>' : '') +
+    '</div>');
+  v.querySelector("#mFicha").onclick = function(){ v.remove(); abrirFicha(t.mascotaId); };
+  var b = v.querySelector("#mAtras");
+  if (b) b.onclick = function(){
+    if (t.estado === "Entregada" && !confirm("¿Deshacer la entrega? Lo cobrado sale de su historial.")) return;
+    api("/api/turno/devolver", { id: t.id }).then(function(){ v.remove(); toast("Listo"); cargarTurnos(); }, function(e){ toast(e.message, true); });
+  };
+}
+
+function hojaTurno(){
+  var f = S.ficha;
+  api("/api/servicios?mascota=" + f.id).then(function(sv){
+    var hoy = new Date(), dia = new Date(hoy.getTime() - hoy.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+    var v = hoja('<h2>🛁 Turno para ' + esc(f.nombre) + '</h2>' +
+      '<div class="fila"><div><label>TAMAÑO</label><select id="tam"><option value="">(sin tamaño)</option>' + sv.tamanos.map(function(x){ return '<option' + (x === sv.tamano ? " selected" : "") + '>' + x + '</option>'; }).join("") + '</select></div>' +
+      '<div><label>¿CUÁNDO?</label><select id="cuando"><option value="0">Llegó ahora</option><option value="1">Con cita</option></select></div></div>' +
+      '<div class="fila oculto" id="cita"><div><label>DÍA</label><input id="cDia" type="date" value="' + dia + '" min="' + dia + '"></div><div><label>HORA</label><input id="cHora" type="time" value="09:00" step="900"></div></div>' +
+      '<label>SERVICIOS</label><div id="servs"></div>' +
+      '<label>NOTA</label><input id="nota" placeholder="Corte tipo cachorro, moño…"><div class="total" style="font-size:22px;font-weight:800;color:var(--pri2);margin:12px 0" id="tot"></div>' +
+      '<button class="btn b-verde" id="ok">✅ Dar turno</button>');
+    var precioDe = function(s){
+      if (s.especial) return s.precio;
+      var t = sv.porTamano.filter(function(x){ return x.id === s.id; })[0], tam = v.querySelector("#tam").value;
+      return !t ? s.precio : tam === "Pequeño" ? t.p : tam === "Grande" ? t.g : tam === "Gigante" ? t.xg : t.m;
+    };
+    var pintar = function(){
+      v.querySelector("#servs").innerHTML = sv.servicios.map(function(s){
+        return '<div class="hist" style="align-items:center;margin-bottom:6px"><input type="checkbox" class="sChk" data-id="' + s.id + '" style="width:24px;height:24px">' +
+          '<div class="n"><b>' + esc(s.nombre) + '</b><small>' + (s.especial ? "⭐ precio especial" : "precio " + (v.querySelector("#tam").value || "mediano").toLowerCase()) + '</small></div>' +
+          '<input class="sPre" data-id="' + s.id + '" inputmode="numeric" value="' + plata(precioDe(s)) + '" style="width:110px;text-align:right"></div>';
+      }).join("");
+      Array.prototype.forEach.call(v.querySelectorAll(".sChk,.sPre"), function(x){ x.oninput = x.onchange = total; });
+      Array.prototype.forEach.call(v.querySelectorAll(".sPre"), function(x){ x.addEventListener("input", function(){ v.querySelector('.sChk[data-id="' + x.dataset.id + '"]').checked = true; total(); }); });
+      total();
+    };
+    var leer = function(t){ return +String(t || "").replace(/[^\d]/g, "") || 0; };
+    var total = function(){
+      var s = 0;
+      Array.prototype.forEach.call(v.querySelectorAll(".sChk"), function(c){ if (c.checked) s += leer(v.querySelector('.sPre[data-id="' + c.dataset.id + '"]').value); });
+      v.querySelector("#tot").textContent = "Total " + plata(s);
+    };
+    v.querySelector("#tam").onchange = pintar;
+    v.querySelector("#cuando").onchange = function(){ var c = this.value === "1"; v.querySelector("#cita").classList.toggle("oculto", !c); v.querySelector("#ok").textContent = c ? "📅 Agendar cita" : "✅ Dar turno"; };
+    pintar();
+    v.querySelector("#ok").onclick = function(){
+      var servicios = [];
+      Array.prototype.forEach.call(v.querySelectorAll(".sChk"), function(c){ if (c.checked) servicios.push({ id: +c.dataset.id, precio: String(leer(v.querySelector('.sPre[data-id="' + c.dataset.id + '"]').value)) }); });
+      if (!servicios.length) { toast("Marca al menos un servicio", true); return; }
+      var cita = v.querySelector("#cuando").value === "1";
+      api("/api/turno/nuevo", { mascota: f.id, tamano: v.querySelector("#tam").value, servicios: servicios, cita: cita ? "1" : "0",
+        fecha: v.querySelector("#cDia").value, hora: v.querySelector("#cHora").value, nota: v.querySelector("#nota").value })
+        .then(function(t){ v.remove(); vibrar(); toast("✔ " + t.mascota + ": " + t.nombreEstado.toLowerCase()); pantallaTurnos(cita ? v.querySelector("#cDia").value : ""); }, function(e){ toast(e.message, true); });
+    };
+  }, function(e){ toast(e.message, true); });
+}
+
+// ======================= OPERACIÓN: vender, caja, cartera, gastos, ventas, productos, informe =======================
+var MEDIOS_CAJA = ["Efectivo", "Tarjeta", "Nequi", "Daviplata", "Transferencia"];
+var ICONO_MEDIO = { Efectivo: "💵", Tarjeta: "💳", Nequi: "📱", Daviplata: "📲", Transferencia: "🏦", Fiado: "📒", PorFuera: "🏛️" };
+function num(t){ return +String(t == null ? "" : t).replace(/[^\d]/g, "") || 0; }
+function campoPlata(id, valor, ph){ return '<input id="' + id + '" inputmode="numeric" autocomplete="off" placeholder="' + (ph || "$0") + '" value="' + (valor ? plata(valor) : "") + '">'; }
+function enlazarPlata(el, alCambiar){ el.oninput = function(){ var n = num(el.value); el.value = n ? plata(n) : ""; if (alCambiar) alCambiar(n); }; }
+function q(v, sel){ return v.querySelector(sel); }
+function todos(v, sel, f){ Array.prototype.forEach.call(v.querySelectorAll(sel), f); }
+function hoyISO(n){ var d = new Date(); d.setDate(d.getDate() + (n || 0)); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
+function soyAdmin(){ return S.yo && S.yo.rol === "Admin"; }
+function menos(n){ return n > 0 ? "-" + plata(n) : plata(0); }
+function cant(n){ return (+n).toLocaleString("es-CO"); }
+
+function accesosRapidos(){
+  return '<div class="accesos">' + [["turnos", "🛁", "Turnos"], ["vender", "💲", "Vender"], ["caja", "💰", "Caja"], ["cartera", "📒", "Cartera"], ["gasto", "💸", "Gasto"]].map(function(a){
+    return '<button class="acc" data-ir="' + a[0] + '"><span>' + a[1] + '</span>' + a[2] + '</button>'; }).join("") + '</div>';
+}
+document.addEventListener("click", function(e){
+  var b = e.target.closest && e.target.closest("[data-ir]"); if (!b) return;
+  var v = document.querySelector(".velo"); if (v && v.contains(b)) v.remove();
+  irA(b.dataset.ir);
+});
+function irA(k){
+  apagarCamara();
+  if (k === "reconocer") inicio(); else if (k === "turnos") pantallaTurnos(""); else if (k === "vender") pantallaVender({});
+  else if (k === "caja") pantallaCaja(); else if (k === "cartera") pantallaCartera(); else if (k === "gasto") pantallaGastos();
+  else if (k === "ventas") pantallaVentas(""); else if (k === "productos") pantallaProductos(); else if (k === "informe") pantallaInforme("hoy");
+  else if (k === "salir") confirmarSalir();
+  else { var x = (window.CelMenu || []).filter(function(m){ return m.k === k; })[0]; if (x) x.abrir(); }
+}
+function menuPrincipal(){
+  var op = [["reconocer", "🔍", "Reconocer"], ["turnos", "🛁", "Baño y turnos"], ["vender", "💲", "Vender"], ["caja", "💰", "Caja"], ["ventas", "🧾", "Ventas"],
+            ["cartera", "📒", "Cartera"], ["gasto", "💸", "Gastos"], ["productos", "📦", "Productos"]];
+  if (soyAdmin()) op.push(["informe", "📊", "Informe"]);
+  (window.CelMenu || []).forEach(function(x){ if (!x.soloAdmin || soyAdmin()) op.push([x.k, x.icono, x.texto]); });
+  op.push(["salir", "🚪", "Salir"]);
+  hoja('<h2>☰ ' + esc(S.yo ? S.yo.nombre : "") + '</h2><div class="accesos menu">' + op.map(function(a){ return '<button class="acc" data-ir="' + a[0] + '"><span>' + a[1] + '</span>' + a[2] + '</button>'; }).join("") + '</div>');
+}
+function pantalla(titulo, sub, cuerpo){
+  app.innerHTML = cabecera(titulo, sub, true) + '<main>' + cuerpo + '</main>';
+  document.getElementById("atras").onclick = inicio;
+  window.scrollTo(0, 0);
+}
+
+// ---------- la caja donde va la plata ----------
+function turnoElegido(cajas){
+  var ids = cajas.abiertos.map(function(t){ return t.id; });
+  var g = +localStorage.getItem("mc_turno") || 0;
+  return ids.indexOf(g) >= 0 ? g : cajas.sugerido;
+}
+function selectorCaja(cajas, id){
+  if (!cajas.abiertos.length) return '<div class="aviso">💰 No hay ninguna caja abierta. <button class="link" data-ir="caja">Abrir la caja</button></div>';
+  if (cajas.abiertos.length === 1) { var t = cajas.abiertos[0]; return '<div class="encaja">Se cobra en <b>' + esc(t.caja) + '</b> · ' + (t.mio ? "tu turno" : esc(t.cajero)) + '</div>'; }
+  return '<div class="encaja">Se cobra en <select id="selCaja">' + cajas.abiertos.map(function(t){
+    return '<option value="' + t.id + '"' + (t.id === id ? " selected" : "") + '>' + esc(t.caja) + ' · ' + (t.mio ? "tu turno" : esc(t.cajero)) + '</option>'; }).join("") + '</select></div>';
+}
+function enlazarCaja(alCambiar){
+  var s = document.getElementById("selCaja"); if (!s) return;
+  s.onchange = function(){ localStorage.setItem("mc_turno", s.value); if (alCambiar) alCambiar(+s.value); };
+}
+
+// ---------- VENDER ----------
+var V = null;
+function pantallaVender(pre){
+  V = { cliente: null, mascota: null, lineas: [], descuento: 0, nota: "", pesta: "banos", datos: null, turno: 0, prod: [], buscar: "" };
+  cargarVender(pre && pre.mascota ? { mascota: pre.mascota } : {});
+}
+function cargarVender(pedido){
+  cargando("Cargando…");
+  api("/api/vender", pedido).then(function(j){
+    cargando();
+    V.datos = j; V.turno = turnoElegido(j.cajas);
+    if (j.mascota) V.mascota = { id: j.mascota.id, nombre: j.mascota.nombre };
+    if (j.dueno) V.cliente = j.dueno;
+    if (j.mascota && !V.lineas.length && j.servicios.length && !j.banos.some(function(b){ return b.mascotaId === j.mascota.id; })) V.pesta = "servicios";
+    pintarVender();
+  }, function(e){ cargando(); toast(e.message, true); });
+}
+function totalVenta(){ var s = 0; V.lineas.forEach(function(l){ s += Math.round(l.cantidad * l.precio); }); return Math.max(0, s - V.descuento); }
+function pintarVender(){
+  var j = V.datos;
+  var cli = V.cliente ? '<span>👤 <b>' + esc(V.cliente.nombre) + '</b>' + (V.mascota ? ' · ' + esc(V.mascota.nombre) : '') +
+      (V.cliente.saldo > 0 ? ' <span class="debe">debe ' + plata(V.cliente.saldo) + '</span>' : V.cliente.saldo < 0 ? ' <span class="afavor">a favor ' + plata(-V.cliente.saldo) + '</span>' : '') + '</span>'
+    : '<span>👤 Sin cliente (mostrador)</span>';
+  pantalla("💲 Vender", S.yo ? S.yo.nombre : "", selectorCaja(j.cajas, V.turno) +
+    '<button class="cliente" id="cli">' + cli + '<small>Cambiar ›</small></button>' +
+    '<div class="chips">' + [["banos", "🛁 Baños (" + j.banos.length + ")"], ["servicios", "✂️ Servicios"], ["productos", "🛍️ Productos"]].map(function(p){
+      return '<button class="chip' + (V.pesta === p[0] ? " on" : "") + '" data-p="' + p[0] + '">' + p[1] + '</button>'; }).join("") + '</div>' +
+    '<div id="catalogo"></div>' +
+    '<div class="titulo">LA CUENTA</div><div id="cuenta"></div>' +
+    '<div class="pie-venta"><div class="fila"><div><label class="mini">DESCUENTO</label>' + campoPlata("desc", V.descuento) + '</div><div><label class="mini">NOTA</label><input id="nota" value="' + esc(V.nota) + '" placeholder="Opcional"></div></div>' +
+    '<button class="btn b-verde" id="cobrar" style="margin-top:10px">💵 Cobrar <span id="tot"></span></button></div>');
+  enlazarCaja(function(id){ V.turno = id; });
+  document.getElementById("cli").onclick = hojaCliente;
+  todos(document, "[data-p]", function(b){ b.onclick = function(){ V.pesta = b.dataset.p; pintarVender(); }; });
+  enlazarPlata(document.getElementById("desc"), function(n){ V.descuento = n; pintarCuenta(); });
+  document.getElementById("nota").oninput = function(){ V.nota = this.value; };
+  document.getElementById("cobrar").onclick = hojaCobrar;
+  pintarCatalogo(); pintarCuenta();
+}
+function pintarCatalogo(){
+  var c = document.getElementById("catalogo"), j = V.datos;
+  if (V.pesta === "banos") {
+    c.innerHTML = j.banos.length ? '<div class="lista">' + j.banos.map(function(b){
+      var ya = V.lineas.some(function(l){ return l.turno === b.id; });
+      return '<button class="item' + (b.pendiente ? " pend" : "") + (ya ? " ya" : "") + '" data-b="' + b.id + '"><div class="n"><b>' + esc(b.mascota) + '</b><small>' + esc(b.dueno || "") + ' · ' + esc(b.servicios) + '</small><small>' +
+        (b.pendiente ? '⏳ Entregada sin pagar · ' + b.dia : '✅ Lista para recoger') + '</small></div><div class="v">' + plata(b.total) + (ya ? '<small>en la cuenta</small>' : '') + '</div></button>'; }).join("") + '</div>'
+      : '<div class="vacio">No hay baños listos ni pendientes de pago.</div>';
+    todos(c, "[data-b]", function(x){ x.onclick = function(){
+      var b = j.banos.filter(function(y){ return y.id === +x.dataset.b; })[0];
+      if (V.lineas.some(function(l){ return l.turno === b.id; })) { toast("Ese baño ya está en la cuenta"); return; }
+      V.lineas.push({ turno: b.id, nombre: "🛁 " + b.mascota + " · " + b.servicios, cantidad: 1, precio: b.total, fija: true });
+      if (!V.cliente && b.duenoId) { V.cliente = { id: b.duenoId, nombre: b.dueno, saldo: 0 }; V.mascota = { id: b.mascotaId, nombre: b.mascota }; refrescarCliente(); }
+      vibrar(); pintarVender();
+    }; });
+  } else if (V.pesta === "servicios") {
+    c.innerHTML = (V.mascota ? '' : '<div class="nota" style="color:var(--gris)">Precios de mediano. Escoge la mascota para su tamaño o su precio especial.</div>') +
+      '<div class="lista">' + j.servicios.map(function(s){ return '<button class="item" data-s="' + s.id + '"><div class="n"><b>' + esc(s.nombre) + '</b>' + (s.especial ? '<small>⭐ precio especial</small>' : '') + '</div><div class="v">' + plata(s.precio) + '</div></button>'; }).join("") + '</div>';
+    todos(c, "[data-s]", function(x){ x.onclick = function(){
+      var s = j.servicios.filter(function(y){ return y.id === +x.dataset.s; })[0];
+      V.lineas.push({ tipo: "Servicio", servicio: s.id, nombre: s.nombre + (V.mascota ? " · " + V.mascota.nombre : ""), cantidad: 1, precio: s.precio });
+      vibrar(); pintarCuenta(); toast("➕ " + s.nombre);
+    }; });
+  } else {
+    c.innerHTML = '<input class="buscar" id="bp" placeholder="🔍 Producto o código de barras" value="' + esc(V.buscar) + '"><div class="lista" id="lp"></div>';
+    var bp = document.getElementById("bp"), t = null;
+    var cargar = function(){ api("/api/productos", { q: V.buscar }).then(function(lista){ V.prod = lista; pintarProductosVenta(); }, function(e){ toast(e.message, true); }); };
+    bp.oninput = function(){ clearTimeout(t); t = setTimeout(function(){ V.buscar = bp.value.trim(); cargar(); }, 250); };
+    bp.onkeydown = function(e){ if (e.key === "Enter" && V.prod.length === 1) agregarProducto(V.prod[0]); };
+    cargar();
+  }
+}
+function pintarProductosVenta(){
+  var l = document.getElementById("lp"); if (!l) return;
+  l.innerHTML = V.prod.length ? V.prod.map(function(p){
+    return '<button class="item" data-pr="' + p.id + '"><div class="n"><b>' + esc(p.nombre) + '</b><small>' + esc(p.categoria || "") + ' · quedan <span class="' + (p.stock <= 0 || p.bajo ? "rojo" : "") + '">' + cant(p.stock) + '</span></small></div><div class="v">' + plata(p.precio) + '</div></button>'; }).join("")
+    : '<div class="vacio">No hay productos con eso.</div>';
+  todos(l, "[data-pr]", function(x){ x.onclick = function(){ agregarProducto(V.prod.filter(function(p){ return p.id === +x.dataset.pr; })[0]); }; });
+}
+function agregarProducto(p){
+  var ya = V.lineas.filter(function(l){ return l.producto === p.id; })[0];
+  if (ya) ya.cantidad++; else V.lineas.push({ tipo: "Producto", producto: p.id, nombre: p.nombre, cantidad: 1, precio: p.precio });
+  vibrar(); pintarCuenta(); toast("➕ " + p.nombre);
+}
+function pintarCuenta(){
+  var c = document.getElementById("cuenta"); if (!c) return;
+  c.innerHTML = V.lineas.length ? V.lineas.map(function(l, i){
+    return '<div class="renglon"><div class="n"><b>' + esc(l.nombre) + '</b>' + (l.fija ? '<small>' + plata(l.precio) + '</small>'
+      : '<small><button class="mas" data-menos="' + i + '">−</button> ' + cant(l.cantidad) + ' <button class="mas" data-mas="' + i + '">+</button> × <button class="precio" data-pre="' + i + '">' + plata(l.precio) + ' ✏️</button></small>') +
+      '</div><div class="v">' + plata(Math.round(l.cantidad * l.precio)) + '<button class="quitar" data-q="' + i + '">✕</button></div></div>'; }).join("")
+    : '<div class="vacio">Toca un baño, un servicio o un producto para agregarlo.</div>';
+  document.getElementById("tot").textContent = plata(totalVenta());
+  todos(c, "[data-q]", function(b){ b.onclick = function(){ var l = V.lineas.splice(+b.dataset.q, 1)[0]; pintarCuenta(); if (l.turno) pintarCatalogo(); }; });
+  todos(c, "[data-mas]", function(b){ b.onclick = function(){ V.lineas[+b.dataset.mas].cantidad++; pintarCuenta(); }; });
+  todos(c, "[data-menos]", function(b){ b.onclick = function(){ var l = V.lineas[+b.dataset.menos]; if (l.cantidad > 1) l.cantidad--; pintarCuenta(); }; });
+  todos(c, "[data-pre]", function(b){ b.onclick = function(){
+    var l = V.lineas[+b.dataset.pre];
+    var v = hoja('<h2>✏️ Precio de ' + esc(l.nombre) + '</h2><label>PRECIO</label>' + campoPlata("np", l.precio) + '<button class="btn b-pri" id="ok" style="margin-top:14px">Listo</button>');
+    var np = q(v, "#np"); enlazarPlata(np); np.focus(); np.select();
+    q(v, "#ok").onclick = function(){ l.precio = num(np.value); v.remove(); pintarCuenta(); };
+  }; });
+}
+function refrescarCliente(){
+  if (!V.cliente || !V.cliente.id) return;
+  api("/api/clientes", { q: V.cliente.nombre }).then(function(l){ var c = l.filter(function(x){ return x.id === V.cliente.id; })[0]; if (c && V) { V.cliente.saldo = c.saldo; V.cliente.telefono = c.telefono; pintarVender(); } }, function(){});
+}
+function hojaCliente(){
+  var v = hoja('<h2>👤 ¿A quién se le vende?</h2><input class="buscar" id="bc" placeholder="🔍 Nombre o teléfono del dueño"><div id="lc" class="lista"></div>' +
+    '<button class="btn b-neu" id="sin" style="margin-top:10px">Sin cliente (mostrador)</button>');
+  var bc = q(v, "#bc"), t = null;
+  var pintar = function(lista){
+    q(v, "#lc").innerHTML = lista.length ? lista.map(function(c){
+      return '<div class="item col"><button class="n" data-c="' + c.id + '" data-m="0"><b>' + esc(c.nombre) + '</b><small>' + esc(c.telefono || "") + (c.saldo > 0 ? ' · debe ' + plata(c.saldo) : '') + '</small></button>' +
+        '<div class="mascotas">' + c.mascotas.map(function(m){ return '<button class="chip" data-c="' + c.id + '" data-m="' + m.id + '">' + emoji(m.especie) + ' ' + esc(m.nombre) + '</button>'; }).join("") + '</div></div>'; }).join("")
+      : '<div class="vacio">Escribe para buscar.</div>';
+    todos(q(v, "#lc"), "[data-c]", function(b){ b.onclick = function(){
+      var c = lista.filter(function(x){ return x.id === +b.dataset.c; })[0];
+      var m = c.mascotas.filter(function(x){ return x.id === +b.dataset.m; })[0];
+      V.cliente = { id: c.id, nombre: c.nombre, saldo: c.saldo, telefono: c.telefono }; V.mascota = m ? { id: m.id, nombre: m.nombre } : null;
+      v.remove();
+      if (m) cargarVender({ mascota: m.id }); else cargarVender({ dueno: c.id });
+    }; });
+  };
+  bc.oninput = function(){ clearTimeout(t); t = setTimeout(function(){ var s = bc.value.trim(); if (s.length < 2) { pintar([]); return; } api("/api/clientes", { q: s }).then(pintar, function(e){ toast(e.message, true); }); }, 250); };
+  q(v, "#sin").onclick = function(){ V.cliente = null; V.mascota = null; v.remove(); cargarVender({}); };
+  bc.focus(); pintar([]);
+}
+function hojaCobrar(){
+  if (!V.lineas.length) { toast("La cuenta está vacía", true); return; }
+  if (!V.datos.cajas.abiertos.length) { toast("Primero abre la caja", true); pantallaCaja(); return; }
+  var total = totalVenta();
+  var medios = MEDIOS_CAJA.concat(V.cliente ? ["Fiado"] : []);
+  var v = hoja('<h2>💵 Cobrar ' + plata(total) + '</h2>' + medios.map(function(m){
+    return '<div class="medio"><span>' + ICONO_MEDIO[m] + ' ' + (m === "Fiado" ? "Fiado" : m) + '</span>' + campoPlata("m_" + m, 0) + '<button class="todo" data-t="' + m + '">Todo</button></div>'; }).join("") +
+    '<div class="estado" id="est"></div><button class="btn b-verde" id="ok" style="margin-top:12px">✅ Cobrar</button>');
+  var leer = function(){ var s = {}; medios.forEach(function(m){ s[m] = num(q(v, "#m_" + m).value); }); return s; };
+  var calcular = function(){
+    var p = leer(), suma = 0, ef = p.Efectivo; medios.forEach(function(m){ suma += p[m]; });
+    var e = q(v, "#est");
+    if (suma < total) { e.className = "estado mal"; e.textContent = "Faltan " + plata(total - suma); }
+    else if (suma - total > ef) { e.className = "estado mal"; e.textContent = "Se pasa " + plata(suma - total) + " (solo el efectivo da cambio)"; }
+    else if (suma > total) { e.className = "estado bien"; e.textContent = "Cambio " + plata(suma - total); }
+    else { e.className = "estado bien"; e.textContent = "Completo"; }
+  };
+  medios.forEach(function(m){ enlazarPlata(q(v, "#m_" + m), calcular); });
+  todos(v, "[data-t]", function(b){ b.onclick = function(){
+    var p = leer(), otros = 0; medios.forEach(function(m){ if (m !== b.dataset.t) otros += p[m]; });
+    q(v, "#m_" + b.dataset.t).value = plata(Math.max(0, total - otros)); calcular();
+  }; });
+  if (total > 0) q(v, "#m_Efectivo").value = plata(total);
+  calcular();
+  q(v, "#ok").onclick = function(){
+    var p = leer(), pagos = []; medios.forEach(function(m){ if (p[m] > 0) pagos.push({ medio: m, monto: String(p[m]) }); });
+    var b = this; b.disabled = true;
+    api("/api/cobrar", { turno: V.turno, dueno: V.cliente ? V.cliente.id : 0, mascota: V.mascota ? V.mascota.id : 0, descuento: String(V.descuento), nota: V.nota,
+      lineas: V.lineas.map(function(l){ return { turno: l.turno || 0, tipo: l.tipo || "Servicio", servicio: l.servicio || 0, producto: l.producto || 0, nombre: l.nombre, cantidad: String(l.cantidad), precio: String(l.precio) }; }),
+      pagos: pagos }).then(function(r){
+        v.remove(); vibrar([40, 60, 40]);
+        pantallaVender({});
+        var h = hoja('<h2>✅ Venta No. ' + esc(r.numero) + '</h2><div class="grande">' + plata(r.total) + '</div>' + (r.cambio > 0 ? '<div class="cambio">Cambio: ' + plata(r.cambio) + '</div>' : '') +
+          (r.fiado > 0 ? '<div class="nota" style="color:var(--ambar)">📒 Quedó fiado ' + plata(r.fiado) + '</div>' : '') + (MODO_NUBE ? '<div class="nota" style="color:var(--gris)">⏳ Queda registrada en el computador apenas haya señal y el PC esté prendido.</div>' : '') +
+          '<button class="btn b-neu" id="tiq" style="margin-top:12px">🧾 Tiquete</button>' +
+          '<button class="btn b-pri" id="otra" style="margin-top:8px">💲 Otra venta</button>');
+        q(h, "#otra").onclick = function(){ h.remove(); };
+        q(h, "#tiq").onclick = function(){ verTiquete(r.id); };
+      }, function(e){ b.disabled = false; toast(e.message, true); });
+  };
+}
+
+// ---------- CAJA ----------
+var CJ = { turno: 0 };
+function pantallaCaja(){
+  pantalla("💰 Caja", "", '<div id="cj"><div class="vacio">Cargando…</div></div>');
+  api("/api/cajas", {}).then(function(c){
+    var z = document.getElementById("cj");
+    var abrir = (c.mio || !c.libres.length) ? '' : '<div class="card"><h3>🔓 Abrir mi caja</h3><label class="mini">CAJA</label><select id="cCaja">' + c.libres.map(function(x){ return '<option value="' + x.id + '">' + esc(x.nombre) + '</option>'; }).join("") +
+      '</select><label class="mini">BASE EN EFECTIVO</label>' + campoPlata("cBase", 0) + '<button class="btn b-pri" id="cAbrir" style="margin-top:10px">🔓 Abrir</button></div>';
+    if (!c.abiertos.length) { z.innerHTML = abrir || '<div class="vacio">No hay cajas.</div>'; enlazarAbrir(); return; }
+    CJ.turno = turnoElegido(c) || c.abiertos[0].id;
+    z.innerHTML = (c.abiertos.length > 1 ? '<div class="chips">' + c.abiertos.map(function(t){ return '<button class="chip' + (t.id === CJ.turno ? " on" : "") + '" data-tc="' + t.id + '">' + esc(t.caja) + ' · ' + (t.mio ? "yo" : esc(t.cajero)) + '</button>'; }).join("") + '</div>' : '') +
+      '<div id="res"><div class="vacio">Cargando…</div></div>' + abrir;
+    todos(z, "[data-tc]", function(b){ b.onclick = function(){ localStorage.setItem("mc_turno", b.dataset.tc); pantallaCaja(); }; });
+    enlazarAbrir(); cargarResumenCaja();
+  }, function(e){ toast(e.message, true); });
+}
+function enlazarAbrir(){
+  var b = document.getElementById("cAbrir"); if (!b) return;
+  enlazarPlata(document.getElementById("cBase"));
+  b.onclick = function(){ api("/api/caja/abrir", { caja: +document.getElementById("cCaja").value, base: String(num(document.getElementById("cBase").value)) }).then(function(r){ localStorage.setItem("mc_turno", r.turno); toast("✔ Caja abierta"); pantallaCaja(); }, function(e){ toast(e.message, true); }); };
+}
+function cargarResumenCaja(){
+  api("/api/caja/resumen", { turno: CJ.turno }).then(function(r){
+    var z = document.getElementById("res"); if (!z) return;
+    z.innerHTML = '<div class="card"><h3>' + esc(r.turno.caja) + ' · ' + esc(r.turno.cajero) + '</h3><small class="gris">Abierta ' + r.turno.desde + ' · base ' + plata(r.turno.baseEfectivo) + '</small>' +
+      '<div class="kpis"><div><small>VENTAS</small><b>' + plata(r.ventas) + '</b><small>' + r.facturas + ' facturas' + (r.anuladas ? ' · ' + r.anuladas + ' anuladas' : '') + '</small></div>' +
+      '<div><small>FIADO</small><b>' + plata(r.fiado) + '</b></div><div><small>ABONOS</small><b>' + plata(r.abonos) + '</b></div><div><small>SALIDAS</small><b>' + plata(r.egresos) + '</b></div></div>' +
+      '<h4>DEBE HABER</h4>' + r.esperado.map(function(x){ return '<div class="linea"><span>' + (ICONO_MEDIO[x.medio] || "") + ' ' + esc(x.medio) + '</span><b>' + plata(x.valor) + '</b></div>'; }).join("") + '</div>' +
+      '<div class="botones3"><button class="btn b-neu" id="ent">➕ Entrada</button><button class="btn b-neu" id="sal">➖ Salida</button>' + (r.puedeCerrar ? '<button class="btn b-pri" id="cer">🔒 Cerrar</button>' : '') + '</div>' +
+      '<div class="titulo">MOVIMIENTOS</div>' + (r.movimientos.length ? r.movimientos.map(function(m){
+        return '<div class="hist' + (m.estado !== "Activo" ? " anulado" : "") + '"><div class="n"><b>' + esc(m.categoria) + (m.dueno ? ' · ' + esc(m.dueno) : '') + '</b><small>' + m.hora + ' · ' + esc(m.concepto || "") + ' · ' + esc(m.medio) + (m.quien ? ' · ' + esc(m.quien) : '') + '</small></div><div class="v ' + (m.tipo === "Egreso" ? "rojo" : "") + '">' + (m.tipo === "Egreso" ? "-" : "") + plata(m.monto) + '</div></div>'; }).join("")
+        : '<div class="vacio">Sin entradas ni salidas sueltas.</div>');
+    document.getElementById("ent").onclick = function(){ hojaMovimiento(true); };
+    document.getElementById("sal").onclick = function(){ hojaMovimiento(false); };
+    var c = document.getElementById("cer"); if (c) c.onclick = function(){ hojaCerrar(r); };
+  }, function(e){ toast(e.message, true); });
+}
+function hojaMovimiento(entrada){
+  var cats = entrada ? ["Ingreso", "Base adicional"] : ["Retiro", "Otra salida"];
+  var v = hoja('<h2>' + (entrada ? "➕ Entrada de plata" : "➖ Salida de plata") + '</h2><label>QUÉ ES</label><select id="cat">' + cats.map(function(c){ return '<option>' + c + '</option>'; }).join("") + '</select>' +
+    '<label>CONCEPTO</label><input id="con" placeholder="' + (entrada ? "Base que trajo el dueño" : "Retiro para el banco") + '"><div class="fila"><div><label>VALOR</label>' + campoPlata("mon", 0) + '</div><div><label>MEDIO</label><select id="med">' +
+    MEDIOS_CAJA.map(function(m){ return '<option>' + m + '</option>'; }).join("") + '</select></div></div>' + (entrada ? '' : '<div class="nota" style="color:var(--gris)">Para un gasto del negocio usa 💸 Gastos.</div>') +
+    '<button class="btn b-pri" id="ok" style="margin-top:14px">Guardar</button>');
+  enlazarPlata(q(v, "#mon"));
+  q(v, "#ok").onclick = function(){ api("/api/caja/movimiento", { turno: CJ.turno, entrada: entrada ? "1" : "0", categoria: q(v, "#cat").value, concepto: q(v, "#con").value, medio: q(v, "#med").value, monto: String(num(q(v, "#mon").value)) })
+    .then(function(){ v.remove(); toast("✔ Guardado"); cargarResumenCaja(); }, function(e){ toast(e.message, true); }); };
+}
+function hojaCerrar(r){
+  var v = hoja('<h2>🔒 Cerrar ' + esc(r.turno.caja) + '</h2><div class="nota" style="color:var(--gris)">Cuenta lo que hay en cada medio.</div>' + r.esperado.map(function(x){
+    return '<div class="medio"><span>' + (ICONO_MEDIO[x.medio] || "") + ' ' + esc(x.medio) + '<small>debe haber ' + plata(x.valor) + '</small></span>' + campoPlata("c_" + x.medio, 0) + '<button class="todo" data-t="' + esc(x.medio) + '">=</button></div>'; }).join("") +
+    '<div class="estado" id="est"></div><label>NOTA</label><input id="nota" placeholder="Opcional"><button class="btn b-pri" id="ok" style="margin-top:12px">🔒 Cerrar la caja</button>');
+  var calc = function(){ var d = 0; r.esperado.forEach(function(x){ d += num(q(v, "#c_" + x.medio).value) - x.valor; }); var e = q(v, "#est");
+    e.className = "estado " + (d === 0 ? "bien" : "mal"); e.textContent = d === 0 ? "✅ Cuadra" : d > 0 ? "Sobran " + plata(d) : "Faltan " + plata(-d); };
+  r.esperado.forEach(function(x){ enlazarPlata(q(v, "#c_" + x.medio), calc); });
+  todos(v, "[data-t]", function(b){ b.onclick = function(){ var x = r.esperado.filter(function(y){ return y.medio === b.dataset.t; })[0]; q(v, "#c_" + x.medio).value = plata(x.valor); calc(); }; });
+  calc();
+  q(v, "#ok").onclick = function(){
+    var c = {}, vio = {}; r.esperado.forEach(function(x){ c[x.medio] = String(num(q(v, "#c_" + x.medio).value)); vio[x.medio] = String(Number(x.valor) || 0); });
+    // esperado = lo que VIO que debía haber: si cuando llega al PC la caja ya tiene otra cosa, no se cierra con una diferencia que nadie contó
+    api("/api/caja/cerrar", { turno: CJ.turno, contado: c, esperado: vio, nota: q(v, "#nota").value }).then(function(res){ v.remove(); vibrar(); toast(res.diferencia === 0 ? "✔ Caja cerrada: cuadró" : "✔ Caja cerrada · diferencia " + plata(res.diferencia)); localStorage.removeItem("mc_turno"); pantallaCaja(); }, function(e){ toast(e.message, true); });
+  };
+}
+
+// ---------- CARTERA ----------
+function pantallaCartera(){
+  pantalla("📒 Cartera", "Quién debe", '<input class="buscar" id="bq" placeholder="🔍 Buscar"><div id="tc" class="nota"></div><div id="lc" class="lista"><div class="vacio">Cargando…</div></div>');
+  api("/api/cartera", {}).then(function(l){
+    var tot = 0; l.forEach(function(x){ tot += x.total; });
+    document.getElementById("tc").innerHTML = '<span style="color:var(--osc)">' + l.length + ' deben · total <b>' + plata(tot) + '</b></span>';
+    var pintar = function(f){
+      var lista = l.filter(function(x){ return !f || x.nombre.toLowerCase().indexOf(f) >= 0; });
+      document.getElementById("lc").innerHTML = lista.length ? lista.map(function(x){
+        return '<button class="item" data-d="' + x.id + '"><div class="n"><b>' + esc(x.nombre) + '</b><small>' + (x.debe > 0 ? 'fiado ' + plata(x.debe) : '') + (x.banos > 0 ? (x.debe > 0 ? ' · ' : '') + x.turnos + ' baño(s) sin pagar ' + plata(x.banos) : '') + '</small><small class="' + (x.dias > 30 ? "rojo" : "") + '">' + x.dias + ' días sin abonar</small></div><div class="v">' + plata(x.total) + '</div></button>'; }).join("")
+        : '<div class="vacio">Nadie debe. 🎉</div>';
+      todos(document, "[data-d]", function(b){ b.onclick = function(){ hojaAbono(l.filter(function(x){ return x.id === +b.dataset.d; })[0]); }; });
+    };
+    document.getElementById("bq").oninput = function(){ pintar(this.value.trim().toLowerCase()); };
+    pintar("");
+  }, function(e){ toast(e.message, true); });
+}
+function hojaAbono(x){
+  var tel = String(x.telefono || "").replace(/\D/g, ""); if (tel.length === 10) tel = "57" + tel;
+  var v = hoja('<h2>📒 ' + esc(x.nombre) + '</h2><div class="linea"><span>Fiado</span><b>' + plata(x.debe) + '</b></div>' + (x.banos > 0 ? '<div class="linea"><span>Baños sin pagar (' + x.turnos + ')</span><b>' + plata(x.banos) + '</b></div>' : '') +
+    (x.debe > 0 ? '<div class="fila"><div><label>ABONA</label>' + campoPlata("mon", 0) + '</div><div><label>CÓMO</label><select id="med">' + MEDIOS_CAJA.map(function(m){ return '<option>' + m + '</option>'; }).join("") + '</select></div></div>' +
+      '<button class="todo ancho" id="todo">💯 Todo lo fiado (' + plata(x.debe) + ')</button><label>NOTA</label><input id="nota" placeholder="Opcional"><button class="btn b-verde" id="ok" style="margin-top:12px">✅ Registrar abono</button>' : '') +
+    (x.banos > 0 ? '<button class="btn b-pri" id="cobB" style="margin-top:8px">💲 Cobrar los baños</button>' : '') +
+    (tel.length >= 10 ? '<a class="btn b-neu" style="margin-top:8px;text-align:center;text-decoration:none" target="_blank" href="https://wa.me/' + tel + '?text=' + encodeURIComponent("Hola " + x.nombre.split(" ")[0] + ", te recordamos que tienes un saldo pendiente de " + plata(x.total) + ". ¡Gracias!") + '">💬 Cobrar por WhatsApp</a>' : ''));
+  var mon = q(v, "#mon");
+  if (mon) {
+    enlazarPlata(mon);
+    q(v, "#todo").onclick = function(){ mon.value = plata(x.debe); };
+    q(v, "#ok").onclick = function(){
+      api("/api/cajas", {}).then(function(c){
+        var t = turnoElegido(c); if (!t) throw new Error(c.abiertos.length ? "Escoge la caja en 💰 Caja" : "Primero abre la caja");
+        return api("/api/abono", { turno: t, dueno: x.id, monto: String(num(mon.value)), medio: q(v, "#med").value, nota: q(v, "#nota").value });
+      }).then(function(r){ v.remove(); vibrar(); toast("✔ Abono registrado · queda debiendo " + plata(r.saldo)); pantallaCartera(); }, function(e){ toast(e.message, true); });
+    };
+  }
+  var cb = q(v, "#cobB"); if (cb) cb.onclick = function(){ v.remove(); pantallaVender({}); };
+}
+
+// ---------- GASTOS ----------
+function pantallaGastos(){
+  pantalla("💸 Gastos", "", '<div id="gz"><div class="vacio">Cargando…</div></div>');
+  api("/api/gastos", {}).then(function(g){
+    var z = document.getElementById("gz"), tot = 0; g.hoy.forEach(function(x){ if (x.estado === "Activo") tot += x.monto; });
+    z.innerHTML = '<div class="card"><h3>Registrar un gasto</h3><label class="mini">TIPO</label><select id="gc">' + g.categorias.map(function(c){ return '<option>' + esc(c) + '</option>'; }).join("") + '</select>' +
+      '<label class="mini">EN QUÉ</label><input id="gk" placeholder="Champú, toallas, domicilio…"><div class="fila"><div><label class="mini">VALOR</label>' + campoPlata("gm", 0) + '</div><div><label class="mini">SALE DE</label><select id="gmed">' +
+      MEDIOS_CAJA.map(function(m){ return '<option>' + m + '</option>'; }).join("") + '<option value="PorFuera">Por fuera de la caja</option></select></div></div>' +
+      '<button class="btn b-pri" id="gok" style="margin-top:10px">Guardar gasto</button></div>' +
+      '<div class="titulo">GASTOS DE HOY · ' + plata(tot) + '</div>' + (g.hoy.length ? g.hoy.map(function(x){
+        return '<div class="hist' + (x.estado !== "Activo" ? " anulado" : "") + '"><div class="n"><b>' + esc(x.categoria) + '</b><small>' + x.hora + ' · ' + esc(x.concepto) + ' · ' + esc(x.medio) + '</small></div><div class="v">' + plata(x.monto) + '</div></div>'; }).join("") : '<div class="vacio">Sin gastos hoy.</div>');
+    enlazarPlata(document.getElementById("gm"));
+    document.getElementById("gok").onclick = function(){
+      var medio = document.getElementById("gmed").value;
+      var datos = { categoria: document.getElementById("gc").value, concepto: document.getElementById("gk").value, monto: String(num(document.getElementById("gm").value)), medio: medio };
+      (medio === "PorFuera" ? Promise.resolve(0) : api("/api/cajas", {}).then(function(c){ var t = turnoElegido(c); if (!t) throw new Error("Primero abre la caja (o márcalo por fuera)"); return t; }))
+        .then(function(t){ datos.turno = t; return api("/api/gasto", datos); })
+        .then(function(){ vibrar(); toast("✔ Gasto guardado"); pantallaGastos(); }, function(e){ toast(e.message, true); });
+    };
+  }, function(e){ toast(e.message, true); });
+}
+
+// ---------- VENTAS ----------
+var VD = "";
+function pantallaVentas(dia){
+  VD = dia || VD || hoyISO(0);
+  pantalla("🧾 Ventas", "", '<div class="chips" style="align-items:center"><button class="chip" id="va">◀</button><button class="chip" id="vh">Hoy</button><button class="chip" id="vs">▶</button><input type="date" id="vd" value="' + VD + '" class="fecha"></div>' +
+    '<div id="vt" class="nota"></div><div id="vl" class="lista"><div class="vacio">Cargando…</div></div>');
+  var mover = function(n){ var d = new Date(VD + "T12:00"); d.setDate(d.getDate() + n); pantallaVentas(d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2)); };
+  document.getElementById("va").onclick = function(){ mover(-1); };
+  document.getElementById("vs").onclick = function(){ mover(1); };
+  document.getElementById("vh").onclick = function(){ pantallaVentas(hoyISO(0)); };
+  document.getElementById("vd").onchange = function(){ if (this.value) pantallaVentas(this.value); };
+  api("/api/ventas", { dia: VD }).then(function(l){
+    var tot = 0, n = 0; l.forEach(function(x){ if (x.estado === "Activa") { tot += x.total; n++; } });
+    document.getElementById("vt").innerHTML = '<span style="color:var(--osc)">' + n + ' ventas · <b>' + plata(tot) + '</b></span>';
+    document.getElementById("vl").innerHTML = l.length ? l.map(function(x){
+      return '<button class="item' + (x.estado !== "Activa" ? " anulado" : "") + '" data-v="' + x.id + '"><div class="n"><b>No. ' + esc(x.numero) + ' · ' + esc(x.cliente || "Mostrador") + '</b><small>' + x.hora + (x.mascota ? ' · ' + esc(x.mascota) : '') + ' · ' + esc(x.medios || "") + ' · ' + esc(x.cajero || "") + '</small>' + (x.estado !== "Activa" ? '<small class="rojo">ANULADA · ' + esc(x.motivo || "") + '</small>' : '') + '</div><div class="v">' + plata(x.total) + '</div></button>'; }).join("")
+      : '<div class="vacio">No hubo ventas este día.</div>';
+    todos(document, "[data-v]", function(b){ b.onclick = function(){ hojaVenta(+b.dataset.v); }; });
+  }, function(e){ toast(e.message, true); });
+}
+function hojaVenta(id){
+  api("/api/venta", { id: id }).then(function(x){
+    var v = hoja('<h2>🧾 Venta No. ' + esc(x.numero) + '</h2><small class="gris">' + x.fecha + ' · ' + esc(x.caja) + ' · ' + esc(x.cajero || "") + '</small>' +
+      '<div class="linea"><span>Cliente</span><b>' + esc(x.cliente || "Mostrador") + (x.mascota ? ' · ' + esc(x.mascota) : '') + '</b></div>' +
+      x.lineas.map(function(l){ return '<div class="linea"><span>' + esc(l.nombre) + (l.cantidad !== 1 ? ' × ' + cant(l.cantidad) : '') + '</span><b>' + plata(l.valor) + '</b></div>'; }).join("") +
+      (x.descuento > 0 ? '<div class="linea"><span>Descuento</span><b>-' + plata(x.descuento) + '</b></div>' : '') +
+      '<div class="linea total"><span>TOTAL</span><b>' + plata(x.total) + '</b></div>' +
+      x.pagos.map(function(p){ return '<div class="linea"><span>' + (ICONO_MEDIO[p.medio] || "") + ' ' + esc(p.medio) + '</span><b>' + plata(p.monto) + '</b></div>'; }).join("") +
+      (x.cambio > 0 ? '<div class="linea"><span>Cambio</span><b>' + plata(x.cambio) + '</b></div>' : '') +
+      '<button class="btn b-neu" id="tiq" style="margin-top:12px">🧾 Tiquete</button>' +
+      (x.estado === "Activa" ? '<button class="btn b-neu" id="anu" style="margin-top:8px;color:var(--rojo)">🚫 Anular esta venta</button>' : '<div class="aviso">ANULADA · ' + esc(x.motivo || "") + '</div>'));
+    q(v, "#tiq").onclick = function(){ mostrarTiquete(x); };
+    var a = q(v, "#anu"); if (a) a.onclick = function(){
+      var m = prompt("¿Por qué se anula la venta No. " + x.numero + "?"); if (!m) return;
+      api("/api/venta/anular", { id: x.id, motivo: m }).then(function(){ v.remove(); toast("✔ Venta anulada"); pantallaVentas(VD); }, function(e){ toast(e.message, true); });
+    };
+  }, function(e){ toast(e.message, true); });
+}
+
+// ---------- PRODUCTOS ----------
+function pantallaProductos(){
+  pantalla("📦 Productos", "Existencias", '<input class="buscar" id="pq" placeholder="🔍 Producto o código"><div class="lista" id="pl"><div class="vacio">Cargando…</div></div>');
+  var t = null, cargar = function(s){ api("/api/productos", { q: s }).then(function(l){
+    var pl = document.getElementById("pl"); if (!pl) return;
+    pl.innerHTML = l.length ? l.map(function(p){
+      return '<div class="item"><div class="n"><b>' + esc(p.nombre) + '</b><small>' + esc(p.codigo || "") + ' · ' + esc(p.categoria || "") + (p.minimo ? ' · mínimo ' + cant(p.minimo) : '') + '</small></div><div class="v"><span class="' + (p.stock <= 0 || p.bajo ? "rojo" : "") + '">' + cant(p.stock) + ' und</span><small>' + plata(p.precio) + '</small></div></div>'; }).join("")
+      : '<div class="vacio">No hay productos con eso.</div>';
+  }, function(e){ toast(e.message, true); }); };
+  document.getElementById("pq").oninput = function(){ var s = this.value.trim(); clearTimeout(t); t = setTimeout(function(){ cargar(s); }, 250); };
+  cargar("");
+}
+
+// ---------- INFORME (admin) ----------
+function pantallaInforme(r){
+  var desde = r === "ayer" ? hoyISO(-1) : r === "mes" ? hoyISO(0).slice(0, 8) + "01" : hoyISO(0), hasta = r === "ayer" ? hoyISO(-1) : hoyISO(0);
+  pantalla("📊 Informe", "", '<div class="chips">' + [["hoy", "Hoy"], ["ayer", "Ayer"], ["mes", "Este mes"]].map(function(x){ return '<button class="chip' + (x[0] === r ? " on" : "") + '" data-r="' + x[0] + '">' + x[1] + '</button>'; }).join("") + '</div><div id="iz"><div class="vacio">Cargando…</div></div>');
+  todos(document, "[data-r]", function(b){ b.onclick = function(){ pantallaInforme(b.dataset.r); }; });
+  api("/api/informe", { desde: desde, hasta: hasta }).then(function(x){
+    var lista = function(t, l, f){ return l.length ? '<div class="card"><h3>' + t + '</h3>' + l.map(f).join("") + '</div>' : ''; };
+    var iz = document.getElementById("iz"); if (!iz) return;
+    iz.innerHTML = '<div class="kpis grandes"><div><small>VENDIDO</small><b>' + plata(x.ventas) + '</b><small>' + x.facturas + ' facturas</small></div>' +
+      '<div><small>GASTOS</small><b>' + plata(x.gastos) + '</b></div><div class="' + (x.utilidad < 0 ? "mal" : "bien") + '"><small>UTILIDAD</small><b>' + plata(x.utilidad) + '</b></div><div><small>MASCOTAS</small><b>' + x.mascotas + '</b></div></div>' +
+      '<div class="card"><h3>¿Cuánto quedó?</h3><div class="linea"><span>Servicios</span><b>' + plata(x.servicios) + '</b></div><div class="linea"><span>Productos</span><b>' + plata(x.productos) + '</b></div>' +
+      (x.descuentos ? '<div class="linea"><span>Descuentos</span><b>-' + plata(x.descuentos) + '</b></div>' : '') + '<div class="linea"><span>Costo de los productos</span><b>' + menos(x.costo) + '</b></div>' +
+      '<div class="linea total"><span>Utilidad bruta</span><b>' + plata(x.bruta) + '</b></div><div class="linea"><span>Gastos</span><b>' + menos(x.gastos) + '</b></div><div class="linea total"><span>UTILIDAD</span><b>' + plata(x.utilidad) + '</b></div>' +
+      '<div class="linea"><span>Fiado en el período</span><b>' + plata(x.fiado) + '</b></div><div class="linea"><span>Abonos recibidos</span><b>' + plata(x.abonos) + '</b></div><div class="linea"><span>Compras</span><b>' + plata(x.compras) + '</b></div></div>' +
+      lista("Cómo pagaron", x.porMedio, function(m){ return '<div class="linea"><span>' + (ICONO_MEDIO[m.medio] || "") + ' ' + esc(m.medio) + '</span><b>' + plata(m.valor) + '</b></div>'; }) +
+      lista("Servicios que más se hicieron", x.topServicios, function(s){ return '<div class="linea"><span>' + esc(s.nombre) + ' <small>×' + cant(s.cantidad) + '</small></span><b>' + plata(s.valor) + '</b></div>'; }) +
+      lista("Productos que más se vendieron", x.topProductos, function(s){ return '<div class="linea"><span>' + esc(s.nombre) + ' <small>×' + cant(s.cantidad) + '</small></span><b>' + plata(s.valor) + '</b></div>'; }) +
+      lista("Gastos por tipo", x.gastosCat, function(g){ return '<div class="linea"><span>' + esc(g.categoria) + '</span><b>' + plata(g.valor) + '</b></div>'; }) +
+      (x.porDia.length > 1 ? lista("Día por día", x.porDia, function(d){ return '<div class="linea"><span>' + d.dia + '</span><b>' + plata(d.valor) + '</b></div>'; }) : '');
+  }, function(e){ toast(e.message, true); });
+}
+
+// ---------- TIQUETE (WhatsApp o impresora Bluetooth, en el celular) ----------
+function verTiquete(id){ api("/api/venta", { id: id }).then(mostrarTiquete, function(e){ toast(e.message, true); }); }
+function mostrarTiquete(venta){
+  if (!window.TiqueteCel) { toast("No cargó el tiquete: revisa la señal y abre otra vez la app.", true); return; }
+  try { window.TiqueteCel.mostrar(venta, (S.yo && S.yo.empresa) || (window.MotorNube && MotorNube.empresa ? MotorNube.empresa() : null) || { negocio: S.yo ? S.yo.negocio : "" }); } catch (e) { toast(e.message || "No se pudo armar el tiquete", true); }
+}
+
+// ---------- CELULAR POR INTERNET: franja de lo que falta mandar ----------
+function cuantoHace(iso){
+  if (!iso) return "";
+  var m = Math.floor((Date.now() - new Date(iso).getTime()) / 60000);
+  if (isNaN(m)) return "";
+  if (m < 1) return "hace un momento";
+  if (m < 60) return "hace " + m + " min";
+  if (m < 1440) return "hace " + Math.floor(m / 60) + " h";
+  var d = Math.floor(m / 1440); return "hace " + d + (d === 1 ? " día" : " días");
+}
+function pintarFranja(e){
+  var fr = document.getElementById("franja");
+  if (!fr) { fr = document.createElement("div"); fr.id = "franja"; document.body.insertBefore(fr, app); fr.onclick = hojaFranja; }
+  if (!S.token) { fr.style.display = "none"; return; }
+  fr.style.display = "";
+  var partes = [], clase = "";
+  if (e.errores.length) { partes.push("⚠️ " + e.errores.length + (e.errores.length === 1 ? " no se pudo" : " no se pudieron")); clase = "mal"; }
+  if (e.errorGuardar) { partes.push("⚠️ No se pudo guardar en el celular"); clase = "mal"; }
+  if ((e.avisos || []).length) { partes.push("ℹ️ " + e.avisos.length + (e.avisos.length === 1 ? " quedó con un aviso" : " quedaron con un aviso")); if (!clase) clase = "sin"; }
+  if (e.relojMal) { partes.push("🕐 La hora del celular está mal"); if (!clase) clase = "sin"; }
+  if (!e.enLinea) { partes.push("📶 Sin señal" + (e.sinEnviar ? ": " + e.sinEnviar + " por enviar" : "")); if (!clase) clase = "sin"; }
+  else if (e.sinEnviar) partes.push("📤 " + e.sinEnviar + " por enviar");
+  if (e.enCamino) partes.push("⏳ " + e.enCamino + " en camino al PC");
+  (e.deOtros || []).forEach(function(x){ partes.push("📤 " + x.n + " de " + x.nombre + " sin mandar"); if (!clase) clase = "sin"; });
+  if (!partes.length) { partes.push(e.pcVisto ? "🖥️ PC al día " + cuantoHace(e.pcVisto) : "🖥️ El computador todavía no se ha conectado"); clase = "bien"; }
+  else if (e.pcVisto && !e.errores.length) partes.push("PC visto " + cuantoHace(e.pcVisto));
+  if (e.sesion && (e.sesion.vencida || (e.sesion.local && e.enLinea))) { partes.push("🔑 Vuelve a entrar con tu PIN para mandar lo pendiente"); if (!clase || clase === "bien") clase = "sin"; }
+  fr.className = clase;
+  fr.textContent = partes.join(" · ");
+}
+function hojaFranja(){
+  var e = MotorNube.estado();
+  var v = hoja('<h2>📶 Lo del celular</h2>' +
+    '<div class="linea"><span>Sin enviar (en este celular)</span><b>' + e.sinEnviar + '</b></div>' +
+    '<div class="linea"><span>En camino al computador</span><b>' + e.enCamino + '</b></div>' +
+    '<div class="linea"><span>El computador se conectó</span><b>' + esc(e.pcVisto ? cuantoHace(e.pcVisto) : "todavía no") + '</b></div>' +
+    '<div class="linea"><span>Última vez con la nube</span><b>' + esc(e.ultimaSync ? cuantoHace(e.ultimaSync) : "todavía no") + '</b></div>' +
+    (e.deOtros || []).map(function(x){ return '<div class="linea"><span>Sin mandar de ' + esc(x.nombre) + '</span><b>' + x.n + '</b></div>'; }).join("") +
+    ((e.deOtros || []).length ? '<div class="nota" style="color:var(--ambar)">Eso lo hizo otra persona en este celular sin señal: se manda cuando ella vuelva a entrar AQUÍ con señal.</div>' : '') +
+    (e.relojMal ? '<div class="nota" style="color:var(--ambar)">🕐 ' + esc(e.relojMal) + '</div>' : '') +
+    (e.errorGuardar ? '<div class="nota" style="color:var(--rojo)">⚠️ ' + esc(e.errorGuardar) + '. Libera espacio en el celular.</div>' : '') +
+    (e.ultimoError ? '<div class="nota" style="color:var(--gris)">Último aviso: ' + esc(e.ultimoError) + '</div>' : '') +
+    '<div class="nota" style="color:var(--gris)">Lo que haces aquí se guarda en el celular y se manda solo cuando hay señal. El computador lo registra cuando esté prendido.</div>' +
+    (e.errores.length ? '<h3 style="margin-top:12px">⚠️ No se pudo registrar</h3>' + e.errores.map(function(x){
+      return '<div class="card" style="margin-top:8px"><b>' + esc(x.que || x.ruta) + '</b><small class="gris"> · ' + esc(cuantoHace(x.hecho)) + '</small><div class="nota" style="color:var(--rojo)">' + esc(x.error) + '</div>' +
+        (x.conflicto ? '<div class="nota" style="color:var(--gris)">Todavía va en camino: el computador decide cuando lo reciba. Revisa si hay que corregirlo.</div>' : '') +
+        '<button class="btn b-neu" data-visto="' + esc(x.ref) + '" style="margin-top:6px">Entendido, quitar el aviso</button></div>'; }).join("") +
+      '<div class="nota" style="color:var(--gris)">Lo que dice ⚠️ (y no "todavía va en camino") NO quedó en el computador: hazlo otra vez o corrígelo allá.</div>' : '') +
+    ((e.avisos || []).length ? '<h3 style="margin-top:12px">ℹ️ Quedó registrado, pero con un aviso</h3>' + e.avisos.map(function(x){
+      return '<div class="card" style="margin-top:8px"><b>' + esc(x.que || x.ruta) + '</b><small class="gris"> · ' + esc(cuantoHace(x.hecho)) + '</small>' +
+        (x.avisos || []).map(function(a){ return '<div class="nota" style="color:var(--ambar)">' + esc(a) + '</div>'; }).join("") +
+        '<button class="btn b-neu" data-visto="' + esc(x.ref) + '" style="margin-top:6px">Entendido, quitar el aviso</button></div>'; }).join("") +
+      '<div class="nota" style="color:var(--gris)">Esto SÍ quedó en el computador. Revisa allá si hay que corregir algo.</div>' : '') +
+    '<button class="btn b-pri" id="sincr" style="margin-top:12px">🔄 Sincronizar ahora</button>');
+  todos(v, "[data-visto]", function(b){ b.onclick = function(){ MotorNube.descartarError(b.dataset.visto); v.remove(); hojaFranja(); }; });
+  q(v, "#sincr").onclick = function(){ var b = this; b.disabled = true; b.textContent = "Sincronizando…"; MotorNube.sincronizar().then(function(){ v.remove(); var x = MotorNube.estado(); toast(x.enLinea ? "✔ Al día" : "Sin señal: se manda cuando vuelva", !x.enLinea); }); };
+}
+function sinNegocio(){
+  app.innerHTML = '<div class="ingreso"><div class="marca"><div class="logo">🐾</div><h1>MascotaFácil</h1><p>Abre el enlace que te dio el negocio</p></div>' +
+    '<div class="vacio">Este celular todavía no sabe de qué negocio es.<br>Pídele al administrador el enlace de la app (se ve en el computador, en Configuración → Celular) y ábrelo aquí.</div></div>';
+}
+function cargarScript(src){ return new Promise(function(ok){ var s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = ok; document.head.appendChild(s); }); }
+function arrancar(){
+  if (!MODO_NUBE) { if (S.token) inicio(); else pantallaIngreso(); return; }
+  if (!window.MotorNube) { app.innerHTML = '<div class="ingreso"><div class="marca"><div class="logo">🐾</div><h1>MascotaFácil</h1></div><div class="vacio">No cargó la app: revisa la señal y abre otra vez el enlace.</div></div>'; return; }
+  if (!MotorNube.negocio()) { sinNegocio(); return; }
+  MotorNube.iniciar().then(function(){
+    // la sesión de la nube manda (no la del WiFi)
+    var ses = MotorNube.sesion();
+    if (!ses) { S.token = ""; S.yo = null; localStorage.removeItem("mc_token"); localStorage.removeItem("mc_yo"); }
+    MotorNube.onCambio(function(e){
+      pintarFranja(e);
+      if (document.getElementById("tablero") && !document.querySelector(".velo")) cargarTurnos();
+    });
+    pintarFranja(MotorNube.estado());
+    if (S.token) inicio(); else pantallaIngreso();
+  });
+}
+// Las secciones (cel-*.js) se cargan DESPUÉS del motor: en modo nube se registran con MotorNube.extender. Menú: window.CelMenu.
+window.CelMenu = [];
+var SECCIONES = ["cel-mas.js", "cel-tur.js", "cel-vc.js", "cel-car.js", "cel-inv.js", "cel-com.js", "cel-gi.js", "cel-adm.js", "cel-tr.js"];
+cargarScript("tiquete-cel.js").then(function(){
+  if (!MODO_NUBE) return;
+  return Promise.all([cargarScript("nube-motor.js"), cargarScript("ia-cel.js")]);
+}).then(function(){
+  return Promise.all(SECCIONES.map(function(s){ return cargarScript(s).catch(function(){}); }));
+}).then(arrancar);
+</script>
+</body>
+</html>
