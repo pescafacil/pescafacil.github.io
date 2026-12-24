@@ -1,7 +1,7 @@
 {
-    "version": "0.1.1",
-    "url": "https://github.com/pescafacil/pescafacil.github.io/releases/download/estetica-v0.1.1/EsteticaFacil-Actualizacion-0.1.1.exe",
-    "sha256": "1bc20aa9ac7f2f1567d5ef21b3ab322f93114eed6f18216c57042962bc08daf5",
-    "notas": "Agenda: los nombres largos de las clientas ya no se montan encima del servicio en las citas.",
+    "version": "0.1.2",
+    "url": "https://github.com/pescafacil/pescafacil.github.io/releases/download/estetica-v0.1.2/EsteticaFacil-Actualizacion-0.1.2.exe",
+    "sha256": "3049b67417004271351397a7e034b136f1fe7ff427217a6ae3110809c00fe807",
+    "notas": "Más fácil de usar: menú corto, Inicio con las citas de hoy y lo pendiente, un solo clic para agendar y agregar al cobro, y cobro en tres pasos.",
     "fecha": "2026-12-23"
 }
