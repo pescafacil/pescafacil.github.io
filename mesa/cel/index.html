@@ -1368,11 +1368,11 @@ function cobroHecho(j){
     (j.cambio ? '<div class="card centro"><div class="gris">CAMBIO</div><div class="grande pos" style="font-size:40px">' + plata(j.cambio) + '</div></div>' : '') +
     '<div class="linea"><span>Factura</span><b>N° ' + esc(j.numero) + '</b></div><div class="linea"><span>Caja</span><b>' + esc(j.caja) + '</b></div>' +
     (j.cerrada ? '<div class="linea"><span>' + esc(j.mesa) + '</span><b class="pos">Pagada · mesa libre</b></div>' : '<div class="linea"><span>Falta por cobrar</span><b class="neg">' + plata(j.pendiente) + '</b></div>') +
-    '<div class="ops" style="margin-top:12px"><button class="btn b-verde" id="comp">📤 Compartir recibo por WhatsApp</button><button class="btn b-neu" id="imp">🖨️ Imprimir en la caja</button>' +
+    '<div class="ops" style="margin-top:12px"><button class="btn b-verde" id="comp">📤 Compartir recibo por WhatsApp</button>' + (MODO_NUBE ? "" : '<button class="btn b-neu" id="imp">🖨️ Imprimir en la caja</button>') +
     (j.cerrada ? '' : '<button class="btn b-pri" id="sig">💲 Cobrar lo que falta</button>') + '<button class="btn b-gris" id="listo">Listo</button></div>');
   v.onclick = function(e){ if (e.target === v) $("#listo", v).click(); };   // tocar afuera = Listo
   $("#comp", v).onclick = function(){ compartirRecibo(j.venta); };
-  $("#imp", v).onclick = function(){ escribir("/api/venta/imprimir", { id: j.id }, "Imprimir factura " + j.numero).then(function(r){ toast(r.enCola ? "📶 Se imprime cuando vuelva la conexión" : "🖨️ Imprimiendo en la caja"); }, function(e){ toast(e.message, true); }); };
+  if ($("#imp", v)) $("#imp", v).onclick = function(){ escribir("/api/venta/imprimir", { id: j.id }, "Imprimir factura " + j.numero).then(function(r){ toast(r.enCola ? "📶 Se imprime cuando vuelva la conexión" : "🖨️ Imprimiendo en la caja"); }, function(e){ toast(e.message, true); }); };
   if ($("#sig", v)) $("#sig", v).onclick = function(){ cerrarHoja(); C.prev = null; C.platos = {}; C.recibido = 0; C.descuento = 0; C.motivo = ""; prepararCobro(); };
   $("#listo", v).onclick = function(){ cerrarHoja(); S.cobro = null; if (j.cerrada) volver(); else { C.prev = null; C.recibido = 0; prepararCobro(); } };
 }
@@ -1774,10 +1774,10 @@ PANT.venta = function(id){
     h += '<div class="card">' + v.pagos.map(function(p){ return '<div class="linea"><span>' + esc(p.medio) + (p.referencia ? " · " + esc(p.referencia) : "") + '</span><b>' + plata(p.monto) + '</b></div>'; }).join("") +
       (v.cambio ? '<div class="linea"><span>Recibido / cambio</span><b>' + plata(v.recibido) + ' / ' + plata(v.cambio) + '</b></div>' : '') +
       '<div class="linea"><span>Mesero · cajero</span><b>' + esc(v.mesero || "—") + ' · ' + esc(v.cajero || "—") + '</b></div><div class="linea"><span>Caja</span><b>' + esc(v.caja || "") + '</b></div>' + (v.cliente ? '<div class="linea"><span>Cliente</span><b>' + esc(v.cliente) + '</b></div>' : '') + '</div>';
-    h += '<div class="ops"><button class="btn b-verde" id="comp">📤 Compartir recibo por WhatsApp</button><button class="btn b-neu" id="imp">🖨️ Reimprimir en la caja</button>' + (!an && puede("anular") ? '<button class="btn b-rojo" id="anu">🚫 Anular la factura</button>' : '') + '</div>';
+    h += '<div class="ops"><button class="btn b-verde" id="comp">📤 Compartir recibo por WhatsApp</button>' + (MODO_NUBE ? "" : '<button class="btn b-neu" id="imp">🖨️ Reimprimir en la caja</button>') + (!an && puede("anular") ? '<button class="btn b-rojo" id="anu">🚫 Anular la factura</button>' : '') + '</div>';
     app.innerHTML = h + '</main>';
     $("#comp").onclick = function(){ compartirRecibo(v); };
-    $("#imp").onclick = function(){ escribir("/api/venta/imprimir", { id: v.id }, "Reimprimir factura " + v.numero).then(function(r){ toast(r.enCola ? "📶 Se imprime cuando vuelva la conexión" : "🖨️ Imprimiendo en la caja"); }, function(e){ toast(e.message, true); }); };
+    if ($("#imp")) $("#imp").onclick = function(){ escribir("/api/venta/imprimir", { id: v.id }, "Reimprimir factura " + v.numero).then(function(r){ toast(r.enCola ? "📶 Se imprime cuando vuelva la conexión" : "🖨️ Imprimiendo en la caja"); }, function(e){ toast(e.message, true); }); };
     if ($("#anu")) $("#anu").onclick = function(){
       pedirMotivo("🚫 Anular la factura N° " + esc(v.numero), ["Se equivocó de cliente", "Se cobró dos veces", "Se cobró mal", "Error del cajero"], function(mo){
         var mandar = function(a){
