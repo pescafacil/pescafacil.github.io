@@ -1,0 +1,39 @@
+﻿PESCAFÁCIL · CARNIFÁCIL · POLLOFÁCIL
+LICENCIA DE USO DE SOFTWARE PROPIETARIO
+
+© 2026 PescaFácil. Todos los derechos reservados.
+
+Este software es PROPIETARIO. No es software libre ni de código abierto. Al instalar, copiar o usar el programa usted acepta estos términos. Si no los acepta, no lo instale ni lo use.
+
+1. PROPIEDAD
+   El programa (PescaFácil, CarniFácil y PolloFácil), su código fuente y compilado, el diseño de sus pantallas, la página y el tablero del celular, los manuales, las bases de datos de ejemplo, los nombres, logos e íconos son propiedad exclusiva de su titular, el desarrollador de PescaFácil (en adelante, EL TITULAR). Están protegidos por la Ley 23 de 1982, la Decisión Andina 351 de 1993 y las demás normas sobre derechos de autor y propiedad intelectual de Colombia y de los tratados internacionales.
+
+2. QUÉ SE PERMITE
+   EL TITULAR le concede una licencia de USO, no exclusiva e intransferible, para instalar y usar el programa únicamente en su propio negocio y en los equipos que tengan una licencia activa entregada por EL TITULAR, mientras esté al día en sus pagos. La licencia no le transfiere la propiedad del programa ni de su código.
+
+3. QUÉ ESTÁ PROHIBIDO
+   Sin autorización escrita de EL TITULAR, nadie puede:
+   a) Copiar, reproducir o distribuir el programa, total o parcialmente, salvo las copias de seguridad de SUS DATOS.
+   b) Vender, alquilar, prestar, ceder, sublicenciar o regalar el programa o una licencia.
+   c) Descompilar, desensamblar, hacer ingeniería inversa o intentar obtener el código fuente.
+   d) Modificar el programa, crear obras derivadas o usar su código, su diseño o sus pantallas para hacer otro sistema parecido (clonarlo).
+   e) Desactivar, evadir o alterar el control de licencia, la activación por equipo, la suspensión remota o los avisos de derechos de autor.
+   f) Quitar o cambiar los nombres, logos, marcas o este aviso.
+   g) Usar la página, el tablero del celular o los servicios en la nube de PescaFácil para un fin distinto al del propio negocio licenciado.
+
+4. SUS DATOS
+   La información de su negocio (ventas, clientes, proveedores, inventario y caja) es suya y se guarda en su equipo. Esta licencia no le da a EL TITULAR la propiedad de esos datos, y suspender la licencia no los borra.
+
+5. ACTIVACIÓN Y SUSPENSIÓN
+   El programa se activa por equipo y se comunica con el servidor de EL TITULAR para revisar el estado de la licencia. Ante la falta de pago o el incumplimiento de estos términos, EL TITULAR puede mostrar avisos y suspender el uso del programa, sin borrar los datos.
+
+6. SIN GARANTÍAS ADICIONALES
+   El programa se entrega como está, con el soporte y las garantías del contrato de licencia firmado con cada cliente. EL TITULAR no responde por datos mal digitados, fallas del equipo, falta de respaldos ni por obligaciones tributarias del usuario.
+
+7. INCUMPLIMIENTO
+   Cualquier uso no autorizado termina de inmediato la licencia y puede dar lugar a las acciones civiles y penales que establece la ley (Código Penal colombiano, artículos 270 a 272: violación de los derechos de autor y de los mecanismos de protección), además de la indemnización de los perjuicios.
+
+8. CONTRATO
+   Si usted firmó un contrato de licencia de uso con EL TITULAR, ese contrato completa estos términos, y en lo que se contradigan manda el contrato.
+
+Página oficial: https://pescafacil.github.io
