@@ -681,6 +681,31 @@
   .fp-editando button{margin-left:6px; border:1px solid #a78bfa; background:#fff; color:#5b21b6; border-radius:8px; padding:2px 10px; font-family:inherit; cursor:pointer}
   .arq-entrega{margin:6px 12px 12px !important; width:calc(100% - 24px) !important}
   .chk{display:flex; gap:8px; align-items:flex-start; margin:12px 0 4px; font-size:.88rem}
+
+  /* 1.4.99 · Equipos del local */
+  .eq-lista{display:grid; grid-template-columns:repeat(auto-fill,minmax(280px,1fr)); gap:12px; margin-top:12px}
+  .eq.card{margin:0; padding:14px}
+  .eq-cab{display:flex; justify-content:space-between; align-items:flex-start; gap:8px}
+  .eq-tipo{font-size:.82rem; color:var(--muted); margin-top:2px}
+  .eq-punto{width:14px; height:14px; border-radius:50%; flex:none; margin-top:4px; background:#cbd5e1}
+  .eq-punto.ok{background:var(--good)} .eq-punto.medio{background:var(--warn)}
+  .eq-det{font-size:.9rem; line-height:1.55; margin:10px 0}
+  .eq-bot{display:flex; gap:8px; flex-wrap:wrap}
+  .eq-b{flex:1; min-width:120px; border:1px solid var(--line); background:var(--surface); color:var(--ink); border-radius:10px; padding:9px 10px; font:inherit; font-weight:700; cursor:pointer}
+  .eq-b.eq-ped{background:var(--warn-bg); border-color:var(--warn)}
+  .eq-b.eq-si{background:var(--good-bg); border-color:var(--good)} .eq-b.eq-no{background:var(--bad-bg); border-color:var(--bad)}
+  .eq-b:disabled{opacity:.6}
+  .eq-pedidos{margin-top:10px; border-top:1px dashed var(--line); padding-top:10px}
+  .eq-pedido{background:var(--bg); border-radius:10px; padding:10px; margin-bottom:8px}
+  .eq-res{font-weight:700} .eq-quien{font-size:.8rem; color:var(--muted); margin:3px 0 8px}
+  .eq-ya{font-size:.85rem; font-weight:700; color:var(--ocean)}
+  .tile.eq-alerta{background:var(--warn-bg)}
+  .eq-detalle{margin-top:10px; border-top:1px dashed var(--line); padding-top:8px; font-size:.9rem}
+  .eq-detalle > div{display:flex; justify-content:space-between; gap:8px; padding:3px 0}
+  .eq-detalle .eq-tot{font-weight:800; border-bottom:1px solid var(--line); margin-bottom:4px}
+  .eq-detalle small{color:var(--muted)} .eq-sub{color:var(--muted); font-size:.8rem; margin-top:4px}
+  .eq-anul{color:var(--bad)}
+
 </style>
 </head>
 <body>
@@ -766,6 +791,7 @@
     <button class="chip" role="tab" aria-selected="false" data-s="cartera">👥 Cartera</button>
     <button class="chip" role="tab" aria-selected="false" data-s="caja">🧮 Cierre de caja</button>
     <button class="chip" role="tab" aria-selected="false" data-s="arqueo">🛵 Arqueo</button>
+    <button class="chip solo-dueno" role="tab" aria-selected="false" data-s="equipos" hidden>🖥️ Equipos</button>
     <button class="chip solo-dueno" role="tab" aria-selected="false" data-s="balances">⚖️ Balances</button>
     <button class="chip" role="tab" aria-selected="false" data-s="prestamos">🤝 Préstamos</button>
     <button class="chip" role="tab" aria-selected="false" data-s="ingreso">📥 Ingreso</button>
@@ -785,6 +811,7 @@
     <section id="s-trans" hidden></section>
     <section id="s-caja" hidden></section>
     <section id="s-arqueo" hidden></section>
+    <section id="s-equipos" hidden></section>
     <section id="s-balances" hidden></section>
     <section id="s-bancos" hidden></section>
     <section id="s-cartera" hidden></section>
@@ -1097,7 +1124,7 @@
   // ----- Render por sección -----
   function sec(id){ return el("s-"+id); }
   function showSection(id){
-    ["resumen","trans","caja","arqueo","balances","bancos","cartera","cliente","inv","prov","venta","prestamos","vext","ingreso","cambios","usuarios"].forEach(function(x){ sec(x).hidden=(x!==id); });
+    ["resumen","trans","caja","arqueo","equipos","balances","bancos","cartera","cliente","inv","prov","venta","prestamos","vext","ingreso","cambios","usuarios"].forEach(function(x){ sec(x).hidden=(x!==id); });
   }
   function render(forceDateOnly){
     if(!state.negocioId) return;
@@ -1112,6 +1139,7 @@
     if(s==="resumen") loadResumen();
     else if(s==="caja") loadCaja();
     else if(s==="arqueo") loadArqueo();
+    else if(s==="equipos") loadEquipos();
     else if(s==="balances") loadBalances();
     else if(s==="trans") loadTrans();
     else if(s==="bancos") loadBancos();
@@ -4038,7 +4066,7 @@
   // o producto creado en el PC no aparecía hasta recargar la página).
   // 1.4.57 (la app se sentía lenta): el catálogo general YA NO trae las partes pesadas (arqueo con cada movimiento,
   // stock por viaje, balances, patrimonio): esas las baja solo la sección que las usa (cargarCatalogoTipos).
-  var CAT_PESADOS=["arqueo","stock","balance_viaje","patrimonio","cierre_dia","estado_resultados"];
+  var CAT_PESADOS=["arqueo","stock","balance_viaje","patrimonio","cierre_dia","estado_resultados","equipo_local"];
   function cargarCatalogoTipos(tipos, forzar){
     var k="catT_"+state.negocioId+"_"+tipos.join(","), c0=state.cache[k];
     if(!forzar && c0 && Date.now()-c0._t < 45000) return Promise.resolve(c0);
@@ -4074,7 +4102,8 @@
       PRECIO_SOLO_ARROBA=!!cfgF.precio_solo_arroba; PRECIO_EN_PESOS=!!cfgF.precio_en_pesos;
       FECHA_MODO=cfgF.fecha_modo||""; FECHA_DIAS=Number(cfgF.fecha_dias)||0;
       PRESTAMO_UNIDAD=!!cfgF.prestamo_unidad; NUEVOS_NOMBRE=!!cfgF.nuevos_nombre;   // 12/12/2026: un PC viejo no entiende la unidad del préstamo
-      ACC_1486=!!cfgF.acciones_1486; ACC_1488=!!cfgF.acciones_1488; ACC_1492=!!cfgF.acciones_1492; ABONO_TODO=!!cfgF.abono_edita_todo; PEND_SIN_CLI=!!cfgF.pend_sin_cliente;   // 1.4.88: cuentas por pagar y categorías desde el celular   // 1.4.86: un PC viejo dejaría en Error las acciones nuevas
+      ACC_1486=!!cfgF.acciones_1486; ACC_1488=!!cfgF.acciones_1488; ACC_1492=!!cfgF.acciones_1492; ABONO_TODO=!!cfgF.abono_edita_todo; PEND_SIN_CLI=!!cfgF.pend_sin_cliente;
+      EQUIPOS_LOCAL=!!cfgF.equipos_local; (function(){ var ch=document.querySelector('.chip[data-s="equipos"]'); if(ch) ch.hidden=!puedeVerPestana("equipos"); })();   // 1.4.99   // 1.4.88: cuentas por pagar y categorías desde el celular   // 1.4.86: un PC viejo dejaría en Error las acciones nuevas
       TITULO_VENTA=cfgF.titulo_venta||"FACTURA DE VENTA";   // 1.4.49: un PC viejo no lo manda
       // 1.4.53: facturación electrónica DIAN del negocio (un PC viejo no la manda: sin selector de documento).
       FE_ACTIVA=!!cfgF.fe_activa; FE_POS=cfgF.fe_pos!==false; FE_SIN=!!cfgF.fe_sin; FE_DOC_CLIENTE=cfgF.fe_doc_cliente!==false; FE_EMISOR=cfgF.fe_emisor||"";
@@ -5800,6 +5829,7 @@
   function puede(clave){ return !conPermisos() || perfilActual().permisos.indexOf(clave)>=0; }
   function puedeVerPestana(s){
     if(s==="balances" || s==="usuarios") return esDueno();
+    if(s==="equipos") return esDueno() && EQUIPOS_LOCAL;   // 1.4.99: solo si el principal manda sus equipos
     if(s==="cambios") return esDueno() || !conPermisos();
     if(s==="cliente") return puede("ver_cartera");
     return PESTANA_PERM[s] ? puede(PESTANA_PERM[s]) : true;
@@ -8806,6 +8836,147 @@
     facturar_prestamo:"🧾 Facturar préstamo", comprar_prestamo:"🛒 Comprar préstamo", revertir_anulacion:"↩️ Revertir anulación",
     arqueo_entrega:"🛵 Arqueo (entrega)", viaje_nuevo:"🚢 Viaje nuevo", editar_viaje:"✏️ Código del viaje", editar_cxp:"✏️ Corregir cuenta por pagar",
     anular_cxp:"🚫 Anular cuenta por pagar", marcar_venta:"🚩 Marcar venta", minimo_inventario:"📉 Mínimo de inventario" };
+  // =====================================================================================================================
+  // 1.4.99 — 🖥️ EQUIPOS DEL LOCAL (solo el dueño; pedido: "ver desde el cel los equipos, sus IP, con qué cajero, y atajos a
+  // las solicitudes de cada caja"). El computador PRINCIPAL sube en catalogo_movil tipo "equipo_local" una fila por equipo
+  // (él mismo, cada caja o punto de venta y cada persona que entra por el navegador): IP, cómo trabaja, cajero, última
+  // conexión, lo vendido HOY, tiquetes y los pedidos de corrección que esperan. Desde aquí el dueño los aprueba o rechaza
+  // (solicitud "decidir_mostrador" → el PC lo aplica con la misma lógica de la pantalla de equipos) y salta a las ventas de
+  // ese equipo en Transacciones. Un PC anterior no manda "equipos_local" y la pestaña no sale.
+  // =====================================================================================================================
+  var EQUIPOS_LOCAL=false;
+  function hacePc(iso, foto){
+    if(!iso) return "sin datos";
+    var t=new Date(iso), ref=foto ? new Date(foto) : new Date(), s=(ref-t)/1000;
+    if(isNaN(s)) return "";
+    if(s<60) return "hace un momento";
+    if(s<3600) return "hace "+Math.round(s/60)+" min";
+    var hoy=new Date(); hoy.setHours(0,0,0,0);
+    var hora=t.toLocaleTimeString("es-CO",{hour:"numeric", minute:"2-digit"});
+    if(t>=hoy) return "hoy "+hora;
+    var ayer=new Date(hoy); ayer.setDate(ayer.getDate()-1);
+    if(t>=ayer) return "ayer "+hora;
+    return String(t.getDate()).padStart(2,"0")+"/"+String(t.getMonth()+1).padStart(2,"0")+" "+hora;
+  }
+  // Lo que el dueño ya decidió desde aquí y el computador todavía no aplica (también lo que espera señal en el celular).
+  function decisionesEnCamino(){
+    var enCola=colaLeer().filter(function(f){ return f.tipo==="decidir_mostrador"; }).map(function(f){ return {datos:f.datos}; });
+    return base("solicitud_movil").eq("tipo","decidir_mostrador").eq("pc_listo",false).order("creado",{ascending:false}).limit(100)
+      .then(function(r){ return ((r&&!r.error&&r.data)||[]).concat(enCola); }, function(){ return enCola; });
+  }
+  function detalleEquipo(r){
+    function fila(l, n, v, cls){ return '<div'+(cls?' class="'+cls+'"':'')+'><span>'+l+(n!==null&&n!==undefined?' <small>('+Number(n||0)+')</small>':'')+'</span><b class="num">'+money(v)+'</b></div>'; }
+    var cajas=r.cajas||{}, ks=Object.keys(cajas).sort(function(a,b){ return Number(cajas[b])-Number(cajas[a]); });
+    return fila("Ventas", r.ventas, r.valor, "eq-tot")
+      +fila("💵 Contado", r.contado_n, r.contado)+fila("📒 Fiado (crédito)", r.credito_n, r.credito)
+      +fila("🧾 Electrónica", r.elec_n, r.elec)+fila("📄 Normal", r.normal_n, r.normal)
+      +(ks.length?'<div class="eq-sub">De contado por forma de pago</div>'+ks.map(function(k){ return fila("&nbsp;&nbsp;"+esc(k), null, cajas[k]); }).join(""):'')
+      +fila("💰 Abonos recibidos", r.abonos_n, r.abonos)
+      +'<div><span>⚖️ Kilos</span><b class="num">'+Number(r.kilos||0).toLocaleString("es-CO",{maximumFractionDigits:2})+' kg'+(r.piezas?' + '+esc(r.piezas):'')+'</b></div>'
+      +fila("Venta promedio", null, r.promedio)
+      +(r.primera?'<div><span>🕐 Primera · última venta</span><b>'+esc(r.primera)+' · '+esc(r.ultima_venta)+'</b></div>':'')
+      +fila("🚫 Anuladas", r.anuladas_n, r.anuladas, Number(r.anuladas_n)?"eq-anul":"");
+  }
+  function loadEquipos(){
+    var host=sec("equipos"); host.innerHTML='<div class="loading">Cargando…</div>';
+    Promise.all([cargarCatalogoTipos(["equipo_local"], true), decisionesEnCamino()]).then(function(res){
+      if(state.section!=="equipos") return;
+      var filas=(res[0].equipo_local||[]).slice().sort(function(a,b){ return Number(a.id)-Number(b.id); });
+      var decididos={};
+      (res[1]||[]).forEach(function(s){ var d=datosPend(s); if(d.solicitud_id) decididos[d.solicitud_id]=d.aprobar?"✅ Aprobado":"❌ Rechazado"; });
+      var h='<div class="sechead"><h2 class="sec">🖥️ Equipos del local</h2></div>';
+      if(!filas.length){
+        host.innerHTML=h+'<div class="empty">El computador principal todavía no ha mandado sus equipos. Se ven aquí cuando en el principal está '
+          +'Configuración → Sistema → VARIOS EQUIPOS EN EL LOCAL → <b>Equipo principal</b> y sincroniza.</div>';
+        return;
+      }
+      // 7 días: lo de cada equipo ese día (sube del PC en extra.dias; un PC sin el desglose solo trae el total de hoy).
+      var dias=[]; for(var k=0;k<7;k++){ var dd=new Date(); dd.setDate(dd.getDate()-k); dias.push(iso(dd)); }
+      if(!state.eqDia || dias.indexOf(state.eqDia)<0) state.eqDia=dias[0];
+      var esHoy=state.eqDia===dias[0];
+      function delDia(x){
+        var r=(x.dias||{})[state.eqDia];
+        if(r) return r;
+        return esHoy && !x.dias ? { ventas:x.ventas, valor:x.valor } : { ventas:0, valor:0 };
+      }
+      var otros=filas.slice(1), con=otros.filter(function(f){ return (f.extra||{}).conectado; }).length;
+      var total=filas.reduce(function(s,f){ return s+Number(delDia(f.extra||{}).valor||0); },0);
+      var tot={contado:0, credito:0, elec:0, normal:0, abonos:0, anuladas:0};
+      filas.forEach(function(f){ var r=delDia(f.extra||{}); Object.keys(tot).forEach(function(k){ tot[k]+=Number(r[k]||0); }); });
+      var pedidos=filas.reduce(function(s,f){ return s+((f.extra||{}).pedidos||[]).filter(function(p){ return !decididos[p.id]; }).length; },0);
+      var foto=(filas[0].extra||{}).foto;
+      h+='<div class="arq-dias">';
+      dias.forEach(function(d,i){ h+='<button type="button" data-d="'+d+'" aria-pressed="'+(d===state.eqDia)+'">'+(i===0?'Hoy':i===1?'Ayer':fechaCorta(d))+'</button>'; });
+      h+='</div><div class="tiles mini">'
+        +'<div class="tile"><div class="lab">Conectados ahora</div><div class="val num">'+con+' de '+otros.length+'</div></div>'
+        +'<div class="tile"><div class="lab">Vendido '+(esHoy?'hoy':'el '+fechaCorta(state.eqDia))+' entre todos</div><div class="val num">'+money(total)+'</div></div>'
+        +'<div class="tile'+(pedidos?' eq-alerta':'')+'"><div class="lab">Pedidos por aprobar</div><div class="val num">'+pedidos+'</div></div>'
+        +'<div class="tile"><div class="lab">💵 Contado</div><div class="val num">'+money(tot.contado)+'</div></div>'
+        +'<div class="tile"><div class="lab">📒 Fiado</div><div class="val num">'+money(tot.credito)+'</div></div>'
+        +'<div class="tile"><div class="lab">🧾 Electrónica · Normal</div><div class="val num" style="font-size:1rem">'+money(tot.elec)+' · '+money(tot.normal)+'</div></div></div>';
+      h+='<div class="eq-lista">';
+      filas.forEach(function(f, i){
+        var x=f.extra||{}, peds=x.pedidos||[], rd=delDia(x);
+        var estado = x.clase==="principal" ? "ok" : x.conectado ? "ok" : (x.ultima && (new Date(foto)-new Date(x.ultima))/60000<30) ? "medio" : "apagado";
+        h+='<div class="eq card" data-i="'+i+'"><div class="eq-cab"><div><div class="name">'+esc(x.icono||"🖥️")+' '+esc(f.nombre)+'</div>'
+          +'<div class="eq-tipo">'+esc(x.tipo_texto||"")+(x.clase==="principal" ? "" : x.conectado ? " · conectado" : " · "+esc(hacePc(x.ultima, foto)))+'</div></div>'
+          +'<span class="eq-punto '+estado+'" title="'+(estado==="ok"?"Conectado":estado==="medio"?"Hace poco":"Apagado")+'"></span></div>'
+          +'<div class="eq-det">🌐 IP '+esc(x.ip||"—")+(x.version?' · v'+esc(x.version):'')
+          +'<br>👤 '+(x.operario ? esc(x.operario)+(x.operario_desde?' · desde las '+esc(new Date(x.operario_desde).toLocaleTimeString("es-CO",{hour:"numeric", minute:"2-digit"})):'') : (x.clase==="principal"?'sin sesión':'sin cajero escogido'))
+          +'<br>🧾 '+(esHoy?'Hoy':fechaCorta(state.eqDia))+': <b>'+Number(rd.ventas||0)+' venta'+(Number(rd.ventas)===1?'':'s')+' · '+money(rd.valor)+'</b>'
+          +(rd.contado!==undefined?'<br>💵 Contado '+money(rd.contado)+' · 📒 Fiado '+money(rd.credito)+'<br>🧾 Electrónica '+money(rd.elec)+' · Normal '+money(rd.normal):'')
+          +(Number(rd.anuladas_n)?'<br><span class="eq-anul">🚫 '+Number(rd.anuladas_n)+' anulada'+(Number(rd.anuladas_n)===1?'':'s')+' · '+money(rd.anuladas)+'</span>':'')
+          +(Number(x.tiquetes)?'<br>🎫 '+Number(x.tiquetes)+' tiquetes'+(Number(x.por_cobrar)?' · '+Number(x.por_cobrar)+' por cobrar':''):'')+'</div>'
+          +'<div class="eq-bot">'+(rd.contado!==undefined?'<button type="button" class="eq-b eq-det-b" data-i="'+i+'">📊 Detalle</button>':'')
+          +(x.filtro_valor?'<button type="button" class="eq-b eq-ventas" data-i="'+i+'">📋 Ver sus ventas</button>':'')
+          +(peds.length?'<button type="button" class="eq-b eq-ped" data-i="'+i+'">📨 '+peds.length+' pedido'+(peds.length===1?'':'s')+'</button>':'')+'</div>'
+          +'<div class="eq-detalle" id="eqD'+i+'" hidden>'+detalleEquipo(rd)+'</div>'
+          +'<div class="eq-pedidos" id="eqP'+i+'" hidden></div></div>';
+      });
+      h+='</div><p class="updated">Datos del computador principal '+esc(hacePc(foto))+'. Se actualiza cuando sincroniza (y apenas se conecta una caja o cambia el cajero).</p>';
+      host.innerHTML=h;
+      Array.prototype.forEach.call(host.querySelectorAll(".arq-dias button"), function(b){ b.onclick=function(){ state.eqDia=b.dataset.d; loadEquipos(); }; });
+      Array.prototype.forEach.call(host.querySelectorAll(".eq-det-b"), function(b){ b.onclick=function(){ var box=el("eqD"+b.dataset.i); box.hidden=!box.hidden; }; });
+      Array.prototype.forEach.call(host.querySelectorAll(".eq-ventas"), function(b){
+        b.onclick=function(){
+          var x=filas[Number(b.dataset.i)].extra||{}, nf={};
+          if(x.clase==="principal") nf["Desde"]=["💻 PC"];
+          else if(x.filtro_columna==="Quien") nf["Quién"]=[x.filtro_valor];
+          else nf["Desde"]=[x.filtro_valor];
+          guardarFiltrosTrans(nf);
+          state.transRango=null; state.transPintada=null; state.fecha=state.eqDia||isoToday(); try{ updateDay(); }catch(e){}
+          irA("trans");
+          say("Mostrando solo lo de "+filas[Number(b.dataset.i)].nombre+" (✖ Borrar filtros para ver todo)");
+        };
+      });
+      Array.prototype.forEach.call(host.querySelectorAll(".eq-ped"), function(b){
+        b.onclick=function(){
+          var i=Number(b.dataset.i), box=el("eqP"+i), f=filas[i];
+          if(!box.hidden){ box.hidden=true; return; }
+          box.innerHTML=((f.extra||{}).pedidos||[]).map(function(p){
+            var ya=decididos[p.id];
+            return '<div class="eq-pedido"><div class="eq-res">'+esc(p.resumen)+'</div><div class="eq-quien">Pidió '+esc(p.quien||"—")+' · '+esc(hacePc(String(p.fecha||"").replace(" ","T")))+'</div>'
+              +(ya ? '<div class="eq-ya">'+ya+' · ⏳ esperando que el computador lo aplique</div>'
+                   : '<div class="eq-bot"><button type="button" class="eq-b eq-si" data-id="'+p.id+'">✅ Aprobar</button><button type="button" class="eq-b eq-no" data-id="'+p.id+'">❌ Rechazar</button></div>')
+              +'</div>';
+          }).join("");
+          box.hidden=false;
+          Array.prototype.forEach.call(box.querySelectorAll(".eq-si,.eq-no"), function(bt){
+            bt.onclick=function(){
+              var id=Number(bt.dataset.id), si=bt.classList.contains("eq-si");
+              var p=((f.extra||{}).pedidos||[]).filter(function(z){ return Number(z.id)===id; })[0]||{};
+              if(!confirm((si?"¿APROBAR este pedido de "+f.nombre+"? El computador lo hace apenas lo reciba:\n\n":"¿RECHAZAR este pedido de "+f.nombre+"? No se cambia nada:\n\n")+(p.resumen||""))) return;
+              bt.disabled=true;
+              enviarSolicitud("decidir_mostrador", (si?"Aprobar":"Rechazar")+" pedido de "+f.nombre+": "+(p.resumen||""), { solicitud_id:id, aprobar:si, equipo:f.nombre })
+                .then(function(){ say(si?"✅ Aprobado: el computador lo aplica al sincronizar":"❌ Rechazado"); loadEquipos(); })
+                .catch(function(e){ bt.disabled=false; say(e.message||String(e)); });
+            };
+          });
+        };
+      });
+    }).catch(function(e){ host.innerHTML='<div class="empty">No se pudo cargar: '+esc(e&&e.message||e)+'</div>'; });
+  }
+
 })();
 </script>
 </body>
