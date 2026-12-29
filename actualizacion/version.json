@@ -1,11 +1,11 @@
 {
-    "version":  "1.4.97",
-    "url":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.97/PescaFacil-Actualizacion-1.4.97.exe",
-    "sha256":  "42df64ab38893bd341e1392465d171c48c7c68e75a564165551a2d9f8644dea6",
-    "url_carni":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.97/CarniFacil-Actualizacion-1.4.97.exe",
-    "sha256_carni":  "d2758060d53587e01fa6f9b97db731068ad103f8d7944ab1333ad7a480069654",
-    "url_pollo":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.97/PolloFacil-Actualizacion-1.4.97.exe",
-    "sha256_pollo":  "6e5cff4cca411812d184b6a69b4c978162e4097cf472bb52ecd87b1e2d52c951",
-    "notas":  "Corregir un abono ahora deja cambiar el CLIENTE y la FORMA DE PAGO (otra caja o pago mixto), en el computador y desde el celular: la cartera de los dos clientes, las cajas y el cierre se ajustan solos. La corrección del abono trae la nota que tenía.",
+    "version":  "1.4.98",
+    "url":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.98/PescaFacil-Actualizacion-1.4.98.exe",
+    "sha256":  "e7decb155a9ebd3bf2d5f3bdf03141dee23604b2d56aa1a95f37acb53027ccb5",
+    "url_carni":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.98/CarniFacil-Actualizacion-1.4.98.exe",
+    "sha256_carni":  "78418232fd976b648fd7a7df58b551bef4e41ef4b6843dee4639a08feff5cb31",
+    "url_pollo":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.98/PolloFacil-Actualizacion-1.4.98.exe",
+    "sha256_pollo":  "ece63743cb5c0a3d339dad42af966a8bd328d7bbb06cb9f970a8be2a51f30f13",
+    "notas":  "La copia de seguridad sube a la nube una vez al día a las 8 de la mañana (si el equipo está apagado a esa hora, apenas se abra) y en la nube queda solo la más nueva: la anterior se borra sola.",
     "fecha":  "2026-12-29"
 }
