@@ -110,7 +110,7 @@
   </div>
 
   <div id="vApp" hidden>
-    <div class="tabs"><button type="button" id="tEquipos" class="on">💻 Equipos y pagos</button><button type="button" id="tTablero">📱 Tablero móvil</button></div>
+    <div class="tabs"><button type="button" id="tEquipos" class="on">💻 Equipos y pagos</button><button type="button" id="tTablero">📱 Tablero móvil</button><button type="button" id="tVentas">💼 Mis ventas</button></div>
     <div class="sistemas" id="sistemas"></div>
 
     <!-- Equipos instalados: aviso de pago, suspender, reactivar, mensajes -->
@@ -122,6 +122,12 @@
         <p class="muted" style="margin:0 0 12px;font-size:.78rem">El programa revisa su estado al abrir y cada 6 horas: un cambio le llega al cliente la próxima vez que abra (o en máximo 6 horas si ya está abierto). Suspender NO toca sus datos.</p>
         <div id="eLista"><p class="muted">Cargando…</p></div>
       </div>
+    </div>
+
+    <!-- 29/12/2026: lo que el desarrollador ha facturado vendiendo el sistema (valor anotado en cada empresa) -->
+    <div id="secVentas" hidden>
+      <h2 style="display:flex;justify-content:space-between;align-items:center"><span>💼 Mis ventas</span> <button type="button" class="b2" id="vRecargar">Actualizar</button></h2>
+      <div class="card"><div id="vLista"><p class="muted">Cargando…</p></div></div>
     </div>
 
     <div id="secTablero" hidden>
@@ -189,6 +195,17 @@
   </form>
 </dialog>
 
+<!-- 29/12/2026: cuadro propio del panel (en vez de los avisos del navegador, que parecían spam) -->
+<dialog id="dlgCuadro">
+  <form id="fCuadro" method="dialog">
+    <h3 id="cTitulo"></h3>
+    <div class="muted" style="margin:0 0 6px;font-size:.84rem;line-height:1.35" id="cTexto"></div>
+    <div id="cCampos"></div>
+    <p class="err" id="cErr"></p>
+    <div class="acciones" style="justify-content:flex-end"><button type="button" class="b2" id="cCancelar">Cancelar</button><button type="submit" class="b2 ok" id="cOk">Confirmar</button></div>
+  </form>
+</dialog>
+
 <!-- 1.4.66: errores y copias en la nube de un equipo -->
 <dialog id="dlgInfo" style="max-width:640px">
   <h3 id="iTitulo"></h3>
@@ -210,7 +227,35 @@
   function el(id){ return document.getElementById(id); }
   function esc(s){ return String(s==null?"":s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];}); }
   var tt; function say(m){ var t=el("toast"); t.textContent=m; t.classList.add("show"); clearTimeout(tt); tt=setTimeout(function(){ t.classList.remove("show"); },2600); }
-  function copiar(txt, msg){ (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(function(){ say(msg||"Copiado"); }, function(){ window.prompt("Copia esto:", txt); }); }
+  // ----- Cuadro propio: cuadro({titulo, texto, campos:[{k, etiqueta, tipo, valor, opciones, ayuda}], boton, peligro, validar, alAbrir}) → Promise(valores | null)
+  function cuadro(o){
+    return new Promise(function(resolver){
+      var d=el("dlgCuadro"), cont=el("cCampos");
+      el("cTitulo").textContent=o.titulo||"";
+      el("cTexto").innerHTML=esc(o.texto||"").replace(/\n/g,"<br>");
+      el("cErr").textContent="";
+      var ok=el("cOk"); ok.textContent=o.boton||"Confirmar"; ok.className="b2 "+(o.peligro?"peligro":"ok");
+      cont.innerHTML=(o.campos||[]).map(function(c,i){
+        var id="cc"+i, v=c.valor==null?"":String(c.valor), h='<label for="'+id+'" style="display:block;margin-top:8px">'+esc(c.etiqueta||"")+'</label>';
+        if(c.tipo==="textarea") h+='<textarea id="'+id+'" style="min-height:80px">'+esc(v)+'</textarea>';
+        else if(c.tipo==="select") h+='<select id="'+id+'">'+c.opciones.map(function(op){ return '<option value="'+esc(op.v)+'"'+(String(op.v)===v?' selected':'')+'>'+esc(op.t)+'</option>'; }).join("")+'</select>';
+        else if(c.tipo==="botones") h+='<div class="chips" id="'+id+'" style="margin-top:4px">'+c.opciones.map(function(op){ return '<button type="button" class="b2" data-v="'+esc(op.v)+'">'+esc(op.t)+'</button>'; }).join("")+'</div>';
+        else h+='<input id="'+id+'" type="'+(c.tipo||"text")+'" value="'+esc(v)+'"'+(c.placeholder?' placeholder="'+esc(c.placeholder)+'"':'')+(c.tipo==="number"?' inputmode="numeric"':'')+'>';
+        if(c.ayuda) h+='<div class="muted" style="font-size:.76rem;margin-top:3px">'+esc(c.ayuda)+'</div>';
+        return h;
+      }).join("");
+      function valores(){ var r={}; (o.campos||[]).forEach(function(c,i){ if(c.tipo!=="botones") r[c.k]=el("cc"+i).value; }); return r; }
+      function cerrar(v){ el("fCuadro").onsubmit=null; el("cCancelar").onclick=null; d.onclose=null; if(d.open) d.close(); resolver(v); }
+      el("fCuadro").onsubmit=function(ev){ ev.preventDefault(); var v=valores(); var e=o.validar?o.validar(v):""; if(e){ el("cErr").textContent=e; return; } cerrar(v); };
+      el("cCancelar").onclick=function(){ cerrar(null); };
+      d.onclose=function(){ cerrar(null); };
+      d.showModal();
+      if(o.alAbrir) o.alAbrir(function(k){ var i=(o.campos||[]).findIndex(function(c){ return c.k===k; }); return i<0?null:el("cc"+i); });
+      var primero=cont.querySelector("input,textarea,select"); if(primero) setTimeout(function(){ primero.focus(); if(primero.select) primero.select(); },50);
+    });
+  }
+  function confirmar(titulo, texto, boton, peligro){ return cuadro({ titulo:titulo, texto:texto, boton:boton, peligro:peligro }).then(function(v){ return !!v; }); }
+  function copiar(txt, msg){ (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(function(){ say(msg||"Copiado"); }, function(){ cuadro({ titulo:"Copia esto", campos:[{ k:"t", tipo:"textarea", valor:txt }], boton:"Listo" }); }); }
   function hace(iso){
     if(!iso) return "nunca";
     var s=(Date.now()-new Date(iso).getTime())/1000;
@@ -295,12 +340,65 @@
   var seccionVer="equipos";
   function verSeccion(cual){
     seccionVer=cual;
-    el("secEquipos").hidden = cual!=="equipos"; el("secTablero").hidden = cual!=="tablero";
-    el("tEquipos").classList.toggle("on", cual==="equipos"); el("tTablero").classList.toggle("on", cual==="tablero");
-    pintarSistemas();
+    el("secEquipos").hidden = cual!=="equipos"; el("secTablero").hidden = cual!=="tablero"; el("secVentas").hidden = cual!=="ventas";
+    el("tEquipos").classList.toggle("on", cual==="equipos"); el("tTablero").classList.toggle("on", cual==="tablero"); el("tVentas").classList.toggle("on", cual==="ventas");
+    el("sistemas").hidden = cual==="ventas";   // Mis ventas suma TODOS los sistemas
+    if(cual==="ventas") pintarVentas(); else pintarSistemas();
   }
   el("tEquipos").onclick=function(){ verSeccion("equipos"); };
   el("tTablero").onclick=function(){ verSeccion("tablero"); };
+  el("tVentas").onclick=function(){ verSeccion("ventas"); };
+  el("vRecargar").onclick=function(){ cargarEquipos(); };
+
+  // ----- MIS VENTAS: lo facturado vendiendo el sistema (todos los sistemas) -----
+  var MESES=["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
+  function pintarVentas(){
+    if(!el("vLista")) return;
+    var con=equipos.filter(function(x){ return Number(x.venta_valor)>0; }), sin=equipos.filter(function(x){ return !(Number(x.venta_valor)>0); });
+    var total=con.reduce(function(s,x){ return s+Number(x.venta_valor); },0);
+    var hoy=new Date(), mesAct=hoy.getFullYear()+"-"+String(hoy.getMonth()+1).padStart(2,"0"), anioAct=String(hoy.getFullYear());
+    var delMes=0, delAnio=0, porMes={};
+    con.forEach(function(x){ var f=x.venta_fecha||""; var v=Number(x.venta_valor);
+      if(f.slice(0,7)===mesAct) delMes+=v; if(f.slice(0,4)===anioAct) delAnio+=v;
+      var k=f?f.slice(0,7):"sin fecha"; porMes[k]=(porMes[k]||0)+v; });
+    var h='<div class="tiles" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-bottom:12px">'
+      +[["💰 Total vendido",plata(total)],["🧾 Sistemas vendidos",String(con.length)],["📅 Este mes",plata(delMes)],["📆 Este año",plata(delAnio)]].map(function(t){
+        return '<div style="border:1px solid var(--line);border-radius:12px;padding:10px"><div class="muted" style="font-size:.78rem">'+t[0]+'</div><div style="font-weight:800;font-size:1.15rem">'+t[1]+'</div></div>'; }).join("")+'</div>';
+    var meses=Object.keys(porMes).sort().reverse();
+    var max=Math.max.apply(null, meses.map(function(k){ return porMes[k]; }).concat([1]));
+    h+='<div class="muted" style="margin:4px 0">Por mes</div>'+(meses.length?meses.map(function(k){
+      var et = k==="sin fecha" ? "Sin fecha" : MESES[parseInt(k.slice(5),10)-1]+" "+k.slice(0,4);
+      return '<div style="display:flex;align-items:center;gap:8px;margin:3px 0"><span style="width:78px;font-size:.85rem">'+et+'</span><div style="flex:1;height:10px;background:var(--line);border-radius:6px;overflow:hidden"><div style="height:100%;width:'+Math.round(porMes[k]/max*100)+'%;background:var(--good)"></div></div><b style="width:110px;text-align:right">'+plata(porMes[k])+'</b></div>';
+    }).join(""):'<p class="muted">Todavía no hay ventas anotadas.</p>');
+    h+='<div class="muted" style="margin:14px 0 4px">Por empresa (toca ✏️ para corregir)</div>'
+      +con.slice().sort(function(a,b){ return Number(b.venta_valor)-Number(a.venta_valor); }).map(function(x){
+        return '<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;border-bottom:1px solid var(--line);padding:7px 0">'
+          +'<span><b>'+esc(x.negocio||x.id_equipo)+'</b> <span class="muted">· '+esc(x.edicion||"PescaFácil")+(x.venta_fecha?' · '+new Date(x.venta_fecha+"T00:00:00").toLocaleDateString("es-CO"):'')+'</span>'+(x.venta_detalle?'<br><span style="font-size:.85rem">📦 '+esc(x.venta_detalle)+'</span>':'')+'</span>'
+          +'<span style="display:flex;gap:6px;align-items:center"><b>'+plata(x.venta_valor)+'</b><button type="button" class="b2" data-v="'+esc(x.id_equipo)+'">✏️</button></span></div>';
+      }).join("");
+    if(sin.length) h+='<div class="muted" style="margin:14px 0 4px">Sin valor anotado ('+sin.length+')</div>'+sin.map(function(x){
+        return '<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;padding:5px 0"><span>'+esc(x.negocio||x.id_equipo)+' <span class="muted">· '+esc(x.id_equipo)+'</span></span><button type="button" class="b2 ok" data-v="'+esc(x.id_equipo)+'">💰 Anotar</button></div>';
+      }).join("");
+    el("vLista").innerHTML=h;
+  }
+  el("vLista").addEventListener("click", function(ev){
+    var b=ev.target.closest("button[data-v]"); if(!b) return;
+    var e=equipos.filter(function(x){ return x.id_equipo===b.getAttribute("data-v"); })[0]; if(e) editarVenta(e);
+  });
+  function editarVenta(e){
+    var nom=e.negocio||e.id_equipo;
+    return cuadro({ titulo:"💰 Venta del sistema · "+nom, texto:"Solo lo ves tú en el panel: suma en 💼 Mis ventas.",
+      campos:[ { k:"valor", etiqueta:"¿En cuánto se le vendió? (pesos)", tipo:"number", valor:e.venta_valor?Math.round(e.venta_valor):"", placeholder:"Ej.: 1500000" },
+               { k:"detalle", etiqueta:"¿Qué incluye?", valor:e.venta_detalle||"", placeholder:"PC principal + celular + 2 cajas + impresora" },
+               { k:"fecha", etiqueta:"Fecha de la venta", tipo:"date", valor:e.venta_fecha||new Date().toISOString().slice(0,10) } ],
+      boton:"💾 Guardar",
+      validar:function(v){ return Number(String(v.valor).replace(/[^\d]/g,"")||0)<0 ? "Valor inválido" : ""; }
+    }).then(function(v){
+      if(!v) return;
+      var num=Number(String(v.valor).replace(/[^\d]/g,"")||0);
+      return api({ accion:"equipo_datos", id_equipo:e.id_equipo, venta_valor:num, venta_detalle:v.detalle, venta_fecha:v.fecha||null }).then(function(){ say("💰 "+nom+": "+plata(num)+(v.detalle?" · "+v.detalle:"")); cargarEquipos(); }, function(err){ say("No se pudo: "+err.message); });
+    });
+  }
 
   // ----- EQUIPOS INSTALADOS: aviso de pago, suspender, reactivar, mensajes -----
   var equipos=[], filtroEq="todos";
@@ -309,6 +407,36 @@
   function sinCopia(e){ return !e.respaldo_ultimo || (Date.now()-new Date(e.respaldo_ultimo))>2*86400000; }
   function plata(n){ return "$"+Math.round(Number(n)||0).toLocaleString("es-CO"); }
   function diasA(fecha){ if(!fecha) return null; return Math.round((new Date(fecha+"T00:00:00")-new Date(new Date().toDateString()))/86400000); }
+  // 29/12/2026: los equipos de una MISMA empresa (mismo NIT, o el mismo nombre si no tiene NIT).
+  function claveEmpresa(e){
+    var n=String(e.nit||"").replace(/\D/g,"");
+    if(n.length>=6) return "nit:"+n.slice(0,9);
+    return "nom:"+String(e.negocio||e.id_equipo).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]/g,"");
+  }
+  function rolRed(x){ var r=(x.stats||{}).red_rol||""; return r==="principal"?" · 🏠 Principal":r==="terminal"?" · 🖐️ Caja / mostrador":r==="habilitado"?" · varios equipos habilitado":""; }
+  function diasSinConectar(e){ return e.ultima_conexion ? Math.floor((Date.now()-new Date(e.ultima_conexion))/86400000) : null; }
+  // Cada PC de la empresa: conexión (medidor contra su plazo sin internet) y errores.
+  function equiposDeEmpresa(e){
+    var her=equipos.filter(function(x){ return claveEmpresa(x)===claveEmpresa(e); });
+    var s=e.stats||{};
+    var h='<div class="det" style="margin-top:8px;border-top:1px dashed var(--line);padding-top:6px"><b>🖥️ Equipos de esta empresa: '+her.length+'</b>'
+      +(s.equipos_local!=null?' <span class="muted">· cajas/mostradores en su red: '+s.equipos_local+(s.equipos_local_conectados!=null?' ('+s.equipos_local_conectados+' conectados)':'')+'</span>':'');
+    her.forEach(function(x){
+      var d=diasSinConectar(x), plazo=x.dias_sin_conexion==null?15:x.dias_sin_conexion;
+      var col = d===null ? 'var(--bad)' : d<=1 ? 'var(--good)' : d<=7 ? 'var(--warn)' : 'var(--bad)';
+      var txt = d===null ? 'Nunca se ha conectado' : d===0 ? 'Conectado hoy ('+hace(x.ultima_conexion)+')' : d===1 ? 'Se conectó ayer' : 'Lleva '+d+' días sin conectarse';
+      var pct = plazo>0 && d!==null ? Math.min(100, Math.round(d/plazo*100)) : 0;
+      var err = x.errores_total ? (conErrores(x)?'<b style="color:var(--bad)">':'')+'🐞 '+x.errores_total+' error'+(x.errores_total===1?'':'es')+' · el último '+hace(x.ultimo_error_at)+(conErrores(x)?'</b>':'') : '<span class="muted">🐞 Sin errores</span>';
+      h+='<div style="border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:6px 0;background:var(--card,#fff)">'
+        +'<div style="display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap"><span>💻 <b>'+esc(x.id_equipo)+'</b>'+(x.id_equipo===e.id_equipo?' <span class="muted">(este)</span>':'')+' · '+esc(x.version||"?")+rolRed(x)+'</span>'
+        +'<span style="color:'+col+';font-weight:700">'+txt+'</span></div>'
+        +(plazo>0 ? '<div title="Días sin internet contra su plazo" style="height:7px;border-radius:5px;background:var(--line);margin:6px 0 2px;overflow:hidden"><div style="height:100%;width:'+pct+'%;background:'+col+'"></div></div>'
+          +'<div class="muted" style="font-size:.78rem">'+(d===null?0:d)+' de '+plazo+' días sin internet permitidos</div>' : '<div class="muted" style="font-size:.78rem">Sin límite de días sin internet</div>')
+        +'<div style="display:flex;justify-content:space-between;gap:6px;align-items:center;flex-wrap:wrap;margin-top:4px">'+err
+        +(x.errores_total?'<button type="button" class="b2" data-a="errores" data-pc="'+esc(x.id_equipo)+'">🐞 Ver</button>':'')+'</div></div>';
+    });
+    return h+'</div>';
+  }
   function sinConectar(e){ return !e.ultima_conexion || (Date.now()-new Date(e.ultima_conexion))>7*86400000; }
   function porVencer(e){ var d=diasA(e.licencia_vence); return d!==null && d<=15; }
   function pasaFiltro(e){
@@ -322,7 +450,7 @@
   }
   function cargarEquipos(){
     el("eLista").innerHTML='<p class="muted">Cargando…</p>';
-    api({ accion:"equipos" }).then(function(d){ equipos=d.equipos||[]; pintarEquipos(); }, function(err){
+    api({ accion:"equipos" }).then(function(d){ equipos=d.equipos||[]; pintarEquipos(); if(seccionVer==="ventas") pintarVentas(); }, function(err){
       el("eLista").innerHTML='<p class="err">No se pudo cargar: '+esc(err.message)+'</p>';
     });
   }
@@ -349,13 +477,19 @@
     if(!vis.length){ el("eLista").innerHTML='<p class="muted">'+(equipos.length?"Nada con ese filtro.":"Todavía no se ha conectado ningún equipo de "+sis(sistemaVer).n+".")+'</p>'; return; }
     // 1.4.66: resumen de todos los clientes arriba
     var activos=equipos.filter(function(e){ return !sinConectar(e); }).length, tot=equipos.reduce(function(s,e){ return s+Number((e.stats||{}).ventas_mes_total||0); },0);
-    var resumen='<div class="det" style="margin:0 0 10px">💻 '+equipos.length+' equipos · '+activos+' conectados esta semana · 🧾 vendido este mes entre los de '+sis(sistemaVer).n+': <b>'+plata(tot)+'</b> · 🐞 '+equipos.filter(conErrores).length+' con errores · ☁️ '+equipos.filter(sinCopia).length+' sin copia reciente</div>';
+    var ventasSis=equipos.filter(function(x){ return Number(x.venta_valor)>0; });
+    var empresas={}; equipos.forEach(function(x){ empresas[claveEmpresa(x)]=1; });
+    var resumen='<div class="det" style="margin:0 0 10px">🏢 '+Object.keys(empresas).length+' empresas · 💻 '+equipos.length+' equipos · '+activos+' conectados esta semana · 💰 sistemas vendidos: <b>'+plata(ventasSis.reduce(function(s,x){ return s+Number(x.venta_valor||0); },0))+'</b> ('+ventasSis.length+') · 🧾 vendido este mes entre los de '+sis(sistemaVer).n+': <b>'+plata(tot)+'</b> · 🐞 '+equipos.filter(conErrores).length+' con errores · ☁️ '+equipos.filter(sinCopia).length+' sin copia reciente</div>';
     el("eLista").innerHTML=vis.map(function(e){
       var pill = e.estado==="suspendido" ? '<span class="pill bad">⛔ SUSPENDIDO</span>' : e.estado==="aviso" ? '<span class="pill warn">⚠️ AVISO DE PAGO</span>' : '<span class="pill good">✅ Activo</span>';
       var con = '<span class="pill '+(sinConectar(e)?'warn':'good')+'">Abrió '+hace(e.ultima_conexion)+'</span>';
       var d=diasA(e.licencia_vence);
       var diasPill = !e.licencia_vence ? '' : '<span class="pill '+(d<0?'bad':d<=15?'warn':'good')+'">⏳ '+(d<0?'Vencida hace '+(-d)+' d':d===0?'Vence HOY':d+(d===1?' día':' días'))+'</span>';
-      var vence = e.licencia_vence ? (d<0 ? '<b style="color:var(--bad)">Licencia VENCIDA hace '+(-d)+' días</b>' : d<=15 ? '<b style="color:var(--warn)">Licencia vence en '+d+' días</b>' : 'Licencia hasta '+new Date(e.licencia_vence+"T00:00:00").toLocaleDateString("es-CO")) : 'Licencia sin fecha';
+      var fv = e.licencia_vence ? new Date(e.licencia_vence+"T00:00:00").toLocaleDateString("es-CO") : "";
+      var vence = !e.licencia_vence ? 'Licencia sin fecha'
+        : d<0 ? '<b style="color:var(--bad)">Licencia VENCIDA el '+fv+' (hace '+(-d)+' día'+(d===-1?'':'s')+')</b>'
+        : d===0 ? '<b style="color:var(--bad)">Licencia hasta '+fv+' · vence HOY</b>'
+        : 'Licencia hasta '+fv+' · <b style="font-size:1.05em'+(d<=15?';color:var(--warn)':'')+'">le quedan '+d+' día'+(d===1?'':'s')+'</b>';
       var datos=[];
       if(e.nit) datos.push("NIT "+esc(e.nit));
       if(e.telefono) datos.push("📞 "+esc(e.telefono));
@@ -364,6 +498,9 @@
       var plazo = e.dias_sin_conexion==null ? 15 : e.dias_sin_conexion;
       datos.push("⏱️ Sin internet: "+(plazo>0 ? "máx. "+plazo+" días" : "sin límite"));
       datos.push(e.varios_equipos ? '<b style="color:var(--good)">🖥️ Varios equipos: habilitado</b>' : "🖥️ Varios equipos: no");
+      var venta = Number(e.venta_valor)>0 || e.venta_detalle
+        ? '<div class="det" style="margin-top:6px">💰 <b>Vendido por '+plata(e.venta_valor)+'</b>'+(e.venta_fecha?' <span class="muted">el '+new Date(e.venta_fecha+"T00:00:00").toLocaleDateString("es-CO")+'</span>':'')+(e.venta_detalle?'<br>📦 '+esc(e.venta_detalle):'')+'</div>'
+        : '<div class="det muted" style="margin-top:6px">💰 Sin valor de venta anotado</div>';
       var msg="";
       if(e.licencia_nueva && (!e.licencia_vence || e.licencia_nueva > e.licencia_vence))
         msg+='<div class="msg">🔑 <b>Renovación en camino</b> hasta '+new Date(e.licencia_nueva+"T00:00:00").toLocaleDateString("es-CO")+' · código <b>'+esc(e.licencia_codigo||"")+'</b>. Le llega al abrir el programa (o en máx. 6 horas).</div>';
@@ -395,6 +532,8 @@
         +'<div class="muted">ID '+esc(e.id_equipo)+' · '+esc(e.edicion||"PescaFácil")+' '+esc(e.version||"")+'</div></div></div>'
         +'<div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">'+pill+con+diasPill+'</div></div>'
         +'<div class="det">'+vence+(datos.length?'<br>'+datos.join(" · "):'')+(e.nota?'<br>📝 '+esc(e.nota):'')+'</div>'
+        +venta
+        +equiposDeEmpresa(e)
         +reporte
         +msg
         +'<div class="acciones">'
@@ -402,6 +541,7 @@
         +(e.estado!=="suspendido"?'<button type="button" class="b2 peligro" data-a="suspender">⛔ Suspender</button>':'')
         +(e.estado!=="activo"?'<button type="button" class="b2 ok" data-a="reactivar">✅ Reactivar</button>':'')
         +'<button type="button" class="b2 ok" data-a="renovar">🔑 Renovar licencia</button>'
+        +'<button type="button" class="b2" data-a="venta">💰 Venta del sistema</button>'
         +(e.tablero_token?'<button type="button" class="b2" data-a="token">📋 Copiar token</button>':'')
         +'<button type="button" class="b2" data-a="mensaje">✉️ Mensaje</button>'
         +'<button type="button" class="b2" data-a="plazo">⏱️ Plazo sin internet</button>'
@@ -421,57 +561,66 @@
   }
   el("eLista").addEventListener("click", function(ev){
     var b=ev.target.closest("button[data-a]"); if(!b) return;
-    var box=b.closest(".eq"), e=equipos.filter(function(x){ return x.id_equipo===box.getAttribute("data-id"); })[0]; if(!e) return;
+    var box=b.closest(".eq"), idq=b.getAttribute("data-pc")||box.getAttribute("data-id"), e=equipos.filter(function(x){ return x.id_equipo===idq; })[0]; if(!e) return;
     var a=b.getAttribute("data-a"), nom=e.negocio||e.id_equipo;
     if(a==="aviso"){
-      var m=window.prompt("AVISO DE PAGO para "+nom+"\nLe sale este recordatorio CADA vez que abra el programa, pero lo deja trabajar.\n\nMensaje:", textoPago(e));
-      if(m===null) return;
-      return cambiarEstado(e, "aviso", m.trim()||textoPago(e), "⚠️ Aviso de pago puesto a "+nom);
+      return cuadro({ titulo:"⚠️ Aviso de pago · "+nom, texto:"Le sale este recordatorio CADA vez que abra el programa, pero lo deja trabajar.",
+        campos:[{ k:"m", etiqueta:"Mensaje", tipo:"textarea", valor:textoPago(e) }], boton:"⚠️ Poner aviso" })
+        .then(function(v){ if(v) cambiarEstado(e, "aviso", v.m.trim()||textoPago(e), "⚠️ Aviso de pago puesto a "+nom); });
     }
     if(a==="suspender"){
-      if(!window.confirm("¿SUSPENDER "+nom+"?\n\nNo lo dejará entrar al programa hasta que lo reactives (al abrir, o en máximo 6 horas si ya está abierto). Desconectar internet no lo levanta. Sus datos NO se tocan.")) return;
-      var ms=window.prompt("Mensaje que verá en la pantalla de suspendido:", "Tu sistema fue suspendido por falta de pago. Tus datos están seguros. Comunícate con nosotros para reactivarlo.");
-      if(ms===null) return;
-      return cambiarEstado(e, "suspendido", ms.trim(), "⛔ "+nom+" suspendido");
+      return cuadro({ titulo:"⛔ Suspender · "+nom, texto:"No lo dejará entrar al programa hasta que lo reactives (al abrir, o en máximo 6 horas si ya está abierto). Desconectar internet no lo levanta. Sus datos NO se tocan.",
+        campos:[{ k:"m", etiqueta:"Mensaje que verá en la pantalla de suspendido", tipo:"textarea", valor:"Tu sistema fue suspendido por falta de pago. Tus datos están seguros. Comunícate con nosotros para reactivarlo." }],
+        boton:"⛔ Suspender", peligro:true })
+        .then(function(v){ if(v) cambiarEstado(e, "suspendido", v.m.trim(), "⛔ "+nom+" suspendido"); });
     }
     if(a==="reactivar"){
-      var mr=window.prompt("REACTIVAR "+nom+"\nMensaje que verá UNA vez al abrir (vacío = ninguno):", "✅ Tu sistema quedó reactivado. ¡Gracias por tu pago!");
-      if(mr===null) return;
-      return cambiarEstado(e, "activo", mr.trim(), "✅ "+nom+" reactivado");
+      return cuadro({ titulo:"✅ Reactivar · "+nom, texto:"Vuelve a entrar normal. El mensaje lo ve UNA vez al abrir (vacío = ninguno).",
+        campos:[{ k:"m", etiqueta:"Mensaje", tipo:"textarea", valor:"✅ Tu sistema quedó reactivado. ¡Gracias por tu pago!" }], boton:"✅ Reactivar" })
+        .then(function(v){ if(v) cambiarEstado(e, "activo", v.m.trim(), "✅ "+nom+" reactivado"); });
     }
     if(a==="mensaje"){
-      var t=window.prompt("Mensaje para "+nom+"\nLo ve UNA vez al abrir el programa y marca \"Entendido\":", "");
-      if(!t || !t.trim()) return;
-      return api({ accion:"equipo_mensaje", id_equipo:e.id_equipo, mensaje:t.trim() }).then(function(){ say("✉️ Mensaje enviado a "+nom); cargarEquipos(); }, function(err){ say("No se pudo: "+err.message); });
+      return cuadro({ titulo:"✉️ Mensaje para "+nom, texto:"Lo ve UNA vez al abrir el programa y marca \"Entendido\".",
+        campos:[{ k:"m", etiqueta:"Mensaje", tipo:"textarea" }], boton:"✉️ Enviar",
+        validar:function(v){ return v.m.trim()?"":"Escribe el mensaje"; } })
+        .then(function(v){ if(!v) return; return api({ accion:"equipo_mensaje", id_equipo:e.id_equipo, mensaje:v.m.trim() }).then(function(){ say("✉️ Mensaje enviado a "+nom); cargarEquipos(); }, function(err){ say("No se pudo: "+err.message); }); });
     }
+    if(a==="venta") return editarVenta(e);
     if(a==="token") return copiar(e.tablero_token, "Token del tablero de "+nom+" copiado");
     if(a==="renovar"){
       var base = e.licencia_vence && diasA(e.licencia_vence)>0 ? new Date(e.licencia_vence+"T00:00:00") : new Date();
       function masMeses(m){ var x=new Date(base); x.setMonth(x.getMonth()+m); return x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0"); }
-      var rr=window.prompt("RENOVAR LA LICENCIA de "+nom+"\n"+(e.licencia_vence?"Hoy vence el "+new Date(e.licencia_vence+"T00:00:00").toLocaleDateString("es-CO")+(diasA(e.licencia_vence)<0?" (VENCIDA)":"")+".\n":"")
-        +"\nEscribe cuántos MESES sumar (1, 3, 6, 12) o la fecha exacta AAAA-MM-DD:", "1");
-      if(rr===null) return; rr=rr.trim();
-      var fecha = /^\d{1,2}$/.test(rr) ? masMeses(parseInt(rr,10)) : rr;
-      if(!/^\d{4}-\d{2}-\d{2}$/.test(fecha)){ say("Escribe un número de meses o una fecha AAAA-MM-DD"); return; }
-      if(!window.confirm("¿Renovar "+nom+" hasta el "+new Date(fecha+"T00:00:00").toLocaleDateString("es-CO")+"?\n\nLe llega solo a su programa al abrirlo (o en máx. 6 horas). Si no tiene internet, te muestro el código para dictárselo.")) return;
-      return api({ accion:"equipo_renovar", id_equipo:e.id_equipo, fecha:fecha }).then(function(d){
-        copiar(d.codigo, "🔑 "+nom+" renovado hasta "+new Date(fecha+"T00:00:00").toLocaleDateString("es-CO")+" · código "+d.codigo+" (copiado)");
-        cargarEquipos();
-      }, function(err){ say("No se pudo: "+err.message); });
+      var dv=diasA(e.licencia_vence);
+      return cuadro({ titulo:"🔑 Renovar licencia · "+nom,
+        texto:(e.licencia_vence ? "Hoy: hasta el "+new Date(e.licencia_vence+"T00:00:00").toLocaleDateString("es-CO")+(dv<0?" (VENCIDA)":" · le quedan "+dv+" días")+".\n" : "")
+          +"Le llega solo a su programa al abrirlo (o en máximo 6 horas). Si no tiene internet, te queda el código para dictárselo.",
+        campos:[ { k:"meses", etiqueta:"Sumar", tipo:"botones", opciones:[{v:1,t:"+1 mes"},{v:3,t:"+3 meses"},{v:6,t:"+6 meses"},{v:12,t:"+1 año"}] },
+                 { k:"fecha", etiqueta:"Nueva fecha de vencimiento", tipo:"date", valor:masMeses(1) } ],
+        boton:"🔑 Renovar",
+        alAbrir:function(campo){ var ch=campo("meses"), fd=campo("fecha"); ch.addEventListener("click", function(ev){ var bb=ev.target.closest("button[data-v]"); if(bb) fd.value=masMeses(parseInt(bb.getAttribute("data-v"),10)); }); },
+        validar:function(v){ return !/^\d{4}-\d{2}-\d{2}$/.test(v.fecha||"") ? "Escoge la fecha" : diasA(v.fecha)<=0 ? "La fecha debe ser después de hoy" : ""; }
+      }).then(function(v){
+        if(!v) return;
+        return api({ accion:"equipo_renovar", id_equipo:e.id_equipo, fecha:v.fecha }).then(function(d){
+          copiar(d.codigo, "🔑 "+nom+" renovado hasta "+new Date(v.fecha+"T00:00:00").toLocaleDateString("es-CO")+" · código "+d.codigo+" (copiado)");
+          cargarEquipos();
+        }, function(err){ say("No se pudo: "+err.message); });
+      });
     }
     if(a==="varios"){
       var on=!e.varios_equipos;
-      if(!window.confirm((on?"¿HABILITAR":"¿QUITAR")+" VARIOS EQUIPOS EN EL LOCAL a "+nom+"?\n\n"+(on
-        ? "Podrá configurar este equipo como PRINCIPAL o como caja/mostrador (venta táctil por la red del local). Cada caja que se conecte es otro equipo: habilítalo también en el suyo."
-        : "Su programa deja de atender cajas y de conectarse como mostrador (al abrir, o en máx. 6 horas). No se borra nada.")+"")) return;
-      return api({ accion:"equipo_datos", id_equipo:e.id_equipo, varios_equipos:on }).then(function(){ say("🖥️ "+nom+": varios equipos "+(on?"habilitado":"quitado")+". Le llega al abrir o en máx. 6 horas."); cargarEquipos(); }, function(err){ say("No se pudo: "+err.message); });
+      return confirmar(on ? "🖥️ Habilitar varios equipos · "+nom : "🖥️ Quitar varios equipos · "+nom,
+        on ? "Podrá configurar este equipo como PRINCIPAL o como caja / mostrador (venta táctil por la red del local).\n\nCada caja que se conecte es otro equipo: habilítalo también en el suyo. Le llega al abrir el programa (o en máximo 6 horas)."
+           : "Su programa deja de atender cajas y de conectarse como mostrador (al abrir, o en máximo 6 horas). No se borra nada.",
+        on ? "🖥️ Habilitar" : "Quitar", !on)
+      .then(function(si){ if(!si) return; return api({ accion:"equipo_datos", id_equipo:e.id_equipo, varios_equipos:on }).then(function(){ say("🖥️ "+nom+": varios equipos "+(on?"habilitado":"quitado")); cargarEquipos(); }, function(err){ say("No se pudo: "+err.message); }); });
     }
     if(a==="plazo"){
       var actual = e.dias_sin_conexion==null ? 15 : e.dias_sin_conexion;
-      var pz=window.prompt("PLAZO SIN INTERNET de "+nom+"\nSi el equipo pasa estos días sin conectarse, al abrir pide conectarse a internet para verificar la licencia (con conectarse una vez basta). Avisa desde 5 días antes.\n\nDías (0 = sin límite):", String(actual));
-      if(pz===null) return;
-      var n=parseInt(pz,10); if(isNaN(n) || n<0 || n>365){ say("Escribe un número de 0 a 365"); return; }
-      return api({ accion:"equipo_datos", id_equipo:e.id_equipo, dias_sin_conexion:n }).then(function(){ say("⏱️ "+nom+": "+(n>0?"máx. "+n+" días sin internet":"sin límite")); cargarEquipos(); }, function(err){ say("No se pudo: "+err.message); });
+      return cuadro({ titulo:"⏱️ Plazo sin internet · "+nom, texto:"Si el equipo pasa estos días sin conectarse, al abrir le pide conectarse a internet para revisar la licencia (con conectarse una vez basta). Le avisa desde 5 días antes.",
+        campos:[{ k:"d", etiqueta:"Días (0 = sin límite)", tipo:"number", valor:actual }], boton:"💾 Guardar",
+        validar:function(v){ var n=parseInt(v.d,10); return isNaN(n)||n<0||n>365 ? "Escribe un número de 0 a 365" : ""; } })
+        .then(function(v){ if(!v) return; var n=parseInt(v.d,10); return api({ accion:"equipo_datos", id_equipo:e.id_equipo, dias_sin_conexion:n }).then(function(){ say("⏱️ "+nom+": "+(n>0?"máx. "+n+" días sin internet":"sin límite")); cargarEquipos(); }, function(err){ say("No se pudo: "+err.message); }); });
     }
     if(a==="errores"){
       var lista=Array.isArray(e.errores)?e.errores:[];
@@ -605,47 +754,56 @@
       };
       if(b.getAttribute("data-g")==="1") return api({ accion:"ver_clave", user_id:uid }).then(function(d){ conClave(d.clave); }, function(err){ say("No se pudo: "+err.message); });
       // Sin clave guardada: Supabase no deja leerla. Se puede poner una nueva (queda guardada) o mandar sin clave.
-      var nv=window.prompt("No hay clave guardada para "+mail+" (Supabase no deja ver la que tiene).\n\nEscribe una CLAVE NUEVA para ponérsela y mandarla (mín. 6), o deja vacío para mandar el mensaje sin clave:", claveAlAzar());
-      if(nv===null) return;
-      if(!nv.trim()) return conClave(null);
-      if(nv.length<6){ say("La clave debe tener al menos 6 caracteres"); return; }
-      return api({ accion:"clave", user_id:uid, clave:nv }).then(function(){ conClave(nv); cargar(); }, function(err){ say("No se pudo: "+err.message); });
+      return cuadro({ titulo:"📨 Bienvenida · "+mail, texto:"No hay clave guardada para este correo (Supabase no deja ver la que ya tiene).\nPuedes ponerle una CLAVE NUEVA y mandarla, o dejar la casilla vacía para mandar el mensaje sin clave.",
+        campos:[{ k:"c", etiqueta:"Clave nueva (mínimo 6)", valor:claveAlAzar() }], boton:"📨 Armar mensaje",
+        validar:function(v){ return v.c.trim() && v.c.length<6 ? "La clave debe tener al menos 6 caracteres" : ""; } })
+      .then(function(v){
+        if(!v) return;
+        if(!v.c.trim()) return conClave(null);
+        return api({ accion:"clave", user_id:uid, clave:v.c }).then(function(){ conClave(v.c); cargar(); }, function(err){ say("No se pudo: "+err.message); });
+      });
     }
     if(a==="clave"){
-      var nueva=window.prompt("Nueva clave para "+b.getAttribute("data-e")+" (mínimo 6 caracteres):", claveAlAzar());
-      if(!nueva) return;
-      return api({ accion:"clave", user_id:b.getAttribute("data-u"), clave:nueva }).then(function(){ copiar(nueva, "Clave cambiada y copiada (queda guardada, censurada)"); cargar(); }, function(err){ say("No se pudo: "+err.message); });
+      var uidc=b.getAttribute("data-u");
+      return cuadro({ titulo:"🔒 Nueva clave · "+b.getAttribute("data-e"), texto:"Queda guardada censurada en el panel (👁️ Ver). Si el cliente la cambia en el celular, la guardada deja de servir.",
+        campos:[{ k:"c", etiqueta:"Clave (mínimo 6)", valor:claveAlAzar() }], boton:"💾 Cambiar clave",
+        validar:function(v){ return v.c.length<6 ? "La clave debe tener al menos 6 caracteres" : ""; } })
+      .then(function(v){ if(!v) return; var nueva=v.c; return api({ accion:"clave", user_id:uidc, clave:nueva }).then(function(){ copiar(nueva, "Clave cambiada y copiada (queda guardada, censurada)"); cargar(); }, function(err){ say("No se pudo: "+err.message); }); });
     }
     if(a==="vincular"){
-      var correo=window.prompt("Correo que también podrá ver "+n.nombre+":"); if(!correo) return;
-      var clave=claveAlAzar();
-      return api({ accion:"vincular", negocio_id:n.id, email:correo, clave:clave }).then(function(d){
-        if(d.cuenta_nueva){ copiar(clave); window.alert("Listo. Cuenta nueva:\n"+d.email+"\nClave: "+clave+"\n\n(la clave quedó copiada)"); } else say("Listo: ese correo ya tenía cuenta, ahora también ve este negocio.");
-        cargar();
-      }, function(err){ say("No se pudo: "+err.message); });
+      return cuadro({ titulo:"➕ Otro correo · "+n.nombre, texto:"Ese correo también podrá ver este negocio en el celular (por ejemplo, el socio). Si ya tiene cuenta, la clave no cambia.",
+        campos:[{ k:"correo", etiqueta:"Correo", tipo:"email", placeholder:"correo@cliente.com" }, { k:"clave", etiqueta:"Clave (si la cuenta es nueva, mínimo 6)", valor:claveAlAzar() }],
+        boton:"➕ Vincular",
+        validar:function(v){ return !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.correo.trim()) ? "Escribe un correo válido" : v.clave.length<6 ? "La clave debe tener al menos 6 caracteres" : ""; } })
+      .then(function(v){
+        if(!v) return;
+        return api({ accion:"vincular", negocio_id:n.id, email:v.correo.trim(), clave:v.clave }).then(function(d){
+          if(d.cuenta_nueva){ copiar(v.clave); cuadro({ titulo:"✅ Cuenta nueva creada", texto:"Correo: "+d.email+"\nClave: "+v.clave+"\n\nLa clave quedó copiada y guardada (censurada) en el panel. Con 📨 Bienvenida le mandas el mensaje.", boton:"Listo" }); }
+          else say("Listo: ese correo ya tenía cuenta, ahora también ve este negocio.");
+          cargar();
+        }, function(err){ say("No se pudo: "+err.message); });
+      });
     }
     if(a==="renombrar"){
-      var nom=window.prompt("Nombre de este negocio en el celular (el que sale arriba y al cambiar de empresa):", n.nombre); if(!nom || nom===n.nombre) return;
-      return api({ accion:"renombrar", negocio_id:n.id, nombre:nom }).then(cargar, function(err){ say("No se pudo: "+err.message); });
+      return cuadro({ titulo:"✏️ Nombre en el celular", texto:"Es el que sale arriba en el celular y al cambiar de empresa.",
+        campos:[{ k:"n", etiqueta:"Nombre", valor:n.nombre }], boton:"💾 Guardar", validar:function(v){ return v.n.trim()?"":"Escribe el nombre"; } })
+      .then(function(v){ if(!v || v.n.trim()===n.nombre) return; return api({ accion:"renombrar", negocio_id:n.id, nombre:v.n.trim() }).then(cargar, function(err){ say("No se pudo: "+err.message); }); });
     }
     if(a==="grupo"){
       var ya=[]; negocios.forEach(function(x){ if(x.grupo && ya.indexOf(x.grupo)<0) ya.push(x.grupo); });
-      var g=window.prompt("GRUPO DE EMPRESAS de "+n.nombre+"\nLas empresas del mismo grupo se pasan los gastos pagados por otra y la plata entre ellas.\n"
-        +(ya.length?"Grupos que ya existen: "+ya.join(", ")+"\n":"")+"Escribe el nombre del grupo (vacío = sacarlo del grupo):", n.grupo||"");
-      if(g===null) return;
-      return api({ accion:"grupo", negocio_id:n.id, grupo:g.trim() }).then(function(){ say(g.trim()?"En el grupo "+g.trim():"Fuera del grupo"); cargar(); }, function(err){ say("No se pudo: "+err.message); });
+      return cuadro({ titulo:"🏢 Grupo de empresas · "+n.nombre, texto:"Las empresas del mismo grupo se pasan los gastos pagados por otra y la plata entre ellas."+(ya.length?"\nGrupos que ya existen: "+ya.join(", "):""),
+        campos:[{ k:"g", etiqueta:"Nombre del grupo (vacío = sacarla del grupo)", valor:n.grupo||"" }], boton:"💾 Guardar" })
+      .then(function(v){ if(!v) return; var g=v.g.trim(); return api({ accion:"grupo", negocio_id:n.id, grupo:g }).then(function(){ say(g?"En el grupo "+g:"Fuera del grupo"); cargar(); }, function(err){ say("No se pudo: "+err.message); }); });
     }
     if(a==="sistema"){
-      var txt=SISTEMAS.map(function(x,i){ return (i+1)+". "+x.n; }).join("\n");
-      var r=window.prompt("¿A qué sistema pertenece "+n.nombre+"?\n"+txt+"\n\nEscribe el número:", String(SISTEMAS.indexOf(sis(sisDe(n)))+1));
-      if(r===null) return;
-      var nuevo=SISTEMAS[parseInt(r,10)-1]; if(!nuevo){ say("Ese número no está en la lista."); return; }
-      if(nuevo.k===sisDe(n)) return;
-      return api({ accion:"sistema", negocio_id:n.id, sistema:nuevo.k }).then(function(){ say(n.nombre+" pasó a "+nuevo.n); cargar(); }, function(err){ say("No se pudo: "+err.message); });
+      return cuadro({ titulo:"🔀 Sistema · "+n.nombre, texto:"¿A qué sistema pertenece este negocio? Se ve en su pestaña del panel.",
+        campos:[{ k:"s", etiqueta:"Sistema", tipo:"select", valor:sisDe(n), opciones:SISTEMAS.map(function(x){ return { v:x.k, t:x.n }; }) }], boton:"💾 Guardar" })
+      .then(function(v){ if(!v || v.s===sisDe(n)) return; var nuevo=sis(v.s); return api({ accion:"sistema", negocio_id:n.id, sistema:v.s }).then(function(){ say(n.nombre+" pasó a "+nuevo.n); cargar(); }, function(err){ say("No se pudo: "+err.message); }); });
     }
     if(a==="activo"){
-      if(n.activo && !window.confirm("¿Pausar "+n.nombre+"?\nSu PC deja de subir datos hasta que lo reactives (por ejemplo, si no pagó).")) return;
-      return api({ accion:"activo", negocio_id:n.id, activo:!n.activo }).then(cargar, function(err){ say("No se pudo: "+err.message); });
+      var pausar=n.activo;
+      return (pausar ? confirmar("⏸️ Pausar · "+n.nombre, "Su PC deja de subir datos al celular hasta que lo reactives (por ejemplo, si no pagó). No se borra nada.", "⏸️ Pausar", true) : Promise.resolve(true))
+        .then(function(si){ if(!si) return; return api({ accion:"activo", negocio_id:n.id, activo:!n.activo }).then(cargar, function(err){ say("No se pudo: "+err.message); }); });
     }
   });
 
