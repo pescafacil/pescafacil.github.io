@@ -358,24 +358,36 @@
     var R=reales(), con=R.filter(function(x){ return Number(x.venta_valor)>0; }), sin=R.filter(function(x){ return !(Number(x.venta_valor)>0); });
     var total=con.reduce(function(s,x){ return s+Number(x.venta_valor); },0);
     var hoy=new Date(), mesAct=hoy.getFullYear()+"-"+String(hoy.getMonth()+1).padStart(2,"0"), anioAct=String(hoy.getFullYear());
-    var delMes=0, delAnio=0, porMes={};
+    var delMes=0, delAnio=0, porMes={}, pagado=0, pendiente=0, cobradoMes=0, deben=0;
+    con.forEach(function(x){ pagado+=pagadoVenta(x); var p=pendienteVenta(x); pendiente+=p; if(p>0) deben++;
+      abonosVenta(x).forEach(function(a){ if(String(a.fecha||"").slice(0,7)===mesAct) cobradoMes+=Number(a.valor||0); }); });
     con.forEach(function(x){ var f=x.venta_fecha||""; var v=Number(x.venta_valor);
       if(f.slice(0,7)===mesAct) delMes+=v; if(f.slice(0,4)===anioAct) delAnio+=v;
       var k=f?f.slice(0,7):"sin fecha"; porMes[k]=(porMes[k]||0)+v; });
     var h='<div class="tiles" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-bottom:12px">'
-      +[["💰 Total vendido",plata(total)],["🧾 Sistemas vendidos",String(con.length)],["📅 Este mes",plata(delMes)],["📆 Este año",plata(delAnio)]].map(function(t){
-        return '<div style="border:1px solid var(--line);border-radius:12px;padding:10px"><div class="muted" style="font-size:.78rem">'+t[0]+'</div><div style="font-weight:800;font-size:1.15rem">'+t[1]+'</div></div>'; }).join("")+'</div>';
+      +[["💰 Total vendido",plata(total),""],["✅ Pagado",plata(pagado),"var(--good)"],["⏳ Pendiente",plata(pendiente)+(deben?' <span style="font-size:.75rem;font-weight:600">('+deben+')</span>':''),pendiente>0?"var(--bad)":""],
+        ["🧾 Sistemas vendidos",String(con.length),""],["💵 Cobrado este mes",plata(cobradoMes),""],["📅 Vendido este mes",plata(delMes),""],["📆 Vendido este año",plata(delAnio),""]].map(function(t){
+        return '<div style="border:1px solid var(--line);border-radius:12px;padding:10px"><div class="muted" style="font-size:.78rem">'+t[0]+'</div><div style="font-weight:800;font-size:1.15rem'+(t[2]?';color:'+t[2]:'')+'">'+t[1]+'</div></div>'; }).join("")+'</div>'
+      +(total>0?'<div style="height:12px;background:var(--line);border-radius:7px;overflow:hidden;margin:0 0 4px"><div style="height:100%;width:'+Math.round(pagado/total*100)+'%;background:var(--good)"></div></div><div class="muted" style="font-size:.8rem;margin-bottom:12px">Cobrado el '+Math.round(pagado/total*100)+' % de lo vendido</div>':'');
     var meses=Object.keys(porMes).sort().reverse();
     var max=Math.max.apply(null, meses.map(function(k){ return porMes[k]; }).concat([1]));
     h+='<div class="muted" style="margin:4px 0">Por mes</div>'+(meses.length?meses.map(function(k){
       var et = k==="sin fecha" ? "Sin fecha" : MESES[parseInt(k.slice(5),10)-1]+" "+k.slice(0,4);
       return '<div style="display:flex;align-items:center;gap:8px;margin:3px 0"><span style="width:78px;font-size:.85rem">'+et+'</span><div style="flex:1;height:10px;background:var(--line);border-radius:6px;overflow:hidden"><div style="height:100%;width:'+Math.round(porMes[k]/max*100)+'%;background:var(--good)"></div></div><b style="width:110px;text-align:right">'+plata(porMes[k])+'</b></div>';
     }).join(""):'<p class="muted">Todavía no hay ventas anotadas.</p>');
-    h+='<div class="muted" style="margin:14px 0 4px">Por empresa (toca ✏️ para corregir)</div>'
-      +con.slice().sort(function(a,b){ return Number(b.venta_valor)-Number(a.venta_valor); }).map(function(x){
-        return '<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;border-bottom:1px solid var(--line);padding:7px 0">'
-          +'<span><b>'+esc(x.negocio||x.id_equipo)+'</b> <span class="muted">· '+esc(x.edicion||"PescaFácil")+(x.venta_fecha?' · '+new Date(x.venta_fecha+"T00:00:00").toLocaleDateString("es-CO"):'')+'</span>'+(x.venta_detalle?'<br><span style="font-size:.85rem">📦 '+esc(x.venta_detalle)+'</span>':'')+'</span>'
-          +'<span style="display:flex;gap:6px;align-items:center"><b>'+plata(x.venta_valor)+'</b><button type="button" class="b2" data-v="'+esc(x.id_equipo)+'">✏️</button></span></div>';
+    h+='<div class="muted" style="margin:14px 0 4px">Por empresa · primero las que deben (✏️ corregir · 💵 abono · 📋 abonos)</div>'
+      +con.slice().sort(function(a,b){ return (pendienteVenta(b)-pendienteVenta(a)) || (Number(b.venta_valor)-Number(a.venta_valor)); }).map(function(x){
+        var pg=pagadoVenta(x), pe=pendienteVenta(x), pct=Math.round(pg/Number(x.venta_valor)*100), nab=abonosVenta(x).length;
+        return '<div style="border-bottom:1px solid var(--line);padding:8px 0">'
+          +'<div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start">'
+          +'<span><b>'+esc(x.negocio||x.id_equipo)+'</b> <span class="muted">· '+esc(x.edicion||"PescaFácil")+(x.venta_fecha?' · '+fechaCo(x.venta_fecha):'')+'</span>'+(x.venta_detalle?'<br><span style="font-size:.85rem">📦 '+esc(x.venta_detalle)+'</span>':'')+'</span>'
+          +'<b style="white-space:nowrap">'+plata(x.venta_valor)+'</b></div>'
+          +'<div style="height:8px;background:var(--line);border-radius:5px;overflow:hidden;margin:6px 0 4px"><div style="height:100%;width:'+pct+'%;background:'+(pe>0?'var(--warn)':'var(--good)')+'"></div></div>'
+          +'<div style="display:flex;justify-content:space-between;gap:6px;align-items:center;flex-wrap:wrap">'
+          +'<span style="font-size:.85rem">'+(pe>0?'✅ Pagado '+plata(pg)+' · <b style="color:var(--bad)">⏳ Debe '+plata(pe)+'</b>':'<b style="color:var(--good)">✅ PAGÓ TODO</b>')+'</span>'
+          +'<span style="display:flex;gap:6px">'+(pe>0?'<button type="button" class="b2 ok" data-ab="'+esc(x.id_equipo)+'">💵 Abono</button>':'')
+          +(nab?'<button type="button" class="b2" data-ls="'+esc(x.id_equipo)+'">📋 '+nab+'</button>':'')
+          +'<button type="button" class="b2" data-v="'+esc(x.id_equipo)+'">✏️</button></span></div></div>';
       }).join("");
     if(sin.length) h+='<div class="muted" style="margin:14px 0 4px">Sin valor anotado ('+sin.length+')</div>'+sin.map(function(x){
         return '<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;padding:5px 0"><span>'+esc(x.negocio||x.id_equipo)+' <span class="muted">· '+esc(x.id_equipo)+'</span></span><button type="button" class="b2 ok" data-v="'+esc(x.id_equipo)+'">💰 Anotar</button></div>';
@@ -383,21 +395,66 @@
     el("vLista").innerHTML=h;
   }
   el("vLista").addEventListener("click", function(ev){
-    var b=ev.target.closest("button[data-v]"); if(!b) return;
-    var e=equipos.filter(function(x){ return x.id_equipo===b.getAttribute("data-v"); })[0]; if(e) editarVenta(e);
+    var b=ev.target.closest("button[data-v],button[data-ab],button[data-ls]"); if(!b) return;
+    var id=b.getAttribute("data-v")||b.getAttribute("data-ab")||b.getAttribute("data-ls");
+    var e=equipos.filter(function(x){ return x.id_equipo===id; })[0]; if(!e) return;
+    if(b.hasAttribute("data-ab")) return abonarVenta(e);
+    if(b.hasAttribute("data-ls")) return verAbonos(e);
+    editarVenta(e);
   });
+  // ----- Lo que ha pagado el cliente de la venta del sistema (abonos) -----
+  function abonosVenta(e){ return Array.isArray(e.venta_abonos) ? e.venta_abonos : []; }
+  function pagadoVenta(e){ return abonosVenta(e).reduce(function(s,x){ return s+Number(x.valor||0); },0); }
+  function pendienteVenta(e){ return Math.max(0, Number(e.venta_valor||0)-pagadoVenta(e)); }
+  function soloNum(s){ return Number(String(s==null?"":s).replace(/[^\d]/g,"")||0); }
+  function hoyIso(){ var d=new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+  function guardarAbonos(e, lista, msg){
+    return api({ accion:"equipo_datos", id_equipo:e.id_equipo, venta_abonos:lista }).then(function(){ say(msg); cargarEquipos(); }, function(err){ say("No se pudo: "+err.message); });
+  }
   function editarVenta(e){
-    var nom=e.negocio||e.id_equipo;
-    return cuadro({ titulo:"💰 Venta del sistema · "+nom, texto:"Solo lo ves tú en el panel: suma en 💼 Mis ventas.",
-      campos:[ { k:"valor", etiqueta:"¿En cuánto se le vendió? (pesos)", tipo:"number", valor:e.venta_valor?Math.round(e.venta_valor):"", placeholder:"Ej.: 1500000" },
-               { k:"detalle", etiqueta:"¿Qué incluye?", valor:e.venta_detalle||"", placeholder:"PC principal + celular + 2 cajas + impresora" },
-               { k:"fecha", etiqueta:"Fecha de la venta", tipo:"date", valor:e.venta_fecha||new Date().toISOString().slice(0,10) } ],
-      boton:"💾 Guardar",
-      validar:function(v){ return Number(String(v.valor).replace(/[^\d]/g,"")||0)<0 ? "Valor inválido" : ""; }
+    var nom=e.negocio||e.id_equipo, ab=abonosVenta(e);
+    var campos=[ { k:"valor", etiqueta:"¿En cuánto se le vendió? (pesos)", tipo:"number", valor:e.venta_valor?Math.round(e.venta_valor):"", placeholder:"Ej.: 1500000" },
+                 { k:"detalle", etiqueta:"¿Qué incluye?", valor:e.venta_detalle||"", placeholder:"PC principal + celular + 2 cajas + impresora" },
+                 { k:"fecha", etiqueta:"Fecha de la venta", tipo:"date", valor:e.venta_fecha||hoyIso() } ];
+    if(!ab.length) campos.push({ k:"inicial", etiqueta:"¿Cuánto pagó ya? (vacío = nada todavía)", tipo:"number", placeholder:"Ej.: 500000", ayuda:"Queda como el primer abono, con la fecha de la venta. Lo que falte sale como PENDIENTE en Mis ventas." });
+    return cuadro({ titulo:"💰 Venta del sistema · "+nom,
+      texto:"Solo lo ves tú en el panel: suma en 💼 Mis ventas."+(ab.length?"\nYa ha pagado "+plata(pagadoVenta(e))+" en "+ab.length+" abono"+(ab.length===1?"":"s")+" (se manejan con 💵 Abono y 📋 Abonos).":""),
+      campos:campos, boton:"💾 Guardar",
+      validar:function(v){ var n=soloNum(v.valor); if(v.inicial && soloNum(v.inicial)>n) return "Lo pagado no puede pasar del valor de la venta"; if(ab.length && n<pagadoVenta(e)) return "Ya ha pagado "+plata(pagadoVenta(e))+": el valor no puede ser menor"; return ""; }
     }).then(function(v){
       if(!v) return;
-      var num=Number(String(v.valor).replace(/[^\d]/g,"")||0);
-      return api({ accion:"equipo_datos", id_equipo:e.id_equipo, venta_valor:num, venta_detalle:v.detalle, venta_fecha:v.fecha||null }).then(function(){ say("💰 "+nom+": "+plata(num)+(v.detalle?" · "+v.detalle:"")); cargarEquipos(); }, function(err){ say("No se pudo: "+err.message); });
+      var num=soloNum(v.valor), ini=soloNum(v.inicial), datos={ accion:"equipo_datos", id_equipo:e.id_equipo, venta_valor:num, venta_detalle:v.detalle, venta_fecha:v.fecha||null };
+      if(!ab.length && ini>0) datos.venta_abonos=[{ fecha:v.fecha||hoyIso(), valor:ini, nota:"Pago inicial" }];
+      return api(datos).then(function(){ say("💰 "+nom+": "+plata(num)+(ini?" · pagó "+plata(ini):"")); cargarEquipos(); }, function(err){ say("No se pudo: "+err.message); });
+    });
+  }
+  function abonarVenta(e){
+    var nom=e.negocio||e.id_equipo, debe=pendienteVenta(e);
+    return cuadro({ titulo:"💵 Abono a la venta · "+nom,
+      texto:"Vendido por "+plata(e.venta_valor)+" · ha pagado "+plata(pagadoVenta(e))+" · debe "+plata(debe)+".",
+      campos:[ { k:"valor", etiqueta:"¿Cuánto pagó?", tipo:"number", valor:debe, ayuda:"De entrada sale todo lo que debe." },
+               { k:"fecha", etiqueta:"Fecha", tipo:"date", valor:hoyIso() },
+               { k:"nota", etiqueta:"Nota (opcional)", placeholder:"Nequi · cuota 2 de 3" } ],
+      boton:"💵 Registrar abono",
+      validar:function(v){ var n=soloNum(v.valor); return n<=0 ? "Escribe el valor" : n>debe ? "Debe "+plata(debe)+": el abono no puede pasar de eso" : ""; }
+    }).then(function(v){
+      if(!v) return;
+      var n=soloNum(v.valor), lista=abonosVenta(e).concat([{ fecha:v.fecha||hoyIso(), valor:n, nota:v.nota||"" }]);
+      return guardarAbonos(e, lista, "💵 "+nom+": abonó "+plata(n)+(debe-n>0?" · queda debiendo "+plata(debe-n):" · ✅ PAGÓ TODO"));
+    });
+  }
+  function verAbonos(e){
+    var nom=e.negocio||e.id_equipo, ab=abonosVenta(e);
+    var opciones=ab.map(function(x,i){ return { v:i, t:"🗑️ "+fechaCo(x.fecha)+" · "+plata(x.valor)+(x.nota?" · "+x.nota:"") }; });
+    return cuadro({ titulo:"📋 Abonos · "+nom,
+      texto:"Vendido por "+plata(e.venta_valor)+" · pagado "+plata(pagadoVenta(e))+" · debe "+plata(pendienteVenta(e))+".\nToca un abono para borrarlo (si se anotó mal).",
+      campos: ab.length ? [{ k:"lista", etiqueta:ab.length+" abono"+(ab.length===1?"":"s"), tipo:"botones", opciones:opciones }] : [],
+      boton:"Listo",
+      alAbrir:function(campo){ var ch=campo("lista"); if(!ch) return; ch.style.flexDirection="column"; ch.style.alignItems="stretch";
+        ch.addEventListener("click", function(ev){ var bb=ev.target.closest("button[data-v]"); if(!bb) return;
+          var i=parseInt(bb.getAttribute("data-v"),10), x=ab[i]; el("cCancelar").click();
+          setTimeout(function(){ confirmar("🗑️ Borrar abono", "¿Borrar el abono del "+fechaCo(x.fecha)+" por "+plata(x.valor)+"? Lo pendiente vuelve a subir.", "🗑️ Borrar", true)
+            .then(function(si){ if(si) guardarAbonos(e, ab.filter(function(_,k){ return k!==i; }), "🗑️ Abono borrado"); }); }, 80); }); }
     });
   }
 
@@ -549,7 +606,9 @@
       datos.push("⏱️ Sin internet: "+(plazo>0 ? "máx. "+plazo+" días" : "sin límite"));
       datos.push(e.varios_equipos ? '<b style="color:var(--good)">🖥️ Varios equipos: habilitado</b>' : "🖥️ Varios equipos: no");
       var venta = Number(e.venta_valor)>0 || e.venta_detalle
-        ? '<div class="det" style="margin-top:6px">💰 <b>Vendido por '+plata(e.venta_valor)+'</b>'+(e.venta_fecha?' <span class="muted">el '+new Date(e.venta_fecha+"T00:00:00").toLocaleDateString("es-CO")+'</span>':'')+(e.venta_detalle?'<br>📦 '+esc(e.venta_detalle):'')+'</div>'
+        ? '<div class="det" style="margin-top:6px">💰 <b>Vendido por '+plata(e.venta_valor)+'</b>'+(e.venta_fecha?' <span class="muted">el '+new Date(e.venta_fecha+"T00:00:00").toLocaleDateString("es-CO")+'</span>':'')
+          +' · '+(pendienteVenta(e)>0?'pagado '+plata(pagadoVenta(e))+' · <b style="color:var(--bad)">debe '+plata(pendienteVenta(e))+'</b>':'<b style="color:var(--good)">✅ pagó todo</b>')
+          +(e.venta_detalle?'<br>📦 '+esc(e.venta_detalle):'')+'</div>'
         : '<div class="det muted" style="margin-top:6px">💰 Sin valor de venta anotado</div>';
       var msg="";
       if(e.licencia_nueva && String(e.licencia_nueva).slice(0,10)!==String(e.licencia_vence||"").slice(0,10))
@@ -593,6 +652,7 @@
         +(e.estado!=="activo"?'<button type="button" class="b2 ok" data-a="reactivar">✅ Reactivar</button>':'')
         +'<button type="button" class="b2 ok" data-a="renovar">🔑 Licencia: renovar o corregir fecha</button>'
         +'<button type="button" class="b2'+(estadoPago(e)==="pagado"?'':' ok')+'" data-a="pago">💵 Estado de pago</button>'
+        +(Number(e.venta_valor)>0 && pendienteVenta(e)>0 ? '<button type="button" class="b2 ok" data-a="venta_abono">💵 Abono a la venta</button>' : '')
         +'<button type="button" class="b2" data-a="pruebas">'+(esPrueba(e)?'🛠️ Ya no es de pruebas':'🛠️ Es equipo de pruebas')+'</button>'
         +'<button type="button" class="b2" data-a="venta">💰 Venta del sistema</button>'
         +(e.tablero_token?'<button type="button" class="b2" data-a="token">📋 Copiar token</button>':'')
@@ -639,6 +699,7 @@
         .then(function(v){ if(!v) return; return api({ accion:"equipo_mensaje", id_equipo:e.id_equipo, mensaje:v.m.trim() }).then(function(){ say("✉️ Mensaje enviado a "+nom); cargarEquipos(); }, function(err){ say("No se pudo: "+err.message); }); });
     }
     if(a==="venta") return editarVenta(e);
+    if(a==="venta_abono") return abonarVenta(e);
     if(a==="pruebas"){
       var on=!esPrueba(e);
       return confirmar(on ? "🛠️ Equipo de pruebas · "+nom : "🛠️ Volver a contarlo · "+nom,
