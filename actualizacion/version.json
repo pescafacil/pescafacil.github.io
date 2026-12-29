@@ -1,11 +1,11 @@
 {
-    "version":  "1.4.99",
-    "url":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.99/PescaFacil-Actualizacion-1.4.99.exe",
-    "sha256":  "bd8823f820a32fc64e9ed9ec9be0d1d5a430754ddd4fc090a42b222b704aa388",
-    "url_carni":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.99/CarniFacil-Actualizacion-1.4.99.exe",
-    "sha256_carni":  "78ca4c0c9f9224894a00b5e60bf6aea61e9583d3070c373fc20618651c5883e5",
-    "url_pollo":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.99/PolloFacil-Actualizacion-1.4.99.exe",
-    "sha256_pollo":  "156f4444032ea8fb0fa925952dedcfa8528f77a4b70ea84a34ae52b032684b97",
-    "notas":  "Equipos del local: IP, cajero, ventas de cada caja (contado, fiado, electrónica, formas de pago, abonos y anuladas) y sus pedidos para aprobar, también desde el celular del dueño. Varios equipos se habilita desde soporte. La licencia se renueva sola cuando soporte la renueva. El respaldo ahora lleva el logo y los cálculos de Venta diaria.",
+    "version":  "1.5.0",
+    "url":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.5.0/PescaFacil-Actualizacion-1.5.0.exe",
+    "sha256":  "2deecad5b7118ea1030eaf7bb8f0c417e2e153233da932f71b0eba0788594245",
+    "url_carni":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.5.0/CarniFacil-Actualizacion-1.5.0.exe",
+    "sha256_carni":  "83211a540530b64836958489dc0334d53933c301b80bf21ccd4e98b104efcd0b",
+    "url_pollo":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.5.0/PolloFacil-Actualizacion-1.5.0.exe",
+    "sha256_pollo":  "06d9fb8e8a0dd65a60d8cff01ce65693a9e0ded6cf23f5032fa3025474256710",
+    "notas":  "- La fecha de la licencia la puede corregir soporte desde el panel (tambien a una mas corta).\n- El reporte a soporte incluye las cajas y mostradores conectados al equipo principal.",
     "fecha":  "2026-12-29"
 }
