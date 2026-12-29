@@ -1,11 +1,11 @@
 {
-    "version":  "1.4.98",
-    "url":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.98/PescaFacil-Actualizacion-1.4.98.exe",
-    "sha256":  "e7decb155a9ebd3bf2d5f3bdf03141dee23604b2d56aa1a95f37acb53027ccb5",
-    "url_carni":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.98/CarniFacil-Actualizacion-1.4.98.exe",
-    "sha256_carni":  "78418232fd976b648fd7a7df58b551bef4e41ef4b6843dee4639a08feff5cb31",
-    "url_pollo":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.98/PolloFacil-Actualizacion-1.4.98.exe",
-    "sha256_pollo":  "ece63743cb5c0a3d339dad42af966a8bd328d7bbb06cb9f970a8be2a51f30f13",
-    "notas":  "La copia de seguridad sube a la nube una vez al día a las 8 de la mañana (si el equipo está apagado a esa hora, apenas se abra) y en la nube queda solo la más nueva: la anterior se borra sola.",
+    "version":  "1.4.99",
+    "url":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.99/PescaFacil-Actualizacion-1.4.99.exe",
+    "sha256":  "bd8823f820a32fc64e9ed9ec9be0d1d5a430754ddd4fc090a42b222b704aa388",
+    "url_carni":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.99/CarniFacil-Actualizacion-1.4.99.exe",
+    "sha256_carni":  "78ca4c0c9f9224894a00b5e60bf6aea61e9583d3070c373fc20618651c5883e5",
+    "url_pollo":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.99/PolloFacil-Actualizacion-1.4.99.exe",
+    "sha256_pollo":  "156f4444032ea8fb0fa925952dedcfa8528f77a4b70ea84a34ae52b032684b97",
+    "notas":  "Equipos del local: IP, cajero, ventas de cada caja (contado, fiado, electrónica, formas de pago, abonos y anuladas) y sus pedidos para aprobar, también desde el celular del dueño. Varios equipos se habilita desde soporte. La licencia se renueva sola cuando soporte la renueva. El respaldo ahora lleva el logo y los cálculos de Venta diaria.",
     "fecha":  "2026-12-29"
 }
