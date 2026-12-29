@@ -412,13 +412,22 @@
   // 29/12/2026: un equipo de PRUEBAS (el del desarrollador, demos…) no cuenta en ningún total ni se junta con una empresa real.
   function esPrueba(e){ return e.es_prueba===true; }
   function reales(){ return equipos.filter(function(x){ return !esPrueba(x); }); }
-  // Vendido este mes contando cada base una sola vez: dos equipos de la misma empresa que reportan la MISMA historia
-  // (misma cantidad de ventas y mismo total: la misma base, p. ej. el PC viejo y el nuevo) suman una vez.
+  // Vendido este mes contando cada base una sola vez: dos equipos de la misma empresa con CASI la misma historia
+  // (ventas desde que lo usan a menos del 5 % y clientes a menos de 5: la misma base copiada en dos PC, p. ej. PATO PEZ)
+  // cuentan una vez, la del que se conectó más reciente. Dos sucursales con bases distintas sí se suman.
+  function mismaBase(a,b){
+    var x=a.stats||{}, y=b.stats||{}, na=Number(x.ventas_total_n||0), nb=Number(y.ventas_total_n||0);
+    if(!na||!nb) return false;
+    return Math.abs(na-nb)/Math.max(na,nb) <= 0.05 && Math.abs(Number(x.clientes||0)-Number(y.clientes||0)) <= 5;
+  }
   function vendidoMes(lista){
-    var vistos={}, s=0;
-    lista.forEach(function(e){ var st=e.stats||{}; if(st.ventas_mes_total==null) return;
-      var k=claveEmpresa(e)+"|"+(st.ventas_total_n||0)+"|"+(st.ventas_total_total||0);
-      if(vistos[k]) return; vistos[k]=1; s+=Number(st.ventas_mes_total||0); });
+    var cont=[], s=0;
+    lista.filter(function(e){ return (e.stats||{}).ventas_mes_total!=null; })
+      .sort(function(a,b){ return new Date(b.ultima_conexion)-new Date(a.ultima_conexion); })
+      .forEach(function(e){
+        if(cont.some(function(c){ return claveEmpresa(c)===claveEmpresa(e) && mismaBase(c,e); })) return;
+        cont.push(e); s+=Number(e.stats.ventas_mes_total||0);
+      });
     return s;
   }
   function claveEmpresa(e){
