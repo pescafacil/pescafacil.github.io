@@ -1339,6 +1339,9 @@
       else if(sol.tipo==="devolucion" && idCliPend(cat, d)){ var v=subtotalVenta(d.kilos, d.precio, d.tipo_precio); add(idCliPend(cat, d), -v, { tipo:"devolucion", fecha:sol.creado, valor:v, d:d, sol:sol }); }
       else if(sol.tipo==="prestamo_plata" && idCliPend(cat, d)) add(idCliPend(cat, d), Number(d.monto||0), { tipo:"prestamo", fecha:sol.creado, valor:Number(d.monto||0), d:d, sol:sol });
       else if(sol.tipo==="cruce" && idCliPend(cat, d)) add(idCliPend(cat, d), -Number(d.monto||0)-(d.resto_lado==="cliente" ? Number(d.resto||0) : 0), null);
+      else if(sol.tipo==="editar_abono" && Number(d.cliente_nuevo_id) && Number(d.cliente_nuevo_id)!==Number(d.cliente_id) && d.monto_antes!=null){
+        add(d.cliente_id, Number(d.monto_antes), null); add(d.cliente_nuevo_id, -Number(d.monto||0), null);   // otro cliente: al de antes le vuelve, al nuevo le baja
+      }
       else if(sol.tipo==="editar_abono" && Number(d.cliente_id) && d.monto_antes!=null) add(d.cliente_id, -(Number(d.monto||0)-Number(d.monto_antes)), null);
       else if(sol.tipo==="anular_abono" && Number(d.cliente_id) && d.monto_antes!=null) add(d.cliente_id, Number(d.monto_antes), null);
       else if((sol.tipo==="corregir_venta" || sol.tipo==="anular_venta") && d.total_antes!=null){
@@ -1433,7 +1436,9 @@
           if(!es) return;
           r.pend=true;
           if(sol.tipo==="anular_abono"){ r.estado="Anulada"; r.pendAnular=true; }
-          else { r.valor=Number(d.monto||r.valor); r.abCorr=true; }
+          else { r.valor=Number(d.monto||r.valor); r.abCorr=true;
+            if(d.caja) r.pago=textoCajaAbono(d.caja);
+            if(Number(d.cliente_nuevo_id)) r.cliente=(porId(cat.cliente, d.cliente_nuevo_id)||{}).nombre||r.cliente; }
         });
         return;
       }
@@ -3400,6 +3405,8 @@
   // 1.4.52 (pedido del dueño): CORREGIR o ANULAR un abono desde el celular, ya registrado (abonoId) o todavía en
   // camino (solId = el abono que se mandó y el PC aún no tiene). El PC corrige ESE mismo abono: la cartera por la
   // diferencia, su entrada de caja y el cierre de caja de ese día.
+  // "Nequi", "MIXTO|Nequi=50000|Efectivo=*" → "Nequi" / "Nequi + Efectivo" (como el PAGO de Transacciones)
+  function textoCajaAbono(c){ c=String(c||""); return c.indexOf("MIXTO|")===0 ? c.split("|").slice(1).map(function(x){ return nombreCaja(x.split("=")[0]); }).join(" + ") : nombreCaja(c); }
   function abrirEditarAbono(r, abonoId, solId){
     if(!esDueno()){ say("Solo la cuenta del dueño puede corregir abonos."); return; }
     var o=abrirHoja("Corregir abono");
@@ -3413,6 +3420,16 @@
         +'<div class="ct-saldo"><span>Abono del '+esc(fechaCorta(fecha))+' · '+esc(r.pago||"")+(solId?' · ⏳ sin sincronizar':'')+'</span><b>'+money(montoAntes)+'</b></div></div>'
         +'<label class="hoja-lab" for="eMonto">Valor correcto</label>'+montoHTML("eMonto")
         +(puedeFecha() ? '<label class="hoja-lab" for="eFecha">Fecha del abono</label><input id="eFecha" class="hoja-in" type="date" value="'+esc(fecha)+'" min="'+fechaMinima()+'" max="'+isoToday()+'">' : '')
+        // 29/12/2026 (pedido del dueño): también OTRO CLIENTE y OTRA FORMA DE PAGO (con un PC que ya lo sabe hacer)
+        +(ABONO_TODO ? '<label class="hoja-lab" for="eCliA">Cliente</label>'
+          +'<input id="eCliA" class="hoja-in" list="dlCliEA" autocomplete="off" value="'+esc(r.cliente||"")+'"><datalist id="dlCliEA">'+opcionesCliente(cat.cliente||[])+'</datalist>'
+          +'<div id="eCliInfoA" class="queda"></div>'
+          +'<label class="hoja-lab">Forma de pago</label>'
+          +'<div class="segm" id="eCajasA">'+CAJAS.map(function(c){ return '<button type="button" data-c="'+c[0]+'">'+c[1]+' '+(c[0]==="Transferencia"?"Transf.":c[0])+'</button>'; }).join("")
+          +'<button type="button" data-c="MIXTO">🔀 Mixto</button></div>'
+          +'<div id="eMixBoxA" hidden>'+CAJAS.filter(function(c){ return c[0]!=="Efectivo"; }).map(function(c){
+              return '<div style="display:flex;gap:8px;align-items:center;margin:4px 0"><span style="flex:1">'+c[1]+' '+c[2]+'</span><input class="eMixA hoja-in" data-c="'+c[0]+'" type="text" inputmode="numeric" autocomplete="off" placeholder="$0" style="width:140px;text-align:right"></div>'; }).join("")+'</div>'
+          +'<div class="queda" id="eCajaTxtA">Sin tocar: sigue en '+esc(r.pago||"la misma caja")+'.</div>' : '')
         +'<div id="eQueda" class="queda"></div>'
         +'<button class="hoja-ok" id="eGuardar">💾 Guardar corrección</button>'
         +'<button class="hoja-sec e-anular" id="eAnular">🚫 Anular este abono</button>'
@@ -3422,16 +3439,53 @@
       function verQueda(){ var m=leerPlata(el("eMonto").value), d=m-montoAntes;
         el("eQueda").textContent = !(m>0) ? "" : Math.round(d)===0 ? "Mismo valor que antes." : "Antes "+money(montoAntes)+" → ahora "+money(m)+": lo que debe le "+(d>0?"baja ":"sube ")+money(Math.abs(d))+"."; }
       conectarMonto("eMonto", verQueda); verQueda();
+      var cajaA="", cliNuevo=null;   // "" = la misma caja · null = el mismo cliente
+      if(ABONO_TODO){
+        el("eCliA").addEventListener("change", function(){
+          var c=buscarPorNombre(cat.cliente||[], this.value.trim());
+          cliNuevo = c && Number(c.id)>0 && Number(c.id)!==Number(cliId) ? c : null;
+          el("eCliInfoA").textContent = cliNuevo ? "A "+(r.cliente||"el cliente de antes")+" le vuelve a subir lo que debe y a "+cliNuevo.nombre+" le baja." :
+            this.value.trim() && !c ? "⚠️ Ese cliente no está en la lista del celular: escoge uno de la lista." : "";
+        });
+        function mixDigA(){ var s=0; Array.prototype.forEach.call(document.querySelectorAll(".eMixA"), function(i){ s+=Math.round(leerPlata(i.value)||0); }); return s; }
+        function pintarCajaA(){
+          var m=leerPlata(el("eMonto").value)||0, ef=m-mixDigA();
+          el("eCajaTxtA").textContent = !cajaA ? "Sin tocar: sigue en "+(r.pago||"la misma caja")+"." :
+            cajaA!=="MIXTO" ? "La plata pasa a "+nombreCaja(cajaA)+" en el cierre de ese día." :
+            ef<0 ? "⚠️ Se pasa por "+money(-ef)+" del abono." : mixDigA()===0 ? "Escribe lo que entró por Nequi, transferencia o Daviplata; lo demás es efectivo." : "💵 Efectivo: "+money(ef)+" · ✓ cuadra con el abono.";
+        }
+        Array.prototype.forEach.call(el("eCajasA").querySelectorAll("button"), function(b){
+          b.onclick=function(){ cajaA = cajaA===b.dataset.c ? "" : b.dataset.c;   // tocarla otra vez = sin tocar
+            Array.prototype.forEach.call(el("eCajasA").querySelectorAll("button"), function(x){ x.classList.toggle("on", x.dataset.c===cajaA); });
+            el("eMixBoxA").hidden = cajaA!=="MIXTO"; pintarCajaA(); };
+        });
+        Array.prototype.forEach.call(document.querySelectorAll(".eMixA"), function(i){ i.addEventListener("input", function(){ var v=Math.round(leerPlata(i.value)||0); i.value = v>0 ? v.toLocaleString("es-CO") : ""; pintarCajaA(); }); });
+        conectarMonto("eMonto", pintarCajaA);
+      }
+      function cajaFinalA(m){
+        if(cajaA!=="MIXTO") return cajaA;
+        var dig=0, p=["MIXTO"];
+        Array.prototype.forEach.call(document.querySelectorAll(".eMixA"), function(i){ var v=Math.round(leerPlata(i.value)||0); if(v>0){ dig+=v; p.push(i.getAttribute("data-c")+"="+v); } });
+        if(dig<=0){ say("Para un pago mixto escribe lo que entró por Nequi, transferencia o Daviplata."); return null; }
+        if(dig>m){ say("El pago mixto se pasa del valor del abono."); return null; }
+        if(m-dig>0) p.push("Efectivo=*");
+        return p.length>2 ? p.join("|") : p[1].split("=")[0];
+      }
       function datos(extra){ var x={ cliente_id:Number(cliId)||0, monto_antes:montoAntes }; if(solId) x.sobre_pendiente=solId; else x.abono_id=abonoId; Object.keys(extra).forEach(function(k){ x[k]=extra[k]; }); return x; }
       function listo(){ if(state.section==="trans") loadTrans(); }
       el("eGuardar").onclick=function(){
         var m=leerPlata(el("eMonto").value), f=el("eFecha") ? (el("eFecha").value||fecha) : fecha;
         if(!(m>0)){ say("Escribe el valor del abono."); return; }
-        if(Math.round(m)===Math.round(montoAntes) && f===fecha){ say("No cambiaste nada."); return; }
-        var resumen="Corregir abono de "+r.cliente+": "+money(montoAntes)+" → "+money(m)+(f!==fecha?" · fecha "+fechaCorta(f):"");
+        if(ABONO_TODO && el("eCliA").value.trim() && !buscarPorNombre(cat.cliente||[], el("eCliA").value.trim())){ say("Escoge el cliente de la lista."); return; }
+        var cj=cajaFinalA(m); if(cj===null) return;
+        if(Math.round(m)===Math.round(montoAntes) && f===fecha && !cj && !cliNuevo){ say("No cambiaste nada."); return; }
+        var extra={ monto:m, fecha:f }; if(cj) extra.caja=cj; if(cliNuevo) extra.cliente_nuevo_id=Number(cliNuevo.id);
+        var resumen="Corregir abono de "+r.cliente+": "+money(montoAntes)+" → "+money(m)+(f!==fecha?" · fecha "+fechaCorta(f):"")
+          +(cj?" · "+textoCajaAbono(cj):"")+(cliNuevo?" · ahora de "+cliNuevo.nombre:"");
         var btn=this; btn.disabled=true; btn.textContent="Enviando…";
-        enviarSolicitud("editar_abono", resumen, datos({ monto:m, fecha:f })).then(function(){
-          hojaHecha(o, "Corrección enviada", money(m), [esc(r.cliente||"")+" · antes "+money(montoAntes), "Fecha: "+esc(fechaCorta(f))], null, null); listo();
+        enviarSolicitud("editar_abono", resumen, datos(extra)).then(function(){
+          hojaHecha(o, "Corrección enviada", money(m), [esc(cliNuevo ? cliNuevo.nombre : r.cliente||"")+" · antes "+money(montoAntes)+(cliNuevo?" de "+esc(r.cliente||""):""),
+            "Fecha: "+esc(fechaCorta(f)), "Pago: "+esc(cj ? textoCajaAbono(cj) : r.pago||"igual")], null, null); listo();
         }, function(e){ btn.disabled=false; btn.textContent="💾 Guardar corrección"; say(e.message); });
       };
       el("eAnular").onclick=function(){
@@ -4020,7 +4074,7 @@
       PRECIO_SOLO_ARROBA=!!cfgF.precio_solo_arroba; PRECIO_EN_PESOS=!!cfgF.precio_en_pesos;
       FECHA_MODO=cfgF.fecha_modo||""; FECHA_DIAS=Number(cfgF.fecha_dias)||0;
       PRESTAMO_UNIDAD=!!cfgF.prestamo_unidad; NUEVOS_NOMBRE=!!cfgF.nuevos_nombre;   // 12/12/2026: un PC viejo no entiende la unidad del préstamo
-      ACC_1486=!!cfgF.acciones_1486; ACC_1488=!!cfgF.acciones_1488; ACC_1492=!!cfgF.acciones_1492; PEND_SIN_CLI=!!cfgF.pend_sin_cliente;   // 1.4.88: cuentas por pagar y categorías desde el celular   // 1.4.86: un PC viejo dejaría en Error las acciones nuevas
+      ACC_1486=!!cfgF.acciones_1486; ACC_1488=!!cfgF.acciones_1488; ACC_1492=!!cfgF.acciones_1492; ABONO_TODO=!!cfgF.abono_edita_todo; PEND_SIN_CLI=!!cfgF.pend_sin_cliente;   // 1.4.88: cuentas por pagar y categorías desde el celular   // 1.4.86: un PC viejo dejaría en Error las acciones nuevas
       TITULO_VENTA=cfgF.titulo_venta||"FACTURA DE VENTA";   // 1.4.49: un PC viejo no lo manda
       // 1.4.53: facturación electrónica DIAN del negocio (un PC viejo no la manda: sin selector de documento).
       FE_ACTIVA=!!cfgF.fe_activa; FE_POS=cfgF.fe_pos!==false; FE_SIN=!!cfgF.fe_sin; FE_DOC_CLIENTE=cfgF.fe_doc_cliente!==false; FE_EMISOR=cfgF.fe_emisor||"";
@@ -8486,6 +8540,7 @@
   // Un PC anterior no avisa "acciones_1492": entonces no se ofrece (quedaría en Error).
   var PEND_SIN_CLI=false;   // 1.4.93: factura pendiente sin cliente
   var ACC_1492=false;
+  var ABONO_TODO=false;   // 29/12/2026: el PC sabe corregir un abono con otra caja u otro cliente
   function requiere1492(fn){
     cargarCatalogo().then(function(){ if(ACC_1492) fn(); else say("Para esto el computador necesita la versión 1.4.92 (actualízalo y sincroniza)."); });
   }
