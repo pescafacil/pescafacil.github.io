@@ -354,6 +354,7 @@
       var pill = e.estado==="suspendido" ? '<span class="pill bad">⛔ SUSPENDIDO</span>' : e.estado==="aviso" ? '<span class="pill warn">⚠️ AVISO DE PAGO</span>' : '<span class="pill good">✅ Activo</span>';
       var con = '<span class="pill '+(sinConectar(e)?'warn':'good')+'">Abrió '+hace(e.ultima_conexion)+'</span>';
       var d=diasA(e.licencia_vence);
+      var diasPill = !e.licencia_vence ? '' : '<span class="pill '+(d<0?'bad':d<=15?'warn':'good')+'">⏳ '+(d<0?'Vencida hace '+(-d)+' d':d===0?'Vence HOY':d+(d===1?' día':' días'))+'</span>';
       var vence = e.licencia_vence ? (d<0 ? '<b style="color:var(--bad)">Licencia VENCIDA hace '+(-d)+' días</b>' : d<=15 ? '<b style="color:var(--warn)">Licencia vence en '+d+' días</b>' : 'Licencia hasta '+new Date(e.licencia_vence+"T00:00:00").toLocaleDateString("es-CO")) : 'Licencia sin fecha';
       var datos=[];
       if(e.nit) datos.push("NIT "+esc(e.nit));
@@ -362,7 +363,10 @@
       if(e.tablero) datos.push("📱 Tablero: "+esc(e.tablero));
       var plazo = e.dias_sin_conexion==null ? 15 : e.dias_sin_conexion;
       datos.push("⏱️ Sin internet: "+(plazo>0 ? "máx. "+plazo+" días" : "sin límite"));
+      datos.push(e.varios_equipos ? '<b style="color:var(--good)">🖥️ Varios equipos: habilitado</b>' : "🖥️ Varios equipos: no");
       var msg="";
+      if(e.licencia_nueva && (!e.licencia_vence || e.licencia_nueva > e.licencia_vence))
+        msg+='<div class="msg">🔑 <b>Renovación en camino</b> hasta '+new Date(e.licencia_nueva+"T00:00:00").toLocaleDateString("es-CO")+' · código <b>'+esc(e.licencia_codigo||"")+'</b>. Le llega al abrir el programa (o en máx. 6 horas).</div>';
       if((e.datos_pendientes_id||0) > (e.datos_aplicado_id||0))
         msg+='<div class="msg">⏳ <b>Datos en camino:</b> le llegan a su programa la próxima vez que lo abra (o en máximo 6 horas).</div>';
       if(e.mensaje){
@@ -389,7 +393,7 @@
         +(e.logo?'<a href="data:image/'+(e.logo.indexOf("/9j/")===0?"jpeg":"png")+';base64,'+e.logo+'" download="logo-'+esc(String(e.negocio||e.id_equipo).replace(/[^\w\- ]+/g,"").trim()||"empresa")+(e.logo.indexOf("/9j/")===0?".jpg":".png")+'" title="Descargar el logo"><img src="data:image/'+(e.logo.indexOf("/9j/")===0?"jpeg":"png")+';base64,'+e.logo+'" alt="" style="height:46px;max-width:110px;object-fit:contain;border-radius:8px;background:#fff;border:1px solid var(--line);padding:2px"></a>':'')
         +'<div><div class="nom">'+esc(e.negocio||"(sin nombre)")+'</div>'
         +'<div class="muted">ID '+esc(e.id_equipo)+' · '+esc(e.edicion||"PescaFácil")+' '+esc(e.version||"")+'</div></div></div>'
-        +'<div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">'+pill+con+'</div></div>'
+        +'<div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">'+pill+con+diasPill+'</div></div>'
         +'<div class="det">'+vence+(datos.length?'<br>'+datos.join(" · "):'')+(e.nota?'<br>📝 '+esc(e.nota):'')+'</div>'
         +reporte
         +msg
@@ -397,8 +401,11 @@
         +(e.estado!=="aviso"?'<button type="button" class="b2 av" data-a="aviso">⚠️ Aviso de pago</button>':'')
         +(e.estado!=="suspendido"?'<button type="button" class="b2 peligro" data-a="suspender">⛔ Suspender</button>':'')
         +(e.estado!=="activo"?'<button type="button" class="b2 ok" data-a="reactivar">✅ Reactivar</button>':'')
+        +'<button type="button" class="b2 ok" data-a="renovar">🔑 Renovar licencia</button>'
+        +(e.tablero_token?'<button type="button" class="b2" data-a="token">📋 Copiar token</button>':'')
         +'<button type="button" class="b2" data-a="mensaje">✉️ Mensaje</button>'
         +'<button type="button" class="b2" data-a="plazo">⏱️ Plazo sin internet</button>'
+        +'<button type="button" class="b2'+(e.varios_equipos?'':' ok')+'" data-a="varios">🖥️ '+(e.varios_equipos?'Quitar varios equipos':'Habilitar varios equipos')+'</button>'
         +'<button type="button" class="b2" data-a="datos">✏️ Editar datos</button>'
         +(e.errores_total?'<button type="button" class="b2" data-a="errores">🐞 Ver errores</button>':'')
         +(e.respaldos_n?'<button type="button" class="b2" data-a="copias">☁️ Copias en la nube</button>':'')
@@ -436,6 +443,28 @@
       var t=window.prompt("Mensaje para "+nom+"\nLo ve UNA vez al abrir el programa y marca \"Entendido\":", "");
       if(!t || !t.trim()) return;
       return api({ accion:"equipo_mensaje", id_equipo:e.id_equipo, mensaje:t.trim() }).then(function(){ say("✉️ Mensaje enviado a "+nom); cargarEquipos(); }, function(err){ say("No se pudo: "+err.message); });
+    }
+    if(a==="token") return copiar(e.tablero_token, "Token del tablero de "+nom+" copiado");
+    if(a==="renovar"){
+      var base = e.licencia_vence && diasA(e.licencia_vence)>0 ? new Date(e.licencia_vence+"T00:00:00") : new Date();
+      function masMeses(m){ var x=new Date(base); x.setMonth(x.getMonth()+m); return x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0"); }
+      var rr=window.prompt("RENOVAR LA LICENCIA de "+nom+"\n"+(e.licencia_vence?"Hoy vence el "+new Date(e.licencia_vence+"T00:00:00").toLocaleDateString("es-CO")+(diasA(e.licencia_vence)<0?" (VENCIDA)":"")+".\n":"")
+        +"\nEscribe cuántos MESES sumar (1, 3, 6, 12) o la fecha exacta AAAA-MM-DD:", "1");
+      if(rr===null) return; rr=rr.trim();
+      var fecha = /^\d{1,2}$/.test(rr) ? masMeses(parseInt(rr,10)) : rr;
+      if(!/^\d{4}-\d{2}-\d{2}$/.test(fecha)){ say("Escribe un número de meses o una fecha AAAA-MM-DD"); return; }
+      if(!window.confirm("¿Renovar "+nom+" hasta el "+new Date(fecha+"T00:00:00").toLocaleDateString("es-CO")+"?\n\nLe llega solo a su programa al abrirlo (o en máx. 6 horas). Si no tiene internet, te muestro el código para dictárselo.")) return;
+      return api({ accion:"equipo_renovar", id_equipo:e.id_equipo, fecha:fecha }).then(function(d){
+        copiar(d.codigo, "🔑 "+nom+" renovado hasta "+new Date(fecha+"T00:00:00").toLocaleDateString("es-CO")+" · código "+d.codigo+" (copiado)");
+        cargarEquipos();
+      }, function(err){ say("No se pudo: "+err.message); });
+    }
+    if(a==="varios"){
+      var on=!e.varios_equipos;
+      if(!window.confirm((on?"¿HABILITAR":"¿QUITAR")+" VARIOS EQUIPOS EN EL LOCAL a "+nom+"?\n\n"+(on
+        ? "Podrá configurar este equipo como PRINCIPAL o como caja/mostrador (venta táctil por la red del local). Cada caja que se conecte es otro equipo: habilítalo también en el suyo."
+        : "Su programa deja de atender cajas y de conectarse como mostrador (al abrir, o en máx. 6 horas). No se borra nada.")+"")) return;
+      return api({ accion:"equipo_datos", id_equipo:e.id_equipo, varios_equipos:on }).then(function(){ say("🖥️ "+nom+": varios equipos "+(on?"habilitado":"quitado")+". Le llega al abrir o en máx. 6 horas."); cargarEquipos(); }, function(err){ say("No se pudo: "+err.message); });
     }
     if(a==="plazo"){
       var actual = e.dias_sin_conexion==null ? 15 : e.dias_sin_conexion;
@@ -530,8 +559,18 @@
         +'<div class="top"><div><div class="nom">'+esc(n.nombre)+'</div><div class="muted">Creado '+new Date(n.creado).toLocaleDateString("es-CO")+'</div></div>'
         +'<div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">'+sync+(n.activo?'':'<span class="pill bad">Pausado</span>')+(n.grupo?'<span class="pill good">🏢 '+esc(n.grupo)+'</span>':'')+'</div></div>'
         +'<div class="fila" style="margin-top:10px"><div class="token">'+esc(n.token)+'</div><button type="button" class="b2" data-a="copiar">Copiar token</button></div>'
+        +'<div class="muted" style="margin-top:10px">📧 Correos vinculados ('+n.duenos.length+')</div>'
         +'<ul class="duenos">'+(n.duenos.length?n.duenos.map(function(d){
-            return '<li><span>👤 '+esc(d.email)+' <span class="muted">· entró '+hace(d.ultimo_ingreso)+'</span></span><button type="button" class="b2" data-a="clave" data-u="'+d.user_id+'" data-e="'+esc(d.email)+'">Nueva clave</button></li>';
+            var esDueno = !d.permisos || d.rol==="dueno" && !d.creado_por;
+            var quien = esDueno ? '👑 Dueño' : '📱 Acceso'+(d.nombre?': '+esc(d.nombre):'');
+            var clave = d.clave_puesta
+              ? '<span class="clave" data-u="'+d.user_id+'">🔒 ••••••</span> <span class="muted">· puesta '+hace(d.clave_puesta)+'</span>'
+              : '<span class="muted">🔒 Clave no guardada (no se puso desde aquí)</span>';
+            return '<li style="flex-wrap:wrap;gap:6px"><span style="flex:1;min-width:220px">'+quien+' · <b>'+esc(d.email)+'</b> <span class="muted">· entró '+hace(d.ultimo_ingreso)+'</span><br>'+clave+'</span>'
+              +'<span style="display:flex;gap:6px;flex-wrap:wrap">'
+              +(d.clave_puesta?'<button type="button" class="b2" data-a="verclave" data-u="'+d.user_id+'">👁️ Ver</button>':'')
+              +'<button type="button" class="b2" data-a="bienvenida" data-u="'+d.user_id+'" data-e="'+esc(d.email)+'" data-g="'+(d.clave_puesta?1:0)+'">📨 Bienvenida</button>'
+              +'<button type="button" class="b2" data-a="clave" data-u="'+d.user_id+'" data-e="'+esc(d.email)+'">Nueva clave</button></span></li>';
           }).join(""):'<li class="muted">Sin correo vinculado</li>')+'</ul>'
         +'<div class="acciones"><button type="button" class="b2" data-a="vincular">+ Otro correo</button><button type="button" class="b2" data-a="renombrar">✏️ Nombre en el celular</button><button type="button" class="b2" data-a="grupo">🏢 Grupo</button><button type="button" class="b2" data-a="sistema">🔀 Sistema</button>'
         +'<button type="button" class="b2 '+(n.activo?'peligro':'')+'" data-a="activo">'+(n.activo?'Pausar':'Reactivar')+'</button></div>'
@@ -544,10 +583,38 @@
     var box=b.closest(".neg"), n=negocios.filter(function(x){ return x.id===box.getAttribute("data-id"); })[0]; if(!n) return;
     var a=b.getAttribute("data-a");
     if(a==="copiar") return copiar(n.token, "Token copiado");
+    if(a==="verclave"){
+      var span=box.querySelector('.clave[data-u="'+b.getAttribute("data-u")+'"]');
+      if(span && span.dataset.visible==="1"){ span.textContent="🔒 ••••••"; span.dataset.visible=""; b.textContent="👁️ Ver"; return; }
+      return api({ accion:"ver_clave", user_id:b.getAttribute("data-u") }).then(function(d){
+        if(!d.clave){ say("No hay clave guardada para ese correo."); return; }
+        if(span){ span.textContent="🔓 "+d.clave; span.dataset.visible="1"; }
+        b.textContent="🙈 Ocultar";
+        setTimeout(function(){ if(span && span.dataset.visible==="1"){ span.textContent="🔒 ••••••"; span.dataset.visible=""; b.textContent="👁️ Ver"; } }, 20000);
+      }, function(err){ say("No se pudo: "+err.message); });
+    }
+    if(a==="bienvenida"){
+      var uid=b.getAttribute("data-u"), mail=b.getAttribute("data-e");
+      var conClave = function(clave){
+        var link = sisDe(n)==="pesca" ? LINK_CLIENTE : (sis(sisDe(n)).link||LINK_CLIENTE);
+        var msg="Hola 👋 Ya puedes ver tu negocio "+n.nombre+" desde el celular:\n\n1. Entra a "+link+"\n2. Correo: "+mail+"\n"
+          +(clave ? "3. Clave: "+clave+"\n\nCuando entres, toca la 🔑 de arriba para cambiarla por una tuya." : "3. Tu clave es la misma que ya usas.")
+          +"\n\nTip: en el menú del navegador elige \"Agregar a pantalla de inicio\" para tenerlo como una app.";
+        copiar(msg, "📨 Mensaje de bienvenida copiado");
+        window.open("https://wa.me/?text="+encodeURIComponent(msg), "_blank", "noopener");
+      };
+      if(b.getAttribute("data-g")==="1") return api({ accion:"ver_clave", user_id:uid }).then(function(d){ conClave(d.clave); }, function(err){ say("No se pudo: "+err.message); });
+      // Sin clave guardada: Supabase no deja leerla. Se puede poner una nueva (queda guardada) o mandar sin clave.
+      var nv=window.prompt("No hay clave guardada para "+mail+" (Supabase no deja ver la que tiene).\n\nEscribe una CLAVE NUEVA para ponérsela y mandarla (mín. 6), o deja vacío para mandar el mensaje sin clave:", claveAlAzar());
+      if(nv===null) return;
+      if(!nv.trim()) return conClave(null);
+      if(nv.length<6){ say("La clave debe tener al menos 6 caracteres"); return; }
+      return api({ accion:"clave", user_id:uid, clave:nv }).then(function(){ conClave(nv); cargar(); }, function(err){ say("No se pudo: "+err.message); });
+    }
     if(a==="clave"){
       var nueva=window.prompt("Nueva clave para "+b.getAttribute("data-e")+" (mínimo 6 caracteres):", claveAlAzar());
       if(!nueva) return;
-      return api({ accion:"clave", user_id:b.getAttribute("data-u"), clave:nueva }).then(function(){ copiar(nueva, "Clave cambiada y copiada: "+nueva); }, function(err){ say("No se pudo: "+err.message); });
+      return api({ accion:"clave", user_id:b.getAttribute("data-u"), clave:nueva }).then(function(){ copiar(nueva, "Clave cambiada y copiada (queda guardada, censurada)"); cargar(); }, function(err){ say("No se pudo: "+err.message); });
     }
     if(a==="vincular"){
       var correo=window.prompt("Correo que también podrá ver "+n.nombre+":"); if(!correo) return;
