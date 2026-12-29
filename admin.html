@@ -248,7 +248,8 @@
       function cerrar(v){ el("fCuadro").onsubmit=null; el("cCancelar").onclick=null; d.onclose=null; if(d.open) d.close(); resolver(v); }
       el("fCuadro").onsubmit=function(ev){ ev.preventDefault(); var v=valores(); var e=o.validar?o.validar(v):""; if(e){ el("cErr").textContent=e; return; } cerrar(v); };
       el("cCancelar").onclick=function(){ cerrar(null); };
-      d.onclose=function(){ cerrar(null); };
+      // El "close" de un cuadro anterior llega tarde (después de abrir este): si el cuadro sigue abierto, no es para este.
+      d.onclose=function(){ if(d.open) return; cerrar(null); };
       d.showModal();
       if(o.alAbrir) o.alAbrir(function(k){ var i=(o.campos||[]).findIndex(function(c){ return c.k===k; }); return i<0?null:el("cc"+i); });
       var primero=cont.querySelector("input,textarea,select"); if(primero) setTimeout(function(){ primero.focus(); if(primero.select) primero.select(); },50);
