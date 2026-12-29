@@ -1,11 +1,11 @@
 {
-    "version":  "1.4.96",
-    "url":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.96/PescaFacil-Actualizacion-1.4.96.exe",
-    "sha256":  "3ff444535de6348edb3d89c0637671e898690a5af60080f7f612a16e2be8ef86",
-    "url_carni":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.96/CarniFacil-Actualizacion-1.4.96.exe",
-    "sha256_carni":  "fd51c7158d50cb116963ec79584b376d2eeed5898f0662112788208c619247e5",
-    "url_pollo":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.96/PolloFacil-Actualizacion-1.4.96.exe",
-    "sha256_pollo":  "ab0a4bf75c61f44b8c0605bc4f5581002e2d6e8fdad92822b74f833bceadf175",
-    "notas":  "Licencia de uso: el programa muestra el aviso de derechos de autor en el ingreso y en Configuración → Versión y licencia, con los términos completos de la licencia (software propietario: prohibido copiarlo, revenderlo o descompilarlo). El instalador pide aceptar los términos.",
-    "fecha":  "2026-12-27"
+    "version":  "1.4.97",
+    "url":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.97/PescaFacil-Actualizacion-1.4.97.exe",
+    "sha256":  "42df64ab38893bd341e1392465d171c48c7c68e75a564165551a2d9f8644dea6",
+    "url_carni":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.97/CarniFacil-Actualizacion-1.4.97.exe",
+    "sha256_carni":  "d2758060d53587e01fa6f9b97db731068ad103f8d7944ab1333ad7a480069654",
+    "url_pollo":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.4.97/PolloFacil-Actualizacion-1.4.97.exe",
+    "sha256_pollo":  "6e5cff4cca411812d184b6a69b4c978162e4097cf472bb52ecd87b1e2d52c951",
+    "notas":  "Corregir un abono ahora deja cambiar el CLIENTE y la FORMA DE PAGO (otra caja o pago mixto), en el computador y desde el celular: la cartera de los dos clientes, las cajas y el cierre se ajustan solos. La corrección del abono trae la nota que tenía.",
+    "fecha":  "2026-12-29"
 }
