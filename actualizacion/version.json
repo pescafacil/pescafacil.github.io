@@ -1,11 +1,11 @@
 {
-    "version":  "1.5.0",
-    "url":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.5.0/PescaFacil-Actualizacion-1.5.0.exe",
-    "sha256":  "2deecad5b7118ea1030eaf7bb8f0c417e2e153233da932f71b0eba0788594245",
-    "url_carni":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.5.0/CarniFacil-Actualizacion-1.5.0.exe",
-    "sha256_carni":  "83211a540530b64836958489dc0334d53933c301b80bf21ccd4e98b104efcd0b",
-    "url_pollo":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.5.0/PolloFacil-Actualizacion-1.5.0.exe",
-    "sha256_pollo":  "06d9fb8e8a0dd65a60d8cff01ce65693a9e0ded6cf23f5032fa3025474256710",
-    "notas":  "- La fecha de la licencia la puede corregir soporte desde el panel (tambien a una mas corta).\n- El reporte a soporte incluye las cajas y mostradores conectados al equipo principal.",
+    "version":  "1.5.1",
+    "url":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.5.1/PescaFacil-Actualizacion-1.5.1.exe",
+    "sha256":  "23ab6a890e80e87bddb40d24c048ca9b906e03db4b088f03f384dc825cb58bea",
+    "url_carni":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.5.1/CarniFacil-Actualizacion-1.5.1.exe",
+    "sha256_carni":  "02eb27fdacd296014a74ba1113b19f695bf46e83f544d8ec806eca2301884e37",
+    "url_pollo":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.5.1/PolloFacil-Actualizacion-1.5.1.exe",
+    "sha256_pollo":  "9c97a0db5eaef9c929638ab0a842c71ea6d67d4a7d04f35f8a0edec6804d55b0",
+    "notas":  "- Al cambiar el logo, el nombre o los datos de la empresa, soporte los ve de inmediato.\n- Un respaldo restaurado en otro computador trae tambien las claves de la facturacion electronica (no hay que volver a escribirlas).",
     "fecha":  "2026-12-29"
 }
