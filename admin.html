@@ -355,7 +355,7 @@
   var MESES=["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
   function pintarVentas(){
     if(!el("vLista")) return;
-    var con=equipos.filter(function(x){ return Number(x.venta_valor)>0; }), sin=equipos.filter(function(x){ return !(Number(x.venta_valor)>0); });
+    var R=reales(), con=R.filter(function(x){ return Number(x.venta_valor)>0; }), sin=R.filter(function(x){ return !(Number(x.venta_valor)>0); });
     var total=con.reduce(function(s,x){ return s+Number(x.venta_valor); },0);
     var hoy=new Date(), mesAct=hoy.getFullYear()+"-"+String(hoy.getMonth()+1).padStart(2,"0"), anioAct=String(hoy.getFullYear());
     var delMes=0, delAnio=0, porMes={};
@@ -403,13 +403,26 @@
 
   // ----- EQUIPOS INSTALADOS: aviso de pago, suspender, reactivar, mensajes -----
   var equipos=[], filtroEq="todos";
-  var FILTROS=[["todos","Todos"],["pagaron","✅ Pagaron"],["nopago","💸 No han pagado"],["cortesia","🎁 Cortesía"],["prueba","🧪 En prueba"],["aviso","⚠️ Con aviso"],["suspendido","⛔ Suspendidos"],["vence","📅 Licencia por vencer"],["sin","🕐 Sin conectar +7 días"],["errores","🐞 Con errores (7 días)"],["sincopia","☁️ Sin copia en la nube"]];
+  var FILTROS=[["todos","Todos"],["pagaron","✅ Pagaron"],["nopago","💸 No han pagado"],["cortesia","🎁 Cortesía"],["prueba","🧪 En prueba"],["pruebas","🛠️ Equipos de pruebas"],["aviso","⚠️ Con aviso"],["suspendido","⛔ Suspendidos"],["vence","📅 Licencia por vencer"],["sin","🕐 Sin conectar +7 días"],["errores","🐞 Con errores (7 días)"],["sincopia","☁️ Sin copia en la nube"]];
   function conErrores(e){ return e.ultimo_error_at && (Date.now()-new Date(e.ultimo_error_at))<7*86400000; }
   function sinCopia(e){ return !e.respaldo_ultimo || (Date.now()-new Date(e.respaldo_ultimo))>2*86400000; }
   function plata(n){ return "$"+Math.round(Number(n)||0).toLocaleString("es-CO"); }
   function diasA(fecha){ if(!fecha) return null; return Math.round((new Date(fecha+"T00:00:00")-new Date(new Date().toDateString()))/86400000); }
   // 29/12/2026: los equipos de una MISMA empresa (mismo NIT, o el mismo nombre si no tiene NIT).
+  // 29/12/2026: un equipo de PRUEBAS (el del desarrollador, demos…) no cuenta en ningún total ni se junta con una empresa real.
+  function esPrueba(e){ return e.es_prueba===true; }
+  function reales(){ return equipos.filter(function(x){ return !esPrueba(x); }); }
+  // Vendido este mes contando cada base una sola vez: dos equipos de la misma empresa que reportan la MISMA historia
+  // (misma cantidad de ventas y mismo total: la misma base, p. ej. el PC viejo y el nuevo) suman una vez.
+  function vendidoMes(lista){
+    var vistos={}, s=0;
+    lista.forEach(function(e){ var st=e.stats||{}; if(st.ventas_mes_total==null) return;
+      var k=claveEmpresa(e)+"|"+(st.ventas_total_n||0)+"|"+(st.ventas_total_total||0);
+      if(vistos[k]) return; vistos[k]=1; s+=Number(st.ventas_mes_total||0); });
+    return s;
+  }
   function claveEmpresa(e){
+    if(esPrueba(e)) return "prueba:"+e.id_equipo;
     var n=String(e.nit||"").replace(/\D/g,"");
     if(n.length>=6) return "nit:"+n.slice(0,9);
     return "nom:"+String(e.negocio||e.id_equipo).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]/g,"");
@@ -437,6 +450,7 @@
   // Cada PC de la empresa: conexión (medidor contra su plazo sin internet) y errores.
   function equiposDeEmpresa(e){
     var her=equipos.filter(function(x){ return claveEmpresa(x)===claveEmpresa(e); });
+    if(esPrueba(e)) return '<div class="det" style="margin-top:8px;border-top:1px dashed var(--line);padding-top:6px">🛠️ <b>Equipo de pruebas</b>: no cuenta en los totales, ni en Mis ventas, ni se junta con ninguna empresa.</div>';
     var s=e.stats||{};
     var h='<div class="det" style="margin-top:8px;border-top:1px dashed var(--line);padding-top:6px"><b>🖥️ Equipos de esta empresa: '+her.length+'</b>'
       +(s.equipos_local!=null?' <span class="muted">· cajas/mostradores en su red: '+s.equipos_local+(s.equipos_local_conectados!=null?' ('+s.equipos_local_conectados+' conectados)':'')+'</span>':'');
@@ -459,6 +473,8 @@
   function sinConectar(e){ return !e.ultima_conexion || (Date.now()-new Date(e.ultima_conexion))>7*86400000; }
   function porVencer(e){ var d=diasA(e.licencia_vence); return d!==null && d<=15; }
   function pasaFiltro(e){
+    if(filtroEq==="pruebas") return esPrueba(e);
+    if(esPrueba(e) && filtroEq!=="todos") return false;
     if(filtroEq==="pagaron") return estadoPago(e)==="pagado";
     if(filtroEq==="nopago") return estadoPago(e)==="pendiente";
     if(filtroEq==="cortesia") return estadoPago(e)==="cortesia";
@@ -496,15 +512,16 @@
       return [e.negocio,e.nit,e.telefono,e.id_equipo,e.direccion,e.tablero,e.nota].some(function(x){ return String(x||"").toLowerCase().indexOf(q)>=0; });
     });
     // Primero los suspendidos y con aviso, luego por última conexión.
-    vis.sort(function(a,b){ var o={suspendido:0,aviso:1,activo:2}; return (o[a.estado]-o[b.estado]) || (new Date(b.ultima_conexion)-new Date(a.ultima_conexion)); });
+    vis.sort(function(a,b){ var o={suspendido:0,aviso:1,activo:2}; return (esPrueba(a)-esPrueba(b)) || (o[a.estado]-o[b.estado]) || (new Date(b.ultima_conexion)-new Date(a.ultima_conexion)); });
     if(!vis.length){ el("eLista").innerHTML='<p class="muted">'+(equipos.length?"Nada con ese filtro.":"Todavía no se ha conectado ningún equipo de "+sis(sistemaVer).n+".")+'</p>'; return; }
     // 1.4.66: resumen de todos los clientes arriba
-    var activos=equipos.filter(function(e){ return !sinConectar(e); }).length, tot=equipos.reduce(function(s,e){ return s+Number((e.stats||{}).ventas_mes_total||0); },0);
-    var ventasSis=equipos.filter(function(x){ return Number(x.venta_valor)>0; });
-    var empresas={}; equipos.forEach(function(x){ empresas[claveEmpresa(x)]=1; });
-    var resumen='<div class="det" style="margin:0 0 10px">🏢 '+Object.keys(empresas).length+' empresas · 💻 '+equipos.length+' equipos · '+activos+' conectados esta semana · 💰 sistemas vendidos: <b>'+plata(ventasSis.reduce(function(s,x){ return s+Number(x.venta_valor||0); },0))+'</b> ('+ventasSis.length+') · ✅ '+equipos.filter(function(e){return estadoPago(e)==="pagado";}).length+' pagaron · <b style="color:var(--bad)">💸 '+equipos.filter(function(e){return estadoPago(e)==="pendiente";}).length+' no han pagado</b> · 🎁 '+equipos.filter(function(e){return estadoPago(e)==="cortesia";}).length+' cortesía · 🧪 '+equipos.filter(function(e){return estadoPago(e)==="prueba";}).length+' en prueba · 🧾 vendido este mes entre los de '+sis(sistemaVer).n+': <b>'+plata(tot)+'</b> · 🐞 '+equipos.filter(conErrores).length+' con errores · ☁️ '+equipos.filter(sinCopia).length+' sin copia reciente</div>';
+    var R=reales(), nPruebas=equipos.length-R.length;
+    var activos=R.filter(function(e){ return !sinConectar(e); }).length, tot=vendidoMes(R);
+    var ventasSis=R.filter(function(x){ return Number(x.venta_valor)>0; });
+    var empresas={}; R.forEach(function(x){ empresas[claveEmpresa(x)]=1; });
+    var resumen='<div class="det" style="margin:0 0 10px">🏢 '+Object.keys(empresas).length+' empresas · 💻 '+R.length+' equipos'+(nPruebas?' <span class="muted">(+'+nPruebas+' de pruebas, fuera de los totales)</span>':'')+' · '+activos+' conectados esta semana · 💰 sistemas vendidos: <b>'+plata(ventasSis.reduce(function(s,x){ return s+Number(x.venta_valor||0); },0))+'</b> ('+ventasSis.length+') · ✅ '+R.filter(function(e){return estadoPago(e)==="pagado";}).length+' pagaron · <b style="color:var(--bad)">💸 '+R.filter(function(e){return estadoPago(e)==="pendiente";}).length+' no han pagado</b> · 🎁 '+R.filter(function(e){return estadoPago(e)==="cortesia";}).length+' cortesía · 🧪 '+R.filter(function(e){return estadoPago(e)==="prueba";}).length+' en prueba · 🧾 vendido este mes entre los de '+sis(sistemaVer).n+': <b>'+plata(tot)+'</b> · 🐞 '+R.filter(conErrores).length+' con errores · ☁️ '+R.filter(sinCopia).length+' sin copia reciente</div>';
     el("eLista").innerHTML=vis.map(function(e){
-      var pagoPill = pillPago(e);
+      var pagoPill = esPrueba(e) ? '<span class="pill" style="background:#f1f5f9;color:#334155">🛠️ EQUIPO DE PRUEBAS</span>' : pillPago(e);
       var pill = e.estado==="suspendido" ? '<span class="pill bad">⛔ SUSPENDIDO</span>' : e.estado==="aviso" ? '<span class="pill warn">⚠️ AVISO DE PAGO</span>' : '<span class="pill good">✅ Activo</span>';
       var con = '<span class="pill '+(sinConectar(e)?'warn':'good')+'">Abrió '+hace(e.ultima_conexion)+'</span>';
       var d=diasA(e.licencia_vence);
@@ -550,7 +567,7 @@
       if(e.errores_total) rep.push((conErrores(e)?'<b style="color:var(--bad)">':'')+"🐞 "+e.errores_total+" error"+(e.errores_total===1?"":"es")+" reportado"+(e.errores_total===1?"":"s")+" · el último "+hace(e.ultimo_error_at)+(conErrores(e)?"</b>":""));
       var reporte = rep.length ? '<div class="det" style="margin-top:8px;border-top:1px dashed var(--line);padding-top:6px">'+rep.join("<br>")+(e.stats_at?'<br><span class="muted">Reporte '+hace(e.stats_at)+'</span>':'')+'</div>' : '';
       var tel=String(e.telefono||"").replace(/\D/g,""); if(tel.length===10) tel="57"+tel;
-      return '<div class="neg eq '+(e.estado==="suspendido"?"susp":e.estado==="aviso"?"aviso":"")+'" data-id="'+esc(e.id_equipo)+'">'
+      return '<div class="neg eq '+(e.estado==="suspendido"?"susp":e.estado==="aviso"?"aviso":"")+'"'+(esPrueba(e)?' style="opacity:.85;border-style:dashed"':'')+' data-id="'+esc(e.id_equipo)+'">'
         +'<div class="top"><div style="display:flex;gap:10px;align-items:center">'
         +(e.logo?'<a href="data:image/'+(e.logo.indexOf("/9j/")===0?"jpeg":"png")+';base64,'+e.logo+'" download="logo-'+esc(String(e.negocio||e.id_equipo).replace(/[^\w\- ]+/g,"").trim()||"empresa")+(e.logo.indexOf("/9j/")===0?".jpg":".png")+'" title="Descargar el logo"><img src="data:image/'+(e.logo.indexOf("/9j/")===0?"jpeg":"png")+';base64,'+e.logo+'" alt="" style="height:46px;max-width:110px;object-fit:contain;border-radius:8px;background:#fff;border:1px solid var(--line);padding:2px"></a>':'')
         +'<div><div class="nom">'+esc(e.negocio||"(sin nombre)")+'</div>'
@@ -567,6 +584,7 @@
         +(e.estado!=="activo"?'<button type="button" class="b2 ok" data-a="reactivar">✅ Reactivar</button>':'')
         +'<button type="button" class="b2 ok" data-a="renovar">🔑 Licencia: renovar o corregir fecha</button>'
         +'<button type="button" class="b2'+(estadoPago(e)==="pagado"?'':' ok')+'" data-a="pago">💵 Estado de pago</button>'
+        +'<button type="button" class="b2" data-a="pruebas">'+(esPrueba(e)?'🛠️ Ya no es de pruebas':'🛠️ Es equipo de pruebas')+'</button>'
         +'<button type="button" class="b2" data-a="venta">💰 Venta del sistema</button>'
         +(e.tablero_token?'<button type="button" class="b2" data-a="token">📋 Copiar token</button>':'')
         +'<button type="button" class="b2" data-a="mensaje">✉️ Mensaje</button>'
@@ -612,6 +630,13 @@
         .then(function(v){ if(!v) return; return api({ accion:"equipo_mensaje", id_equipo:e.id_equipo, mensaje:v.m.trim() }).then(function(){ say("✉️ Mensaje enviado a "+nom); cargarEquipos(); }, function(err){ say("No se pudo: "+err.message); }); });
     }
     if(a==="venta") return editarVenta(e);
+    if(a==="pruebas"){
+      var on=!esPrueba(e);
+      return confirmar(on ? "🛠️ Equipo de pruebas · "+nom : "🛠️ Volver a contarlo · "+nom,
+        on ? "Queda marcado como equipo de PRUEBAS (el tuyo, una demostración…): sale al final, no se junta con ninguna empresa y no cuenta en los totales, el estado de pago ni Mis ventas.\nNo le cambia nada al programa del equipo."
+           : "Vuelve a contarse como un equipo de cliente en los totales.", on ? "🛠️ Marcar" : "Volver a contarlo")
+      .then(function(si){ if(!si) return; return api({ accion:"equipo_datos", id_equipo:e.id_equipo, es_prueba:on }).then(function(){ say("🛠️ "+nom+": "+(on?"equipo de pruebas":"vuelve a contar")); cargarEquipos(); }, function(err){ say("No se pudo: "+err.message); }); });
+    }
     if(a==="pago"){
       var pa=estadoPago(e);
       return cuadro({ titulo:"💵 Estado de pago · "+nom,
