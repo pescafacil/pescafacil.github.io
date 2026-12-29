@@ -515,7 +515,7 @@
     vis.sort(function(a,b){ var o={suspendido:0,aviso:1,activo:2}; return (esPrueba(a)-esPrueba(b)) || (o[a.estado]-o[b.estado]) || (new Date(b.ultima_conexion)-new Date(a.ultima_conexion)); });
     if(!vis.length){ el("eLista").innerHTML='<p class="muted">'+(equipos.length?"Nada con ese filtro.":"Todavía no se ha conectado ningún equipo de "+sis(sistemaVer).n+".")+'</p>'; return; }
     // 1.4.66: resumen de todos los clientes arriba
-    var R=reales(), nPruebas=equipos.length-R.length;
+    var R=equipos.filter(function(x){ return !esPrueba(x); }), nPruebas=equipos.length-R.length;   // los de ESTE sistema, sin los de pruebas
     var activos=R.filter(function(e){ return !sinConectar(e); }).length, tot=vendidoMes(R);
     var ventasSis=R.filter(function(x){ return Number(x.venta_valor)>0; });
     var empresas={}; R.forEach(function(x){ empresas[claveEmpresa(x)]=1; });
