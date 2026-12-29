@@ -653,6 +653,7 @@
         +'<button type="button" class="b2 ok" data-a="renovar">🔑 Licencia: renovar o corregir fecha</button>'
         +'<button type="button" class="b2'+(estadoPago(e)==="pagado"?'':' ok')+'" data-a="pago">💵 Estado de pago</button>'
         +(Number(e.venta_valor)>0 && pendienteVenta(e)>0 ? '<button type="button" class="b2 ok" data-a="venta_abono">💵 Abono a la venta</button>' : '')
+        +(abonosVenta(e).length ? '<button type="button" class="b2" data-a="venta_abonos">📋 Abonos ('+abonosVenta(e).length+')</button>' : '')
         +'<button type="button" class="b2" data-a="pruebas">'+(esPrueba(e)?'🛠️ Ya no es de pruebas':'🛠️ Es equipo de pruebas')+'</button>'
         +'<button type="button" class="b2" data-a="venta">💰 Venta del sistema</button>'
         +(e.tablero_token?'<button type="button" class="b2" data-a="token">📋 Copiar token</button>':'')
@@ -700,6 +701,7 @@
     }
     if(a==="venta") return editarVenta(e);
     if(a==="venta_abono") return abonarVenta(e);
+    if(a==="venta_abonos") return verAbonos(e);
     if(a==="pruebas"){
       var on=!esPrueba(e);
       return confirmar(on ? "🛠️ Equipo de pruebas · "+nom : "🛠️ Volver a contarlo · "+nom,
