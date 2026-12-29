@@ -403,7 +403,7 @@
 
   // ----- EQUIPOS INSTALADOS: aviso de pago, suspender, reactivar, mensajes -----
   var equipos=[], filtroEq="todos";
-  var FILTROS=[["todos","Todos"],["aviso","⚠️ Con aviso"],["suspendido","⛔ Suspendidos"],["vence","📅 Licencia por vencer"],["sin","🕐 Sin conectar +7 días"],["errores","🐞 Con errores (7 días)"],["sincopia","☁️ Sin copia en la nube"]];
+  var FILTROS=[["todos","Todos"],["pagaron","✅ Pagaron"],["nopago","💸 No han pagado"],["cortesia","🎁 Cortesía"],["prueba","🧪 En prueba"],["aviso","⚠️ Con aviso"],["suspendido","⛔ Suspendidos"],["vence","📅 Licencia por vencer"],["sin","🕐 Sin conectar +7 días"],["errores","🐞 Con errores (7 días)"],["sincopia","☁️ Sin copia en la nube"]];
   function conErrores(e){ return e.ultimo_error_at && (Date.now()-new Date(e.ultimo_error_at))<7*86400000; }
   function sinCopia(e){ return !e.respaldo_ultimo || (Date.now()-new Date(e.respaldo_ultimo))>2*86400000; }
   function plata(n){ return "$"+Math.round(Number(n)||0).toLocaleString("es-CO"); }
@@ -413,6 +413,24 @@
     var n=String(e.nit||"").replace(/\D/g,"");
     if(n.length>=6) return "nit:"+n.slice(0,9);
     return "nom:"+String(e.negocio||e.id_equipo).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]/g,"");
+  }
+  // Desde cuándo es cliente: el día que se le creó el usuario en el panel (tablero); si no tiene, cuando se instaló o se conectó por primera vez.
+  function clienteDesde(e){
+    if(e.tablero_creado) return { f:String(e.tablero_creado).slice(0,10), de:"le creaste el usuario en el panel" };
+    if(e.instalado_desde) return { f:String(e.instalado_desde).slice(0,10), de:"se instaló" };
+    if(e.primera_conexion) return { f:String(e.primera_conexion).slice(0,10), de:"se conectó por primera vez" };
+    return null;
+  }
+  function fechaCo(s){ return new Date(String(s).slice(0,10)+"T00:00:00").toLocaleDateString("es-CO"); }
+  // Estado de pago: el marcado en el panel; si no se ha marcado, con aviso o suspendido = no ha pagado.
+  function estadoPago(e){ return e.pago_estado || (e.estado==="aviso"||e.estado==="suspendido" ? "pendiente" : ""); }
+  function pillPago(e){
+    var p=estadoPago(e);
+    if(p==="pagado") return '<span class="pill good" title="'+esc(e.pago_nota||"")+'">💵 PAGÓ'+(e.pago_fecha?' · '+fechaCo(e.pago_fecha).replace(/\/\d{4}$/,""):'')+'</span>';
+    if(p==="pendiente") return '<span class="pill bad" title="'+esc(e.pago_nota||"")+'">💸 NO HA PAGADO</span>';
+    if(p==="cortesia") return '<span class="pill" style="background:#ede9fe;color:#6d28d9" title="'+esc(e.pago_nota||"")+'">🎁 CORTESÍA</span>';
+    if(p==="prueba") return '<span class="pill" style="background:#e0f2fe;color:#0369a1" title="'+esc(e.pago_nota||"")+'">🧪 EN PRUEBA</span>';
+    return '<span class="pill" style="opacity:.75">Pago sin marcar</span>';
   }
   function rolRed(x){ var r=(x.stats||{}).red_rol||""; return r==="principal"?" · 🏠 Principal":r==="terminal"?" · 🖐️ Caja / mostrador":r==="habilitado"?" · varios equipos habilitado":""; }
   function diasSinConectar(e){ return e.ultima_conexion ? Math.floor((Date.now()-new Date(e.ultima_conexion))/86400000) : null; }
@@ -441,6 +459,10 @@
   function sinConectar(e){ return !e.ultima_conexion || (Date.now()-new Date(e.ultima_conexion))>7*86400000; }
   function porVencer(e){ var d=diasA(e.licencia_vence); return d!==null && d<=15; }
   function pasaFiltro(e){
+    if(filtroEq==="pagaron") return estadoPago(e)==="pagado";
+    if(filtroEq==="nopago") return estadoPago(e)==="pendiente";
+    if(filtroEq==="cortesia") return estadoPago(e)==="cortesia";
+    if(filtroEq==="prueba") return estadoPago(e)==="prueba";
     if(filtroEq==="aviso") return e.estado==="aviso";
     if(filtroEq==="suspendido") return e.estado==="suspendido";
     if(filtroEq==="vence") return porVencer(e);
@@ -480,8 +502,9 @@
     var activos=equipos.filter(function(e){ return !sinConectar(e); }).length, tot=equipos.reduce(function(s,e){ return s+Number((e.stats||{}).ventas_mes_total||0); },0);
     var ventasSis=equipos.filter(function(x){ return Number(x.venta_valor)>0; });
     var empresas={}; equipos.forEach(function(x){ empresas[claveEmpresa(x)]=1; });
-    var resumen='<div class="det" style="margin:0 0 10px">🏢 '+Object.keys(empresas).length+' empresas · 💻 '+equipos.length+' equipos · '+activos+' conectados esta semana · 💰 sistemas vendidos: <b>'+plata(ventasSis.reduce(function(s,x){ return s+Number(x.venta_valor||0); },0))+'</b> ('+ventasSis.length+') · 🧾 vendido este mes entre los de '+sis(sistemaVer).n+': <b>'+plata(tot)+'</b> · 🐞 '+equipos.filter(conErrores).length+' con errores · ☁️ '+equipos.filter(sinCopia).length+' sin copia reciente</div>';
+    var resumen='<div class="det" style="margin:0 0 10px">🏢 '+Object.keys(empresas).length+' empresas · 💻 '+equipos.length+' equipos · '+activos+' conectados esta semana · 💰 sistemas vendidos: <b>'+plata(ventasSis.reduce(function(s,x){ return s+Number(x.venta_valor||0); },0))+'</b> ('+ventasSis.length+') · ✅ '+equipos.filter(function(e){return estadoPago(e)==="pagado";}).length+' pagaron · <b style="color:var(--bad)">💸 '+equipos.filter(function(e){return estadoPago(e)==="pendiente";}).length+' no han pagado</b> · 🎁 '+equipos.filter(function(e){return estadoPago(e)==="cortesia";}).length+' cortesía · 🧪 '+equipos.filter(function(e){return estadoPago(e)==="prueba";}).length+' en prueba · 🧾 vendido este mes entre los de '+sis(sistemaVer).n+': <b>'+plata(tot)+'</b> · 🐞 '+equipos.filter(conErrores).length+' con errores · ☁️ '+equipos.filter(sinCopia).length+' sin copia reciente</div>';
     el("eLista").innerHTML=vis.map(function(e){
+      var pagoPill = pillPago(e);
       var pill = e.estado==="suspendido" ? '<span class="pill bad">⛔ SUSPENDIDO</span>' : e.estado==="aviso" ? '<span class="pill warn">⚠️ AVISO DE PAGO</span>' : '<span class="pill good">✅ Activo</span>';
       var con = '<span class="pill '+(sinConectar(e)?'warn':'good')+'">Abrió '+hace(e.ultima_conexion)+'</span>';
       var d=diasA(e.licencia_vence);
@@ -503,8 +526,8 @@
         ? '<div class="det" style="margin-top:6px">💰 <b>Vendido por '+plata(e.venta_valor)+'</b>'+(e.venta_fecha?' <span class="muted">el '+new Date(e.venta_fecha+"T00:00:00").toLocaleDateString("es-CO")+'</span>':'')+(e.venta_detalle?'<br>📦 '+esc(e.venta_detalle):'')+'</div>'
         : '<div class="det muted" style="margin-top:6px">💰 Sin valor de venta anotado</div>';
       var msg="";
-      if(e.licencia_nueva && (!e.licencia_vence || e.licencia_nueva > e.licencia_vence))
-        msg+='<div class="msg">🔑 <b>Renovación en camino</b> hasta '+new Date(e.licencia_nueva+"T00:00:00").toLocaleDateString("es-CO")+' · código <b>'+esc(e.licencia_codigo||"")+'</b>. Le llega al abrir el programa (o en máx. 6 horas).</div>';
+      if(e.licencia_nueva && String(e.licencia_nueva).slice(0,10)!==String(e.licencia_vence||"").slice(0,10))
+        msg+='<div class="msg">🔑 <b>'+(e.licencia_vence && e.licencia_nueva<e.licencia_vence?'Corrección de fecha en camino':'Renovación en camino')+'</b> hasta '+new Date(e.licencia_nueva+"T00:00:00").toLocaleDateString("es-CO")+' · código <b>'+esc(e.licencia_codigo||"")+'</b>. Le llega al abrir el programa (o en máx. 6 horas).</div>';
       if((e.datos_pendientes_id||0) > (e.datos_aplicado_id||0))
         msg+='<div class="msg">⏳ <b>Datos en camino:</b> le llegan a su programa la próxima vez que lo abra (o en máximo 6 horas).</div>';
       if(e.mensaje){
@@ -513,6 +536,7 @@
       }
       // 1.4.66: cómo va el cliente (lo que reporta su programa) — instalado, ventas, facturado, equipo, copias y errores.
       var s=e.stats||{}, rep=[];
+      var cd=clienteDesde(e); if(cd){ var dc=-diasA(cd.f); rep.push("🤝 Cliente desde <b>"+fechaCo(cd.f)+"</b> (hace "+dc+" día"+(dc===1?"":"s")+" · "+cd.de+")"); }
       if(e.instalado_desde){ var di=-diasA(e.instalado_desde); rep.push("📅 Instalado hace <b>"+di+" día"+(di===1?"":"s")+"</b> ("+new Date(e.instalado_desde+"T00:00:00").toLocaleDateString("es-CO")+")"); }
       if(s.ventas_mes_n!=null) rep.push("🧾 Este mes: <b>"+Number(s.ventas_mes_n).toLocaleString("es-CO")+" ventas · "+plata(s.ventas_mes_total)+"</b> · hoy "+Number(s.ventas_hoy_n||0)+" · "+plata(s.ventas_hoy_total));
       if(s.ventas_total_n!=null) rep.push("📈 Desde que lo usa: "+Number(s.ventas_total_n).toLocaleString("es-CO")+" ventas · "+plata(s.ventas_total_total)+" · "+(s.clientes||0)+" clientes · "+(s.productos||0)+" productos");
@@ -531,7 +555,7 @@
         +(e.logo?'<a href="data:image/'+(e.logo.indexOf("/9j/")===0?"jpeg":"png")+';base64,'+e.logo+'" download="logo-'+esc(String(e.negocio||e.id_equipo).replace(/[^\w\- ]+/g,"").trim()||"empresa")+(e.logo.indexOf("/9j/")===0?".jpg":".png")+'" title="Descargar el logo"><img src="data:image/'+(e.logo.indexOf("/9j/")===0?"jpeg":"png")+';base64,'+e.logo+'" alt="" style="height:46px;max-width:110px;object-fit:contain;border-radius:8px;background:#fff;border:1px solid var(--line);padding:2px"></a>':'')
         +'<div><div class="nom">'+esc(e.negocio||"(sin nombre)")+'</div>'
         +'<div class="muted">ID '+esc(e.id_equipo)+' · '+esc(e.edicion||"PescaFácil")+' '+esc(e.version||"")+'</div></div></div>'
-        +'<div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">'+pill+con+diasPill+'</div></div>'
+        +'<div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">'+pagoPill+pill+con+diasPill+'</div></div>'
         +'<div class="det">'+vence+(datos.length?'<br>'+datos.join(" · "):'')+(e.nota?'<br>📝 '+esc(e.nota):'')+'</div>'
         +venta
         +equiposDeEmpresa(e)
@@ -541,7 +565,8 @@
         +(e.estado!=="aviso"?'<button type="button" class="b2 av" data-a="aviso">⚠️ Aviso de pago</button>':'')
         +(e.estado!=="suspendido"?'<button type="button" class="b2 peligro" data-a="suspender">⛔ Suspender</button>':'')
         +(e.estado!=="activo"?'<button type="button" class="b2 ok" data-a="reactivar">✅ Reactivar</button>':'')
-        +'<button type="button" class="b2 ok" data-a="renovar">🔑 Renovar licencia</button>'
+        +'<button type="button" class="b2 ok" data-a="renovar">🔑 Licencia: renovar o corregir fecha</button>'
+        +'<button type="button" class="b2'+(estadoPago(e)==="pagado"?'':' ok')+'" data-a="pago">💵 Estado de pago</button>'
         +'<button type="button" class="b2" data-a="venta">💰 Venta del sistema</button>'
         +(e.tablero_token?'<button type="button" class="b2" data-a="token">📋 Copiar token</button>':'')
         +'<button type="button" class="b2" data-a="mensaje">✉️ Mensaje</button>'
@@ -587,25 +612,62 @@
         .then(function(v){ if(!v) return; return api({ accion:"equipo_mensaje", id_equipo:e.id_equipo, mensaje:v.m.trim() }).then(function(){ say("✉️ Mensaje enviado a "+nom); cargarEquipos(); }, function(err){ say("No se pudo: "+err.message); }); });
     }
     if(a==="venta") return editarVenta(e);
+    if(a==="pago"){
+      var pa=estadoPago(e);
+      return cuadro({ titulo:"💵 Estado de pago · "+nom,
+        texto:"Hoy: "+(pa==="pagado"?"PAGÓ"+(e.pago_fecha?" el "+fechaCo(e.pago_fecha):""):pa==="pendiente"?"NO HA PAGADO":pa==="cortesia"?"CORTESÍA":pa==="prueba"?"EN PERÍODO DE PRUEBA":"sin marcar")+".\nSolo se ve en el panel (no le cambia nada al cliente). Al renovarle la licencia queda PAGÓ solo (menos si es cortesía o prueba); al ponerle aviso de pago o suspenderlo, NO HA PAGADO.",
+        campos:[ { k:"p", etiqueta:"Estado", tipo:"select", valor:pa||"pagado", opciones:[{v:"pagado",t:"✅ Pagó"},{v:"pendiente",t:"💸 No ha pagado"},{v:"cortesia",t:"🎁 Cortesía (no paga)"},{v:"prueba",t:"🧪 En período de prueba"},{v:"",t:"Sin marcar"}] },
+                 { k:"f", etiqueta:"Fecha del pago (si pagó)", tipo:"date", valor:(e.pago_fecha?String(e.pago_fecha).slice(0,10):new Date().toISOString().slice(0,10)) },
+                 { k:"n", etiqueta:"Nota (opcional)", valor:e.pago_nota||"", placeholder:"Nequi $80.000 · mensualidad enero" } ],
+        boton:"💾 Guardar" })
+      .then(function(v){ if(!v) return; return api({ accion:"equipo_datos", id_equipo:e.id_equipo, pago_estado:v.p||null, pago_fecha:v.f||null, pago_nota:v.n }).then(function(){ say("💵 "+nom+": "+({pagado:"pagó",pendiente:"no ha pagado",cortesia:"cortesía",prueba:"en período de prueba"}[v.p]||"pago sin marcar")); cargarEquipos(); }, function(err){ say("No se pudo: "+err.message); }); });
+    }
     if(a==="token") return copiar(e.tablero_token, "Token del tablero de "+nom+" copiado");
     if(a==="renovar"){
-      var base = e.licencia_vence && diasA(e.licencia_vence)>0 ? new Date(e.licencia_vence+"T00:00:00") : new Date();
-      function masMeses(m){ var x=new Date(base); x.setMonth(x.getMonth()+m); return x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0"); }
+      var hoyD=new Date(); hoyD.setHours(0,0,0,0);
+      var actualD = e.licencia_vence ? new Date(String(e.licencia_vence).slice(0,10)+"T00:00:00") : null;
+      var cli=clienteDesde(e), cliD = cli ? new Date(cli.f+"T00:00:00") : null;
+      function iso(x){ return x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0"); }
+      function sumar(base, m){ var x=new Date(base); x.setMonth(x.getMonth()+m); return iso(x); }
+      // "Desde que es cliente": el siguiente aniversario de N meses que quede DESPUÉS de hoy (p. ej. cliente desde 7/12/2026 y plan anual → 7/12/2027).
+      function desdeCliente(m){ var x=new Date(cliD); do { x.setMonth(x.getMonth()+m); } while(x<=hoyD); return iso(x); }
       var dv=diasA(e.licencia_vence);
-      return cuadro({ titulo:"🔑 Renovar licencia · "+nom,
-        texto:(e.licencia_vence ? "Hoy: hasta el "+new Date(e.licencia_vence+"T00:00:00").toLocaleDateString("es-CO")+(dv<0?" (VENCIDA)":" · le quedan "+dv+" días")+".\n" : "")
+      var campos=[];
+      campos.push({ k:"suma", etiqueta:"Sumar a la fecha que tiene"+(actualD && dv>0?" ("+fechaCo(e.licencia_vence)+")":" (desde hoy)"), tipo:"botones",
+        opciones:[{v:1,t:"+1 mes"},{v:3,t:"+3 meses"},{v:6,t:"+6 meses"},{v:12,t:"+1 año"}] });
+      if(cliD) campos.push({ k:"cli", etiqueta:"Contando desde que es cliente ("+fechaCo(cli.f)+")", tipo:"botones",
+        opciones:[{v:1,t:"Mensual"},{v:3,t:"Trimestral"},{v:6,t:"Semestral"},{v:12,t:"Anual"}],
+        ayuda:"Pone el siguiente vencimiento contado desde que es cliente. Sirve cuando una reinstalación le dejó otra fecha." });
+      campos.push({ k:"fecha", etiqueta:"Nueva fecha de vencimiento (puede ser antes o después de la que tiene)", tipo:"date", valor: actualD && dv>0 ? sumar(actualD,1) : sumar(hoyD,1) });
+      return cuadro({ titulo:"🔑 Licencia · "+nom,
+        texto:(e.licencia_vence ? "Hoy tiene: hasta el "+fechaCo(e.licencia_vence)+(dv<0?" (VENCIDA)":" · le quedan "+dv+" días")+".\n" : "Hoy no tiene fecha reportada.\n")
+          +(cli ? "🤝 Cliente desde el "+fechaCo(cli.f)+" ("+cli.de+").\n" : "")
           +"Le llega solo a su programa al abrirlo (o en máximo 6 horas). Si no tiene internet, te queda el código para dictárselo.",
-        campos:[ { k:"meses", etiqueta:"Sumar", tipo:"botones", opciones:[{v:1,t:"+1 mes"},{v:3,t:"+3 meses"},{v:6,t:"+6 meses"},{v:12,t:"+1 año"}] },
-                 { k:"fecha", etiqueta:"Nueva fecha de vencimiento", tipo:"date", valor:masMeses(1) } ],
-        boton:"🔑 Renovar",
-        alAbrir:function(campo){ var ch=campo("meses"), fd=campo("fecha"); ch.addEventListener("click", function(ev){ var bb=ev.target.closest("button[data-v]"); if(bb) fd.value=masMeses(parseInt(bb.getAttribute("data-v"),10)); }); },
-        validar:function(v){ return !/^\d{4}-\d{2}-\d{2}$/.test(v.fecha||"") ? "Escoge la fecha" : diasA(v.fecha)<=0 ? "La fecha debe ser después de hoy" : ""; }
+        campos:campos, boton:"🔑 Guardar fecha",
+        alAbrir:function(campo){
+          var fd=campo("fecha");
+          function enganchar(k, fn){ var ch=campo(k); if(!ch) return; ch.addEventListener("click", function(ev){ var bb=ev.target.closest("button[data-v]"); if(!bb) return;
+            fd.value=fn(parseInt(bb.getAttribute("data-v"),10)); ch.parentNode.parentNode.querySelectorAll("#cCampos .chips button").forEach(function(x){ x.classList.toggle("on", x===bb); }); }); }
+          enganchar("suma", function(m){ return sumar(actualD && dv>0 ? actualD : hoyD, m); });
+          enganchar("cli", desdeCliente);
+        },
+        validar:function(v){ return !/^\d{4}-\d{2}-\d{2}$/.test(v.fecha||"") ? "Escoge la fecha" : ""; }
       }).then(function(v){
         if(!v) return;
-        return api({ accion:"equipo_renovar", id_equipo:e.id_equipo, fecha:v.fecha }).then(function(d){
-          copiar(d.codigo, "🔑 "+nom+" renovado hasta "+new Date(v.fecha+"T00:00:00").toLocaleDateString("es-CO")+" · código "+d.codigo+" (copiado)");
-          cargarEquipos();
-        }, function(err){ say("No se pudo: "+err.message); });
+        var menos = e.licencia_vence && v.fecha < String(e.licencia_vence).slice(0,10), pasada = diasA(v.fecha) < 0;
+        var seguir = (menos || pasada)
+          ? confirmar(pasada ? "⚠️ Fecha que ya pasó" : "🔑 Fecha más corta",
+              (pasada ? "El "+fechaCo(v.fecha)+" ya pasó: el programa quedará VENCIDO y pedirá el código para entrar.\n\n"
+                      : "Le vas a BAJAR la licencia del "+fechaCo(e.licencia_vence)+" al "+fechaCo(v.fecha)+" (quedan "+diasA(v.fecha)+" días).\n\n")
+              +"Solo la aplican los programas 1.5.0 o más nuevos; uno anterior solo acepta fechas más largas.", "Sí, poner esa fecha", pasada)
+          : Promise.resolve(true);
+        return seguir.then(function(si){
+          if(!si) return;
+          return api({ accion:"equipo_renovar", id_equipo:e.id_equipo, fecha:v.fecha }).then(function(d){
+            copiar(d.codigo, "🔑 "+nom+": licencia hasta "+fechaCo(v.fecha)+" · código "+d.codigo+" (copiado)");
+            cargarEquipos();
+          }, function(err){ say("No se pudo: "+err.message); });
+        });
       });
     }
     if(a==="varios"){
