@@ -1,11 +1,11 @@
 {
-    "version":  "1.5.4",
-    "url":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.5.4/PescaFacil-Actualizacion-1.5.4.exe",
-    "sha256":  "267323558234bdf49db5ef8a41e5697446d09dc4d3628f13309d1ab75d42f2d6",
-    "url_carni":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.5.4/CarniFacil-Actualizacion-1.5.4.exe",
-    "sha256_carni":  "b1711f6df9333569bc04b2a27a41b9bf5cdbe8fcfbe33f22032a10d6cc29710e",
-    "url_pollo":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.5.4/PolloFacil-Actualizacion-1.5.4.exe",
-    "sha256_pollo":  "20954976d86d978e136e073909eb50b6d06bbfa1348ff2b44e9c1e08efc412bc",
-    "notas":  "Caja completa: arreglado que la caja se quedara pegada al llegar datos nuevos del principal, y barra de conexión arriba (verde al día, ámbar reconectando, rojo sin conexión) con la señal y el botón Actualizar ya. El principal y la caja deben tener la misma versión.",
+    "version":  "1.5.5",
+    "url":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.5.5/PescaFacil-Actualizacion-1.5.5.exe",
+    "sha256":  "603360190aed4a4919750fb6b0e1911921cb2827f2d4a979b967fe7a9c76d620",
+    "url_carni":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.5.5/CarniFacil-Actualizacion-1.5.5.exe",
+    "sha256_carni":  "d12b98d73b7d7e4f6251120cb8498ab26ef34e30245b8353aa48852a7dd5e96d",
+    "url_pollo":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.5.5/PolloFacil-Actualizacion-1.5.5.exe",
+    "sha256_pollo":  "9e6ae6f9a6b1e4e31b8b5c622956c5f4d76e03c2193bc65b4cc77812289e7fd5",
+    "notas":  "Caja completa, segunda parte: desde la caja ya se hacen devoluciones, pagos a proveedor, préstamos, ingresos, viajes nuevos, corregir / anular / revertir en Transacciones y el cierre de caja; todo queda guardado en el principal. El principal y la caja deben tener la misma versión.",
     "fecha":  "2026-12-30"
 }
