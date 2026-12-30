@@ -5093,7 +5093,10 @@
       var conStock={}; stock.forEach(function(x){ conStock[(x.extra||{}).viaje_id]=1; });
       var lista=viajes.filter(function(v){ return conStock[v.id]; })
         .sort(function(a,b){ return String((b.extra||{}).fecha||"").localeCompare(String((a.extra||{}).fecha||"")) || b.id-a.id; });
-      var vid=Number(state.invViaje||0);
+      // 30/12/2026 (pedido del dueño): de entrada el viaje ⭐ PREDETERMINADO (los que trabajan un viaje por mes veían
+      // el stock revuelto con los viejos); "Todos los viajes" sigue en la lista.
+      var predV=lista.filter(function(v){ return v.extra && v.extra.predeterminado; })[0];
+      var vid=state.invViaje==null ? (predV ? predV.id : 0) : Number(state.invViaje||0);
       if(vid && !lista.some(function(v){ return v.id===vid; })) vid=0;
       var rows;
       if(vid){
@@ -5102,7 +5105,10 @@
         });
       } else {
         rows=(res.data||[]).map(function(r){ var c={}; Object.keys(r).forEach(function(k){ c[k]=r[k]; }); return c; });
-        // 14/12/2026 (trabajar sin el PC): lo vendido, ingresado, devuelto y prestado desde el celular que va en camino.
+      }
+      // 14/12/2026 (trabajar sin el PC): lo vendido, ingresado, devuelto y prestado desde el celular que va en camino.
+      // En el predeterminado también (lo del celular sin viaje escogido sale de ahí primero).
+      if(!vid || (predV && vid===predV.id)){
         var efI=efectoInventario(pendInv, cat);
         rows.forEach(function(r){
           var k=String(r.nombre||"").toUpperCase(), dk=efI[k]; if(!dk) return;
@@ -5125,7 +5131,7 @@
         h+='<label class="hoja-lab" for="invViaje" style="display:block;margin:4px 0 6px">🚢 Viaje</label><select id="invViaje" class="hoja-in" style="margin-bottom:10px">'
           +'<option value="0">Todos los viajes</option>'
           +lista.map(function(x){ var e=x.extra||{}, f=String(e.fecha||"").slice(8,10)+"/"+String(e.fecha||"").slice(5,7);
-              return '<option value="'+x.id+'"'+(x.id===vid?' selected':'')+'>'+esc(x.nombre)+(e.fecha?' · '+f:'')+(e.proveedor?' · '+esc(e.proveedor):'')+(e.tipo_viaje==="COMISION"?' · comisión':'')+'</option>'; }).join("")
+              return '<option value="'+x.id+'"'+(x.id===vid?' selected':'')+'>'+(predV && x.id===predV.id?'⭐ ':'')+esc(x.nombre)+(e.fecha?' · '+f:'')+(e.proveedor?' · '+esc(e.proveedor):'')+(e.tipo_viaje==="COMISION"?' · comisión':'')+'</option>'; }).join("")
           +'</select>';
         if(v) h+='<div class="meta" style="margin:-4px 0 10px;color:var(--muted)">Solo lo que queda en este viaje'+(ve.tipo_viaje==="COMISION"?' (de comisión: no se valora al costo, la mercancía es del comisionista)':'')+'.</div>';
       }
