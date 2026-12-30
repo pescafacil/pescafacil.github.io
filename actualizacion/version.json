@@ -1,11 +1,11 @@
 {
-    "version":  "1.5.2",
-    "url":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.5.2/PescaFacil-Actualizacion-1.5.2.exe",
-    "sha256":  "28b7c2465f0e851cb19c5cf68e4270b0aaebeffffaf68dc2ae5f81c1ea190a64",
-    "url_carni":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.5.2/CarniFacil-Actualizacion-1.5.2.exe",
-    "sha256_carni":  "82fe4b514296ec1ae8fe57735923cb039b7fcd886f256f5cdd64ebb2226b0b61",
-    "url_pollo":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.5.2/PolloFacil-Actualizacion-1.5.2.exe",
-    "sha256_pollo":  "7bddc39b1c7f0554e57eeff8c55ab0bf993812d9c982cfe35dd3366718124ca6",
-    "notas":  "Inventario, los buscadores de producto y el celular arrancan en el stock del viaje predeterminado (el del mes); Todo el inventario sigue a un clic.",
+    "version":  "1.5.3",
+    "url":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.5.3/PescaFacil-Actualizacion-1.5.3.exe",
+    "sha256":  "77e308ddd3e26c06b114d03cfd8c9b9964984f9d37f0ed2972c916de3ef68930",
+    "url_carni":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.5.3/CarniFacil-Actualizacion-1.5.3.exe",
+    "sha256_carni":  "3eb2f2d778f8f0de31908a4bdff401674f56a103ba3a13bb8687f930c3964a0c",
+    "url_pollo":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.5.3/PolloFacil-Actualizacion-1.5.3.exe",
+    "sha256_pollo":  "9cd66c4bfe8e8b28f1f8ed8fc2dd000c68ef2bad9e60049ffd6d5ae777050c01",
+    "notas":  "Caja completa: un segundo computador del local abre el programa entero con los datos del equipo principal (cartera, productos, inventario, Transacciones), se entra con los usuarios de allá y la venta, la venta rápida, el abono, el gasto y los clientes o productos nuevos quedan en el principal. Buscar en la red encuentra el principal aunque el router no deje pasar el aviso general, y la caja lo vuelve a encontrar sola si le cambia la dirección. (El principal y la caja deben tener la misma versión.)",
     "fecha":  "2026-12-30"
 }
