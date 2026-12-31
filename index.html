@@ -515,6 +515,12 @@
   /* Aviso: el computador no está enviando datos (apagado o con el tablero desactivado) */
   .banner-sync{border:1px solid var(--warn); background:var(--warn-bg); color:var(--ink); border-radius:12px; padding:11px 14px; margin:0 0 12px; font-size:.84rem; line-height:1.45}
   .banner-sync b{color:var(--warn)}
+  .banner-red{border:1px solid #b45309; background:#fff7ed; color:#7c2d12; border-radius:12px; padding:11px 14px; margin:0 0 12px; font-size:.84rem; line-height:1.45}
+  .banner-red b{color:#b45309} .banner-red.lenta{border-color:#94a3b8; background:#f1f5f9; color:#334155} .banner-red.lenta b{color:#475569}
+  .banner-red[hidden]{display:none}
+  @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .banner-red{background:#3a2210; color:#fed7aa; border-color:#c2410c} :root:not([data-theme="light"]) .banner-red b{color:#fdba74} :root:not([data-theme="light"]) .banner-red.lenta{background:#1e293b; color:#cbd5e1; border-color:#475569} :root:not([data-theme="light"]) .banner-red.lenta b{color:#e2e8f0} }
+  :root[data-theme="dark"] .banner-red{background:#3a2210; color:#fed7aa; border-color:#c2410c} :root[data-theme="dark"] .banner-red b{color:#fdba74} :root[data-theme="dark"] .banner-red.lenta{background:#1e293b; color:#cbd5e1; border-color:#475569} :root[data-theme="dark"] .banner-red.lenta b{color:#e2e8f0}
+  .banner-red-btn{margin-left:6px; border:0; border-radius:999px; background:#b45309; color:#fff; font:700 .78rem/1 inherit; padding:6px 11px; cursor:pointer}
   .sidebrand{display:none}
   /* Venta externa: el producto en su propio renglón y debajo kilos · precio · unidad · quitar */
   .ilin.v{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 74px 38px; padding-top:8px; border-top:1px dashed var(--line)}
@@ -1001,7 +1007,8 @@
     return m;
   }
   el("logout").addEventListener("click", function(){
-    sb.auth.signOut().then(function(){ location.reload(); });
+    // 31/12/2026: también se borra lo guardado para trabajar sin internet (y la sesión, aunque no haya señal).
+    Promise.all([sb.auth.signOut().catch(function(){}), borrarGuardado()]).then(function(){ olvidarSesionLocal(); location.reload(); });
   });
 
   // ----- ¿Olvidaste tu contraseña? (envía correo de recuperación) -----
@@ -1069,7 +1076,8 @@
   var esRecuperacion = /type=recovery/.test(location.hash || "");
   sb.auth.getSession().then(function(res){
     if(esRecuperacion){ return; }
-    if(res.data && res.data.session){ boot(); } else { showLogin(); }
+    // 31/12/2026: sin internet y con la sesión vencida, se entra con la guardada en el celular (40-sin-internet.js).
+    if(res.data && res.data.session){ boot(); } else if(entrarSinInternet(res)){ boot(); } else { showLogin(); }
   });
 
   // ----- Barra de fecha -----
@@ -1097,6 +1105,7 @@
   function refreshSync(){
     sb.from("sync_estado").select("ultima_sync").eq("negocio_id", state.negocioId).maybeSingle().then(function(res){
       var live=el("live"), txt=el("liveTxt"), ban=el("bannerSync");
+      if(RED.sin){ ban.hidden=true; pintarRed(); return; }   // sin internet: manda el aviso de 40-sin-internet.js
       if(res.error || !res.data || !res.data.ultima_sync){
         live.classList.add("off"); txt.textContent="Sin datos aún";
         ban.innerHTML='<b>⚠️ El computador todavía no ha enviado datos.</b> En PescaFácil del computador: Configuración → Tablero móvil → pega el token y activa la sincronización.';
@@ -7822,6 +7831,8 @@
       var l=colaLeer(); if(!l.length) return Promise.resolve();
       var x=l[0], fila={}; Object.keys(x).forEach(function(k){ if(k.charAt(0)!=="_") fila[k]=x[k]; });
       return sb.auth.getSession().then(function(ss){
+        // 31/12/2026: sin sesión (venció sin señal) no se manda: la nube lo rechazaría y se perdería. Se espera.
+        if(!(ss && ss.data && ss.data.session)) throw new Error("Failed to fetch (sin sesión)");
         if(!fila.creado_por) fila.creado_por=(ss.data&&ss.data.session&&ss.data.session.user&&ss.data.session.user.email)||"";
         return sb.from("solicitud_movil").insert(fila).select("id");
       }).then(function(res){
@@ -7859,7 +7870,7 @@
     // Primero lo que ya estaba esperando: el computador lo tiene que recibir en el orden en que se hizo.
     var antes = colaLeer().length ? enviarCola() : Promise.resolve(0);
     return antes.then(function(){
-      if(conCola && colaLeer().length) return aCola();
+      if(conCola && (colaLeer().length || RED.sinSesion)) return aCola();   // RED.sinSesion: 40-sin-internet.js
       return sb.from("solicitud_movil").insert(fila).select("id").then(function(res){
         if(res.error && esRepetida(res.error)) return { data:[], error:null };   // ya había llegado
         if(res.error && conCola && esSinSenal(res.error)) return aCola();
@@ -8982,6 +8993,355 @@
       });
     }).catch(function(e){ host.innerHTML='<div class="empty">No se pudo cargar: '+esc(e&&e.message||e)+'</div>'; });
   }
+  // ===================================================================================================
+  // 📶 SIN INTERNET (31/12/2026, pedido del dueño: "que lo del cel esté siempre conectado rápido, que cuando se vaya
+  // el internet se pueda seguir usando y se sincronice cuando vuelva la conexión").
+  // 1) TODO lo que el celular LEE de la nube queda guardado en el celular (IndexedDB "pf_sin_internet"): sin señal,
+  //    cada pantalla se arma con lo último que vio, y si nunca la vio, con la COPIA que el celular baja sola en segundo
+  //    plano (transacciones de 7 días, cartera, estados de cuenta, inventario, proveedores, préstamos, cierres…),
+  //    consultada aquí mismo con los mismos filtros (eq/gte/in/order/limit…).
+  // 2) Lo que se REGISTRA sin señal ya quedaba en la cola de este celular y se manda solo al volver (32-sin-pc.js).
+  // 3) La PÁGINA abre sin internet: sw.js guarda la página y sus librerías (primero intenta la red: así llega siempre
+  //    la versión publicada).
+  // 4) Sesión: sin señal, si la clave de la sesión venció, se entra igual con la sesión guardada en el celular.
+  // 5) Aviso arriba: "📶 Sin internet · estás viendo lo guardado (de hace…)". Cuando vuelve: se manda la cola y la
+  //    pantalla abierta se refresca (no si hay un cuadro abierto: se perdería lo escrito).
+  // No aplica en la entrada por la red del local (PF_LOCAL): ahí los datos son del computador principal.
+  // ===================================================================================================
+  // sinSesion: se entró sin internet con la sesión vencida; hasta renovarla no se lee de la nube (saldría vacío y
+  // pisaría lo guardado), solo lo guardado.
+  var RED={ sin:false, lenta:false, desde:0, guardadoTs:0, sondeo:null, faltaron:0, sinSesion:false };
+  var SIN_INTERNET_ACTIVO = typeof window!=="undefined" && !window.PF_LOCAL && typeof indexedDB!=="undefined" && typeof Proxy!=="undefined";
+  var ESPERA_LENTA=8000;     // con internet lento, pasado esto se muestra lo guardado (si hay)
+  var DIAS_GUARDA=20;        // lo leído se guarda hasta 20 días
+  var MIN_COPIA=20;          // la copia completa se baja cada 20 min como mucho, y solo si el PC subió algo nuevo
+
+  // ----- IndexedDB (lo leído: "q", por consulta; la copia: "snap", por negocio y tabla) -----
+  var IDB=null;
+  function idb(){
+    if(IDB) return IDB;
+    IDB=new Promise(function(ok){
+      try{
+        var r=indexedDB.open("pf_sin_internet", 1);
+        r.onupgradeneeded=function(){ var d=r.result; if(!d.objectStoreNames.contains("q")) d.createObjectStore("q"); if(!d.objectStoreNames.contains("snap")) d.createObjectStore("snap"); };
+        r.onsuccess=function(){ ok(r.result); }; r.onerror=function(){ ok(null); }; r.onblocked=function(){ ok(null); };
+      }catch(e){ ok(null); }
+    });
+    return IDB;
+  }
+  function idbGet(tienda, k){
+    return idb().then(function(d){
+      if(!d) return null;
+      return new Promise(function(ok){ try{ var q=d.transaction(tienda).objectStore(tienda).get(k); q.onsuccess=function(){ ok(q.result||null); }; q.onerror=function(){ ok(null); }; }catch(e){ ok(null); } });
+    });
+  }
+  function idbPut(tienda, k, v){
+    return idb().then(function(d){
+      if(!d) return;
+      return new Promise(function(ok){ try{ var t=d.transaction(tienda, "readwrite"); t.objectStore(tienda).put(v, k); t.oncomplete=function(){ ok(); }; t.onerror=t.onabort=function(){ ok(); }; }catch(e){ ok(); } });
+    });
+  }
+  // Al salir de la cuenta: nada de este usuario queda en el celular.
+  function borrarGuardado(){
+    return idb().then(function(d){
+      if(!d) return;
+      return new Promise(function(ok){ try{ var t=d.transaction(["q","snap"], "readwrite"); t.objectStore("q").clear(); t.objectStore("snap").clear(); t.oncomplete=function(){ ok(); }; t.onerror=t.onabort=function(){ ok(); }; }catch(e){ ok(); } });
+    });
+  }
+  function podarGuardado(){
+    var limite=Date.now()-DIAS_GUARDA*86400000;
+    idb().then(function(d){
+      if(!d) return;
+      try{
+        var c=d.transaction("q", "readwrite").objectStore("q").openCursor();
+        c.onsuccess=function(){ var cur=c.result; if(!cur) return; if(!cur.value || cur.value.ts<limite) cur["delete"](); cur["continue"](); };
+      }catch(e){}
+    });
+  }
+
+  // ----- Las consultas: cada sb.from(...) se anota y, si es de LEER, se guarda lo que responde -----
+  var fromReal = sb.from.bind(sb);
+  var ESCRIBE={ insert:1, upsert:1, update:1, "delete":1 };
+  function esLectura(ops){ return !ops.some(function(o){ return ESCRIBE[o[0]]; }); }
+  function claveConsulta(tabla, ops){ return tabla+"|"+JSON.stringify(ops); }
+  function consulta(tabla){
+    var ops=[], prom=null, obj;
+    function real(){ var r=fromReal(tabla); for(var i=0;i<ops.length;i++){ r=r[ops[i][0]].apply(r, ops[i][1]); } return r; }
+    function correr(){
+      if(!prom) prom = esLectura(ops) ? leer(tabla, ops.slice(), real) : Promise.resolve(real());
+      return prom;
+    }
+    obj=new Proxy({}, { get:function(_, p){
+      if(p==="then") return function(a, b){ return correr().then(a, b); };
+      if(p==="catch") return function(b){ return correr().then(null, b); };
+      if(p==="finally") return function(f){ return correr().then(function(v){ f(); return v; }, function(e){ f(); throw e; }); };
+      if(typeof p==="symbol") return undefined;
+      return function(){ ops.push([p, Array.prototype.slice.call(arguments)]); return obj; };
+    }});
+    return obj;
+  }
+  if(SIN_INTERNET_ACTIVO) sb.from=consulta;
+
+  function esFallaRed(e){ return !!e && (esSinSenal(e) || /^(TypeError: )?(Failed to fetch|Load failed|NetworkError)/i.test(String(e.message||e))); }
+  function comoRespuesta(g){ return { data: g.data===undefined ? null : g.data, count: g.count==null ? null : g.count, error: null, status: 200, deGuardado: g.ts }; }
+  function sinDatos(){ return { data:null, count:null, error:{ message:"📶 Sin internet: esto todavía no está guardado en este celular. Ábrelo cuando vuelva la señal." } }; }
+  function leer(tabla, ops, real){
+    var k=claveConsulta(tabla, ops);
+    if(RED.sinSesion){
+      return sb.auth.getSession().then(function(ss){
+        if(ss && ss.data && ss.data.session){ RED.sinSesion=false; return leer(tabla, ops, real); }
+        return desdeGuardado(tabla, ops, k).then(function(g){ if(!g){ RED.faltaron++; pintarRed(); } return g || sinDatos(); });
+      }, function(){ return desdeGuardado(tabla, ops, k).then(function(g){ return g || sinDatos(); }); });
+    }
+    if(RED.sin){
+      // Sin señal: lo guardado de una (rápido). Si no hay, se intenta la red por si ya volvió.
+      return desdeGuardado(tabla, ops, k).then(function(g){ return g || deLaRed(tabla, ops, k, real); });
+    }
+    return deLaRed(tabla, ops, k, real);
+  }
+  function deLaRed(tabla, ops, k, real){
+    return new Promise(function(ok){
+      var listo=false;
+      function servirGuardado(siNo){ desdeGuardado(tabla, ops, k).then(function(g){ if(!g){ RED.faltaron++; pintarRed(); } ok(g || siNo); }); }
+      // Internet lento: pasado un rato se muestra lo guardado (si lo hay) y la respuesta, cuando llegue, queda guardada.
+      var reloj=setTimeout(function(){
+        if(listo) return;
+        desdeGuardado(tabla, ops, k).then(function(g){ if(g && !listo){ listo=true; RED.lenta=true; pintarRed(); ok(g); } });
+      }, ESPERA_LENTA);
+      Promise.resolve(real()).then(function(res){
+        clearTimeout(reloj);
+        if(res && res.error && esFallaRed(res.error)){ perdioRed(); if(!listo){ listo=true; servirGuardado(res); } return; }
+        if(res && !res.error){ idbPut("q", k, { ts:Date.now(), data:res.data, count:res.count }); volvioRed(); }
+        if(!listo){ listo=true; ok(res); }
+      }, function(e){
+        clearTimeout(reloj);
+        if(esFallaRed(e)){ perdioRed(); if(!listo){ listo=true; servirGuardado(sinDatos()); } return; }
+        if(!listo){ listo=true; ok({ data:null, count:null, error:{ message:String((e && e.message) || e) } }); }
+      });
+    });
+  }
+  function desdeGuardado(tabla, ops, k){
+    return idbGet("q", k).then(function(g){
+      if(g){ marcarGuardado(g.ts); return comoRespuesta(g); }
+      return idbGet("snap", (state.negocioId||"")+"|"+tabla).then(function(s){
+        var r=s ? evaluarCopia(s, ops) : null;
+        if(r){ marcarGuardado(s.ts); return r; }
+        return null;
+      });
+    });
+  }
+  function marcarGuardado(ts){ if(!RED.guardadoTs || ts<RED.guardadoTs) RED.guardadoTs=ts; pintarRed(); }
+
+  // ----- La copia: los mismos filtros de la nube, hechos aquí sobre las filas guardadas -----
+  function pareceFecha(s){ return typeof s==="string" && /^\d{4}-\d{2}-\d{2}/.test(s); }
+  function normFecha(s){ s=String(s).replace(" ","T").slice(0,19); return s.length>=19 ? s : s+"T00:00:00".slice(s.length-10); }
+  function comparar(x, v){
+    if(x==null && v==null) return 0; if(x==null) return -1; if(v==null) return 1;
+    if(typeof x==="number" || typeof v==="number"){ var a=Number(x), b=Number(v); if(!isNaN(a) && !isNaN(b)) return a<b?-1:a>b?1:0; }
+    if(pareceFecha(x) && pareceFecha(v)){ x=normFecha(x); v=normFecha(v); }
+    x=String(x); v=String(v); return x<v?-1:x>v?1:0;
+  }
+  function igual(x, v){ if(typeof x==="boolean" || typeof v==="boolean") return String(x)===String(v); return comparar(x, v)===0; }
+  function listaNot(v){ return String(v).replace(/^\(|\)$/g, "").split(",").map(function(x){ return x.trim().replace(/^"|"$/g, ""); }); }
+  // null = esta consulta no se puede contestar con la copia (filtro que no se entiende o fuera de lo que trae).
+  function evaluarCopia(snap, ops){
+    var filas=snap.rows||[], filtros=[], orden=[], lim=null, off=0, uno=null, conteo=false, soloConteo=false, cubre=snap.cubre;
+    for(var i=0;i<ops.length;i++){
+      var n=ops[i][0], a=ops[i][1];
+      if(n==="select"){ var opt=a[1]||{}; if(opt.count) conteo=true; if(opt.head) soloConteo=true; }
+      else if(n==="eq"||n==="neq"||n==="gt"||n==="gte"||n==="lt"||n==="lte"){
+        (function(op, c, v){
+          // Pide algo de antes del primer día que trae la copia: no se contesta a medias.
+          if(cubre && c===cubre.col && op!=="neq" && comparar(v, cubre.desde)<0) filtros.push(null);
+          filtros.push(function(r){ var x=r[c];
+            if(op==="eq") return igual(x, v); if(op==="neq") return !igual(x, v);
+            var k=comparar(x, v); return op==="gt"?k>0:op==="gte"?k>=0:op==="lt"?k<0:k<=0; });
+        })(n, a[0], a[1]);
+      }
+      else if(n==="in"){ (function(c, l){ var s=(l||[]).map(String); filtros.push(function(r){ return s.indexOf(String(r[c]))>=0; }); })(a[0], a[1]); }
+      else if(n==="not"){ (function(c, op, v){ var s=listaNot(v); filtros.push(function(r){ return op==="in" ? s.indexOf(String(r[c]))<0 : op==="is" ? r[c]!=null : !igual(r[c], v); }); })(a[0], a[1], a[2]); }
+      else if(n==="is"){ (function(c, v){ filtros.push(function(r){ return v===null ? r[c]==null : r[c]===v; }); })(a[0], a[1]); }
+      else if(n==="order"){ orden.push([a[0], !(a[1] && a[1].ascending===false)]); }
+      else if(n==="limit"){ lim=Number(a[0]); }
+      else if(n==="range"){ off=Number(a[0]); lim=Number(a[1])-Number(a[0])+1; }
+      else if(n==="maybeSingle"){ uno="maybe"; }
+      else if(n==="single"){ uno="single"; }
+      else return null;
+    }
+    // Lo que la copia NO trae (más atrás de su primer día) no se inventa en blanco.
+    if(filtros.some(function(f){ return f===null; })) return null;
+    var r=filas.filter(function(x){ return filtros.every(function(f){ return f(x); }); });
+    var total=r.length;
+    if(orden.length) r=r.slice().sort(function(x, y){ for(var j=0;j<orden.length;j++){ var c=comparar(x[orden[j][0]], y[orden[j][0]]); if(c) return orden[j][1] ? c : -c; } return 0; });
+    if(lim!=null) r=r.slice(off, off+lim); else if(off) r=r.slice(off);
+    r=r.map(function(x){ return JSON.parse(JSON.stringify(x)); });
+    var res={ data: soloConteo ? null : (uno ? (r[0]||null) : r), count: conteo ? total : null, error:null, status:200, deGuardado: snap.ts };
+    return res;
+  }
+
+  // ----- Bajar la copia en segundo plano (solo si el PC subió algo nuevo y cada 20 min como mucho) -----
+  function haceDias(n){ var d=new Date(); d.setDate(d.getDate()-n); return iso(d); }
+  function tablasCopia(){
+    return [
+      { t:"transacciones", desde:["fecha", haceDias(7)] },
+      { t:"cartera" }, { t:"inventario" }, { t:"proveedores" }, { t:"prestamos" }, { t:"factura_cuenta" }, { t:"empresa_info" },
+      { t:"cierre_caja", desde:["fecha", haceDias(14)] }, { t:"cuentas_mov", desde:["fecha", haceDias(7)] },
+      { t:"resumen_dia", desde:["fecha", haceDias(30)] }, { t:"venta_producto_dia", desde:["fecha", haceDias(35)] },
+      { t:"ingreso_producto_dia", desde:["fecha", haceDias(35)] },
+      { t:"cliente_movimiento", orden:"fecha", max:4000 }, { t:"proveedor_movimiento", max:4000 },
+      { t:"catalogo_movil", max:10000 }, { t:"sync_estado" }
+    ];
+  }
+  var bajandoCopia=false;
+  function bajarCopia(forzar){
+    if(!SIN_INTERNET_ACTIVO || bajandoCopia || RED.sin || !state.negocioId) return Promise.resolve(false);
+    var neg=state.negocioId, marca="pf_copia_"+neg;
+    bajandoCopia=true;
+    return fromReal("sync_estado").select("ultima_sync").eq("negocio_id", neg).maybeSingle().then(function(s){
+      if(s && s.error){ if(esFallaRed(s.error)) perdioRed(); return false; }
+      var ult=(s && s.data && s.data.ultima_sync) || "", antes={};
+      try{ antes=JSON.parse(localStorage.getItem(marca)||"{}")||{}; }catch(e){}
+      if(!forzar && antes.ult===ult && antes.ts) return false;                      // el PC no ha subido nada nuevo
+      if(!forzar && antes.ts && Date.now()-antes.ts < MIN_COPIA*60000) return false;
+      var lista=tablasCopia(), i=0;
+      function una(){
+        if(i>=lista.length || state.negocioId!==neg) return Promise.resolve();
+        var x=lista[i++];
+        return bajarTabla(neg, x).then(una, una);
+      }
+      return una().then(function(){
+        if(state.negocioId===neg) try{ localStorage.setItem(marca, JSON.stringify({ ult:ult, ts:Date.now() })); }catch(e){}
+        return true;
+      });
+    }).then(function(r){ bajandoCopia=false; return r; }, function(){ bajandoCopia=false; return false; });
+  }
+  function bajarTabla(neg, x){
+    var filas=[], de=0, max=x.max||20000;
+    function pagina(){
+      var q=fromReal(x.t).select("*").eq("negocio_id", neg);
+      if(x.desde) q=q.gte(x.desde[0], x.desde[1]);
+      if(x.orden) q=q.order(x.orden, { ascending:false });
+      return q.range(de, Math.min(de+999, max-1)).then(function(r){
+        if(r.error) throw r.error;
+        var d=r.data||[]; filas=filas.concat(d); de+=d.length;
+        if(d.length===1000 && de<max) return pagina();
+      });
+    }
+    return pagina().then(function(){
+      var cubre = x.desde ? { col:x.desde[0], desde:x.desde[1] } : null;
+      // Si trajo hasta el máximo, lo más viejo no está: la copia "cubre" desde su fila más vieja.
+      if(!cubre && x.orden && filas.length>=max){ var mn=filas.reduce(function(m, f){ return !m || comparar(f[x.orden], m)<0 ? f[x.orden] : m; }, null); if(mn) cubre={ col:x.orden, desde:mn }; }
+      return idbPut("snap", neg+"|"+x.t, { ts:Date.now(), rows:filas, cubre:cubre });
+    }, function(e){ if(esFallaRed(e)) perdioRed(); });
+  }
+
+  // ----- Se fue / volvió la señal -----
+  function perdioRed(){
+    if(RED.sin) return;
+    RED.sin=true; RED.desde=Date.now(); RED.lenta=false; pintarRed();
+    if(!RED.sondeo) RED.sondeo=setInterval(sondear, 15000);
+  }
+  function volvioRed(){
+    if(RED.sinSesion){
+      // Primero renovar la sesión (la clave venció mientras no había señal).
+      sb.auth.getSession().then(function(ss){
+        if(ss && ss.data && ss.data.session){ RED.sinSesion=false; volvioRed(); }
+        else if(ss && ss.error && !esFallaRed(ss.error)){ RED.sinSesion=false; say("🔑 Tu sesión venció: vuelve a entrar. Lo guardado en este celular se envía después de entrar."); setTimeout(function(){ showLogin(); }, 1500); }
+      }, function(){});
+      return;
+    }
+    var estaba=RED.sin;
+    RED.lenta=false; RED.guardadoTs=0;
+    if(!estaba){ pintarRed(); return; }
+    RED.sin=false; if(RED.sondeo){ clearInterval(RED.sondeo); RED.sondeo=null; }
+    pintarRed();
+    say("✅ Volvió internet: se envía lo que estaba guardado y se actualiza lo que estás viendo.");
+    try{ enviarCola(); }catch(e){}
+    refrescarSiSePuede();
+    setTimeout(function(){ bajarCopia(); }, 4000);
+  }
+  var sondeando=false;
+  function sondear(){
+    if(sondeando || !state.negocioId) return;
+    sondeando=true;
+    fromReal("sync_estado").select("ultima_sync").eq("negocio_id", state.negocioId).maybeSingle().then(function(r){
+      sondeando=false; if(r && !(r.error && esFallaRed(r.error))) volvioRed();
+    }, function(){ sondeando=false; });
+  }
+  // Las pantallas que solo muestran se vuelven a armar con lo nuevo; con un cuadro abierto (venta, abono…) no.
+  var SECCIONES_VER=["resumen","trans","caja","arqueo","equipos","balances","bancos","cartera","inv","prov","venta","prestamos","cambios"];
+  function refrescarSiSePuede(){
+    if(document.querySelector(".fac-ov")) return;
+    if(SECCIONES_VER.indexOf(state.section)<0) return;
+    try{ state.cache={}; olvidarPendientes(); refreshSync(); render(); }catch(e){}
+  }
+  function haceTexto(ts){
+    if(!ts) return "";
+    var s=(Date.now()-ts)/1000;
+    return s<90 ? "de hace un momento" : "de hace "+humano(s);
+  }
+  function pintarRed(){
+    if(!SIN_INTERNET_ACTIVO) return;
+    var b=el("bannerRed");
+    if(!b){
+      var ref=el("bannerSync"); if(!ref || !ref.parentNode) return;
+      b=document.createElement("div"); b.id="bannerRed"; b.className="banner-red"; b.hidden=true;
+      ref.parentNode.insertBefore(b, ref);
+    }
+    var live=el("live"), txt=el("liveTxt");
+    if(RED.sin){
+      b.className="banner-red";
+      b.innerHTML='<b>📶 Sin internet.</b> Estás viendo lo guardado en este celular'+(RED.guardadoTs ? ' ('+haceTexto(RED.guardadoTs)+')' : '')
+        +'. Puedes seguir vendiendo, abonando y registrando: queda guardado y se envía solo cuando vuelva la señal.'
+        +(RED.faltaron ? '<br><b>⚠️ Parte de esta pantalla no está guardada en el celular</b> (por eso puede salir vacía o en $0): se ve cuando vuelva internet.' : '')
+        +' <button type="button" class="banner-red-btn" id="bannerRedBtn">Reintentar</button>';
+      b.hidden=false;
+      var bt=el("bannerRedBtn"); if(bt) bt.onclick=function(){ bt.disabled=true; bt.textContent="Probando…"; sondear(); setTimeout(function(){ if(RED.sin){ bt.disabled=false; bt.textContent="Reintentar"; say("Todavía sin internet."); } }, 6000); };
+      var bs=el("bannerSync"); if(bs) bs.hidden=true;
+      if(live){ live.classList.add("off"); } if(txt) txt.textContent="Sin internet";
+    } else if(RED.lenta){
+      b.className="banner-red lenta";
+      b.innerHTML='<b>🐢 Internet lento.</b> Mientras llega lo nuevo estás viendo lo guardado'+(RED.guardadoTs ? ' ('+haceTexto(RED.guardadoTs)+')' : '')+'.';
+      b.hidden=false;
+    } else b.hidden=true;
+  }
+
+  // Cada pantalla nueva empieza sin el aviso de "parte no guardada".
+  if(SIN_INTERNET_ACTIVO){ var renderAntes=render; render=function(){ RED.faltaron=0; var r=renderAntes.apply(this, arguments); pintarRed(); return r; }; }
+
+  // ----- Entrar sin internet con la sesión guardada (la clave de la sesión vence cada hora) -----
+  function sesionGuardada(){
+    try{
+      for(var i=0;i<localStorage.length;i++){
+        var k=localStorage.key(i);
+        if(/^sb-.*-auth-token$/.test(k)){ var v=JSON.parse(localStorage.getItem(k)||"null"); if(v && (v.refresh_token || (v.currentSession && v.currentSession.refresh_token))) return true; }
+      }
+    }catch(e){}
+    return false;
+  }
+  function entrarSinInternet(res){
+    if(!SIN_INTERNET_ACTIVO) return false;
+    var sinRed = (typeof navigator!=="undefined" && navigator.onLine===false) || (res && res.error && esFallaRed(res.error));
+    if(!sinRed || !sesionGuardada()) return false;
+    RED.sinSesion=true; perdioRed();
+    return true;
+  }
+  function olvidarSesionLocal(){
+    try{ var ks=[]; for(var i=0;i<localStorage.length;i++){ var k=localStorage.key(i); if(/^sb-.*-auth-token$/.test(k)) ks.push(k); } ks.forEach(function(k){ localStorage.removeItem(k); }); }catch(e){}
+  }
+
+  // ----- Arranque: la página guardada para abrir sin internet, eventos de la red y la copia -----
+  if(SIN_INTERNET_ACTIVO){
+    try{ if("serviceWorker" in navigator && window.isSecureContext) navigator.serviceWorker.register("sw.js").catch(function(){}); }catch(e){}
+    window.addEventListener("offline", function(){ perdioRed(); });
+    window.addEventListener("online", function(){ sondear(); });
+    setTimeout(podarGuardado, 20000);
+    // La copia: un rato después de entrar y luego cada 5 min se revisa si el PC subió algo nuevo.
+    setTimeout(function(){ bajarCopia(); }, 9000);
+    setInterval(function(){ if(!document.hidden) bajarCopia(); }, 5*60000);
+    setInterval(function(){ if(RED.sin || RED.lenta) pintarRed(); }, 60000);
+  }
+  if(typeof window!=="undefined" && window.MOCK) window.MOCK.red=RED;   // solo la nube simulada de las pruebas
 
 })();
 </script>
