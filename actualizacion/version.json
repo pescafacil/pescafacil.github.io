@@ -1,11 +1,11 @@
 {
-    "version":  "1.5.6",
-    "url":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.5.6/PescaFacil-Actualizacion-1.5.6.exe",
-    "sha256":  "f8b6eb8a0b343429d0bcee311f9c732c36bb39d4beb6a663b897fca16b256b43",
-    "url_carni":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.5.6/CarniFacil-Actualizacion-1.5.6.exe",
-    "sha256_carni":  "6c169f3ff6f30cab16c179aadb3a1ebf705bb3bc146a4e22b057753720d26fbd",
-    "url_pollo":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.5.6/PolloFacil-Actualizacion-1.5.6.exe",
-    "sha256_pollo":  "748dc36994902f1b65cc7b1be350af8aec7d7d12437cb84a19de0f0707950d85",
-    "notas":  "Caja completa: DESDE con el nombre de cada equipo, cierre de caja por equipo y la caja sigue registrando sin conexión (se manda sola al volver). Lector de código de barras: vender escaneando en la venta, la venta rápida y la táctil. Facturas pendientes: pasar una venta a pendiente desde Editar factura y corregir una pendiente sin facturarla. Protección contra el cierre inesperado de la venta.",
+    "version":  "1.5.7",
+    "url":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.5.7/PescaFacil-Actualizacion-1.5.7.exe",
+    "sha256":  "2618dee38c21a3eb6f2ae29feb0e59fdf32f67baae339ad140a6351f9f22cc2f",
+    "url_carni":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.5.7/CarniFacil-Actualizacion-1.5.7.exe",
+    "sha256_carni":  "70e60b538c4328164234b58a90ae2b106275719a36297025b06ae5bc9b404287",
+    "url_pollo":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.5.7/PolloFacil-Actualizacion-1.5.7.exe",
+    "sha256_pollo":  "2f2e799fdcd7e582f1830235ab1a6153b5288895ff176d85ad40ee3ecbaec8fa",
+    "notas":  "Arreglo: vuelven a salir las sugerencias al escribir el cliente y el producto en la venta y la venta rápida. El celular sigue funcionando sin internet (abre, muestra lo guardado y manda todo al volver la señal).",
     "fecha":  "2026-12-31"
 }
