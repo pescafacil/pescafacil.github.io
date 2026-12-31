@@ -1,11 +1,11 @@
 {
-    "version":  "1.5.5",
-    "url":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.5.5/PescaFacil-Actualizacion-1.5.5.exe",
-    "sha256":  "603360190aed4a4919750fb6b0e1911921cb2827f2d4a979b967fe7a9c76d620",
-    "url_carni":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.5.5/CarniFacil-Actualizacion-1.5.5.exe",
-    "sha256_carni":  "d12b98d73b7d7e4f6251120cb8498ab26ef34e30245b8353aa48852a7dd5e96d",
-    "url_pollo":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.5.5/PolloFacil-Actualizacion-1.5.5.exe",
-    "sha256_pollo":  "9e6ae6f9a6b1e4e31b8b5c622956c5f4d76e03c2193bc65b4cc77812289e7fd5",
-    "notas":  "Caja completa, segunda parte: desde la caja ya se hacen devoluciones, pagos a proveedor, préstamos, ingresos, viajes nuevos, corregir / anular / revertir en Transacciones y el cierre de caja; todo queda guardado en el principal. El principal y la caja deben tener la misma versión.",
-    "fecha":  "2026-12-30"
+    "version":  "1.5.6",
+    "url":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.5.6/PescaFacil-Actualizacion-1.5.6.exe",
+    "sha256":  "f8b6eb8a0b343429d0bcee311f9c732c36bb39d4beb6a663b897fca16b256b43",
+    "url_carni":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.5.6/CarniFacil-Actualizacion-1.5.6.exe",
+    "sha256_carni":  "6c169f3ff6f30cab16c179aadb3a1ebf705bb3bc146a4e22b057753720d26fbd",
+    "url_pollo":  "https://github.com/pescafacil/pescafacil.github.io/releases/download/v1.5.6/PolloFacil-Actualizacion-1.5.6.exe",
+    "sha256_pollo":  "748dc36994902f1b65cc7b1be350af8aec7d7d12437cb84a19de0f0707950d85",
+    "notas":  "Caja completa: DESDE con el nombre de cada equipo, cierre de caja por equipo y la caja sigue registrando sin conexión (se manda sola al volver). Lector de código de barras: vender escaneando en la venta, la venta rápida y la táctil. Facturas pendientes: pasar una venta a pendiente desde Editar factura y corregir una pendiente sin facturarla. Protección contra el cierre inesperado de la venta.",
+    "fecha":  "2026-12-31"
 }
